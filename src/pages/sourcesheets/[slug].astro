@@ -3,6 +3,7 @@
 // Add or reorder sources in the database and the page updates on the next request.
 import Layout from '../../layouts/Layout.astro';
 import { getSheet, parseYouTube, sefariaUrl, type SheetSource } from '../../lib/sourcesheets';
+import { SHEET_MEDIA } from '../../data/sheet-media';
 
 export const prerender = false;
 
@@ -17,6 +18,7 @@ for (const src of sheet.sources ?? []) {
   else sections.push({ title: src.section, sources: [src] });
 }
 let n = 0;
+const media = SHEET_MEDIA[sheet.slug ?? Astro.params.slug ?? ''];
 
 // Render http(s) URLs in notes as clickable links; everything else HTML-escaped.
 function linkify(text: string): string {
@@ -54,7 +56,7 @@ const srcLang = (src: SheetSource) => {
 };
 ---
 
-<Layout title={sheet.title} description={sheet.subtitle ?? sheet.intro ?? `A source sheet: ${sheet.title}`}>
+<Layout title={sheet.title} description={sheet.subtitle ?? sheet.intro ?? `A source sheet: ${sheet.title}`} image={media?.ogImage}>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -71,6 +73,27 @@ const srcLang = (src: SheetSource) => {
       {sheet.intro && <p class="ss-intro">{sheet.intro}</p>}
       <button class="ss-print" type="button" onclick="window.print()">Print sheet</button>
     </header>
+
+    {media && (
+      <section class="ss-media">
+        {(media.pdf || media.page) && (
+          <div class="ss-media-links">
+            {media.pdf && <a class="ss-media-btn primary" href={media.pdf.href} download>{media.pdf.label}</a>}
+            {media.page && <a class="ss-media-btn" href={media.page.href}>{media.page.label} →</a>}
+          </div>
+        )}
+        {media.videos?.length && (
+          <div class="ss-media-vids">
+            {media.videos.map((v) => (
+              <figure class:list={['ss-media-vid', { vertical: v.vertical }]}>
+                <video controls preload="metadata" playsinline poster={v.poster} src={v.src}></video>
+                <figcaption><strong>{v.title}</strong>{v.caption && <span> {v.caption}</span>} <a href={v.src} download>Download</a></figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
+      </section>
+    )}
 
     {sections.map((sec) => (
       <section>
@@ -183,12 +206,27 @@ const srcLang = (src: SheetSource) => {
   .ss-vtrans { margin-top: 8px; color: var(--muted); font-size: 1rem; }
   .ss-vtrans summary { cursor: pointer; color: var(--accent); }
   .ss-vtrans p { white-space: pre-wrap; margin: 8px 0 0; max-height: 18rem; overflow-y: auto; }
+  .ss-media { margin: -16px 0 36px; }
+  .ss-media-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 20px; }
+  .ss-media-btn { border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 8px 18px; text-decoration: none; font-size: 1rem; }
+  .ss-media-btn.primary { background: var(--accent); color: #fff; }
+  .ss-media-btn:hover { opacity: .85; }
+  .ss-media-vids { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 230px); gap: 18px; align-items: start; }
+  .ss-media-vids > :only-child { grid-column: 1 / -1; }
+  .ss-media-vid { margin: 0; }
+  .ss-media-vid video { width: 100%; display: block; border-radius: 8px; background: #000; }
+  .ss-media-vid figcaption { font-size: .95rem; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .ss-media-vid figcaption a { color: var(--accent); }
+  @media (max-width: 640px) {
+    .ss-media-vids { grid-template-columns: 1fr; }
+    .ss-media-vid.vertical { max-width: 260px; margin: 0 auto; }
+  }
   @media (max-width: 640px) {
     .ss-texts { grid-template-columns: 1fr; gap: 12px; }
     .ss h1 { font-size: 2rem; }
   }
   @media print {
-    .ss-back, .ss-print, .ss-frame, .ss-vtrans { display: none; }
+    .ss-back, .ss-print, .ss-frame, .ss-vtrans, .ss-media { display: none; }
     .ss-video-print { display: block; }
     .ss { padding: 0; }
     .ss-source { border-color: #ccc; }
