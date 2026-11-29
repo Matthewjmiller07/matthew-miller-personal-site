@@ -88,7 +88,7 @@ const BRIGHT: Record<string, 2 | 3> = {
   '/daf': 3, '/mega': 3, '/mega-bible': 3, '/mega-talmud': 2, '/mega-siddur': 2, '/mega-mishnah': 2,
   '/mega-maimonides': 2, '/yad': 2, '/transcriptions': 3, '/search': 2, '/scp': 2, '/sourcesheets': 2,
   '/rav-asher-weiss': 2, '/parasha': 3, '/painted-torah': 2, '/929': 2, '/genealogies': 2,
-  '/produce': 2, '/israel': 3, '/kolnoa': 2, '/world-pulse': 3, '/zmanim': 3, '/siddur': 2, '/art': 2, '/3d': 3,
+  '/produce': 2, '/israel': 3, '/israel/aliyah-ai': 2, '/kolnoa': 2, '/world-pulse': 3, '/zmanim': 3, '/siddur': 2, '/art': 2, '/3d': 3,
   '/micrography': 2, '/shas-art': 2, '/about': 3, '/projects': 2, '/newsletter': 3, '/writings': 2,
   '/services': 2, '/parenting': 2, '/kids': 2, '/ross': 2, '/videos': 2, '/books': 2, '/calendars': 2,
   '/warmhouse': 2, '/literary-bible': 2, '/phds-on-the-parsha': 2, '/thanksgiving': 2,
@@ -116,6 +116,7 @@ const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
   '/shnayim': { title: 'Shnayim Mikra', desc: 'Torah with Targum Onkelos, one aliyah at a time.' },
   '/ai-matthew': { desc: 'A slideshow of AI-made portraits.' },
   '/business-card-designer': { desc: 'Design a business card in the browser.' },
+  '/israel/aliyah-ai': { title: 'AI for Aliyah', desc: 'Using AI assistants to get through aliyah: documents, offices, Hebrew letters, phone calls, payslips and school WhatsApp, with walkthroughs and prompts.' },
   '/israel/place-names': { desc: 'How Israeli towns are officially spelled in English, and why it’s never what you expect.' },
   '/tourism-library': { title: 'Tourism Library', desc: 'An analysis of the Israel Ministry of Tourism’s image library.' },
   '/agentforce': { title: 'Agentforce Academy', desc: 'A practice ground for AI agent skills.' },
@@ -127,6 +128,7 @@ const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
 };
 
 const KEYWORDS: Record<string, string> = {
+  '/israel/aliyah-ai': 'aliyah aliya oleh olim nefesh bnefesh klita misrad hapnim teudat zehut kupat holim tlush payslip hebrew letters ulpan chatgpt claude prompts guide',
   '/thanksgiving': 'thanksgiving gratitude hakarat hatov todah modeh ani thank you source sheet film leah yehudah',
   '/aptonyms': 'serendipitous names nominative determinism name fits job',
   '/aptonyms/certificate': 'aptonym certificate certified linkedin credential nominative determinism name fits job',
