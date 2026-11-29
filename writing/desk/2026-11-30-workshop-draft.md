@@ -1,7 +1,7 @@
 ---
-title: "The Workshop, week of 30 November 2026 (draft)"
+title: "The Workshop, week of 30 November 2026 (sent)"
 date: 2026-11-29
-status: draft
+status: sent
 tags: next-issue, draft
 ---
 
@@ -9,7 +9,7 @@ tags: next-issue, draft
 
 **Preheader:** Jev read all 15,133 halakhot of the Mishneh Torah and found exactly one chapter of joy. Plus a Broadway Vayishlach and paperwork for nominative determinism.
 
-Email HTML: `writing/newsletter/2026-11-30-workshop.html` (test 1 sent 2026-11-29). Images in `public/newsletter/2026-11-30/`: a crop of the /yad infographic, an 8-second GIF of the Jacob/Esau split-screen duet, a still from the Gratitude film, and the aptonym certificate.
+Email HTML: `writing/newsletter/2026-11-30-workshop.html` (test 1 sent 2026-11-29; published 2026-11-29). Images in `public/newsletter/2026-11-30/`: a crop of the /yad infographic, an 8-second GIF of the Jacob/Esau split-screen duet, a still from the Gratitude film, and the aptonym certificate.
 
 Sections, in order:
 
