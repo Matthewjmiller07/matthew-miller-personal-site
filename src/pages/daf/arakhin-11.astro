@@ -1,0 +1,572 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  title="Ten Holes, Ten Proofs — Daf Yomi Game: Arakhin 11"
+  description="Arakhin 11: play the Temple's ten-holed magreifa, one hole for each Sage's proof that the Levites' song is Torah law; set who may climb from the platform into the priesthood; swap Levites' posts; and duel with rebuttal cards over whether a voluntary offering gets a song."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;700;900&display=swap" />
+
+  <style is:global>
+    :root { --night:#0f1013; --card:#191b20; --line:#30343d; --ink:#eef0f3; --mist:#a3aab6; --gold:#e3b75d; --cedar:#c58a5a; --leaf:#9fcf86; --rose:#e48a7c; --sky:#8cc0e6; }
+    .frank { font-family: 'Frank Ruhl Libre', serif; }
+    .t-ink { color: var(--ink) !important; } .t-mist { color: var(--mist) !important; } .t-gold { color: var(--gold) !important; }
+    .t-leaf { color: var(--leaf) !important; } .t-rose { color: var(--rose) !important; } .t-sky { color: var(--sky) !important; } .t-cedar { color: var(--cedar) !important; }
+    a.ref { color: var(--gold) !important; text-decoration: underline; text-underline-offset: 2px; }
+    .stn { border-top: 1px solid var(--line); padding: 2.25rem 0; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; }
+    .btn { border: 1px solid var(--line); border-radius: .4rem; padding: .5rem .8rem; font-size: .95rem; line-height: 1.4; background: transparent; color: var(--ink) !important; cursor: pointer; text-align: start; }
+    .btn:hover:not(:disabled) { background: #262a32; }
+    .btn:disabled { cursor: default; opacity: .5; }
+    .btn.ok { border-color: var(--leaf); background: #1e2b1b; opacity: 1; } .btn.no { border-color: var(--rose); background: #36201d; opacity: 1; }
+    .btn.on { border-color: var(--gold); background: #33291a; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .note { border-inline-start: 3px solid var(--line); padding: .3rem .8rem; font-size: .93rem; line-height: 1.65; margin-top: .75rem; color: var(--ink) !important; }
+    .note.ok { border-color: var(--leaf); } .note.no { border-color: var(--rose); } .note.warn { border-color: var(--gold); }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .5rem; }
+    .stage { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--mist) !important; }
+    .he { font-family: 'Frank Ruhl Libre', serif; }
+
+    /* magreifa */
+    #mag { width: 100%; max-width: 560px; display: block; margin: 0 auto; }
+    #mag .hole { cursor: pointer; }
+    #mag .hole circle.pad { fill: #0b0c0e; stroke: #6b5a3c; stroke-width: 2; transition: fill .3s, stroke .3s; }
+    #mag .hole:hover circle.pad, #mag .hole:focus circle.pad { stroke: var(--gold); }
+    #mag .hole.sel circle.pad { stroke: var(--gold); stroke-width: 3; }
+    #mag .hole.done circle.pad { fill: var(--gold); stroke: #fff3d1; }
+    #mag .hole.squeak circle.pad { fill: #4a2620; stroke: var(--rose); }
+    #mag .hole text { font-size: 11px; fill: var(--mist); text-anchor: middle; pointer-events: none; }
+    #mag .hole.done text { fill: #0f1013; font-weight: 700; }
+    #mag .wave { fill: none; stroke: var(--gold); stroke-width: 1.5; opacity: 0; }
+    #mag .wave.go { animation: wave 1s ease-out; }
+    @keyframes wave { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(1.8); } }
+    .verse { font-size: 1.45rem; line-height: 2.1; color: var(--ink) !important; }
+    .wchip { font-family: 'Frank Ruhl Libre', serif; font-size: 1.2rem; }
+    .tones { font-size: 2.2rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; color: var(--gold) !important; }
+
+    /* switches */
+    .sw { display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: .5rem; cursor: pointer; background: transparent; color: var(--ink) !important; width: 100%; text-align: start; }
+    .sw .knob { width: 42px; height: 22px; border-radius: 11px; background: #333842; position: relative; flex: none; transition: background .2s; }
+    .sw .knob::after { content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--mist); transition: inset-inline-start .2s, background .2s; }
+    .sw[aria-checked="true"] .knob { background: #5a4520; }
+    .sw[aria-checked="true"] .knob::after { inset-inline-start: 23px; background: var(--gold); }
+    .who { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+    .who div { border: 1px solid var(--line); border-radius: .5rem; padding: .6rem; text-align: center; transition: border-color .3s, background .3s; }
+    .who div.lit { border-color: var(--gold); background: #2e2617; }
+    .who b { display: block; color: var(--ink) !important; }
+    .who small { color: var(--mist) !important; }
+
+    /* posts */
+    .posts { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+    .post { border: 1px dashed var(--line); border-radius: .5rem; padding: .6rem; text-align: center; min-height: 92px; }
+    .post .lbl { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--mist) !important; }
+    .post .fig { font-size: 1.6rem; display: block; margin-top: .25rem; transition: transform .35s; }
+    .post.moved .fig { transform: translateY(-4px) scale(1.12); }
+    .verdict { display: inline-flex; align-items: center; gap: .35rem; border: 1px solid var(--line); border-radius: 999px; padding: .2rem .7rem; font-size: .85rem; color: var(--ink) !important; }
+    .verdict i { width: .6rem; height: .6rem; border-radius: 50%; background: #444; display: inline-block; }
+    .verdict.death i { background: var(--rose); box-shadow: 0 0 8px var(--rose); }
+    .verdict.lav i { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+
+    /* duel */
+    .hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .5rem; }
+    .pc { border: 1px solid var(--line); border-radius: .55rem; padding: .6rem .7rem; background: #1d1a14; color: var(--ink) !important; text-align: start; cursor: pointer; font-size: .88rem; line-height: 1.45; transition: transform .15s, border-color .2s; }
+    .pc:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--gold); }
+    .pc small { display: block; color: var(--mist) !important; font-size: .74rem; margin-top: .25rem; }
+    .pc.used { opacity: .25; cursor: default; }
+    .pc.shake { animation: shake .35s; border-color: var(--rose); }
+    @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+    .chain { display: flex; flex-direction: column; gap: .4rem; }
+    .move { padding: .5rem .75rem; border-radius: .45rem; border: 1px solid var(--line); background: #15171b; font-size: .92rem; line-height: 1.55; color: var(--ink) !important; animation: rise .35s ease-out; }
+    .move.att { border-inline-start: 4px solid var(--rose); } .move.def { border-inline-start: 4px solid var(--sky); } .move.ask { border-inline-start: 4px solid var(--gold); }
+    .move b { color: var(--gold) !important; }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .needle { height: 14px; border-radius: 7px; background: linear-gradient(90deg, #2c4a5e, #333 50%, #5e2c2c); position: relative; }
+    .needle i { position: absolute; top: -5px; width: 6px; height: 24px; border-radius: 3px; background: var(--gold); transition: left .6s cubic-bezier(.3,1.3,.5,1); }
+    @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
+  </style>
+
+  <div class="min-h-screen" style="background:radial-gradient(ellipse at top, #1d1c22 0%, var(--night) 60%)">
+    <main class="max-w-3xl mx-auto px-4 py-10">
+      <a href="/daf/" class="text-sm !text-slate-400 hover:!text-amber-300">← All daf games</a>
+      <header class="mt-4">
+        <p class="frank text-2xl t-gold" dir="rtl" lang="he">ערכין י״א · עיקר שירה מן התורה</p>
+        <h1 class="text-3xl md:text-4xl font-bold t-ink mt-1">Ten Holes, Ten Proofs</h1>
+        <p class="t-mist mt-2 leading-relaxed">Shmuel says the Temple's <i>magreifa</i> had ten holes, and each one played ten tones.
+          On the same page the Gemara gives ten different verses that make the Levites' song Torah law. So the instrument gets one hole per proof.
+          After that: who stood on the platform, what happens when Levites swap posts, and Rabbi Avin's question, argued with cards.</p>
+        <p class="t-mist mt-2 text-sm">Score: <b id="score" class="t-gold">0</b> · four stations below.</p>
+      </header>
+
+      <!-- Station 1 -->
+      <section class="stn" id="s1">
+        <p class="stage">Station 1 · the magreifa</p>
+        <h2 class="text-2xl font-bold t-ink mt-1">Play the ten holes</h2>
+        <p class="t-mist mt-2 leading-relaxed">Rav Yehuda in Shmuel's name asks <span class="he t-gold" dir="rtl" lang="he">מִנַּיִן לְעִיקַּר שִׁירָה מִן הַתּוֹרָה</span>:
+          where does the Torah require the song? Nine more Sages give their own verse (<a class="ref" href="https://www.sefaria.org/Arakhin.11a.9-11b.2" target="_blank" rel="noopener">11a:9–11b:2</a>).
+          Tap a hole, then tap the words in the verse the proof rests on. Some holes squeak: the Gemara has an objection, and you have to answer it before the hole plays.</p>
+        <svg id="mag" viewBox="0 0 560 230" role="group" aria-label="Magreifa with ten holes">
+          <defs>
+            <linearGradient id="brass" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6d5631"/><stop offset=".5" stop-color="#a8854a"/><stop offset="1" stop-color="#4a3a22"/></linearGradient>
+          </defs>
+          <rect x="30" y="60" width="440" height="120" rx="22" fill="url(#brass)" stroke="#2a2115" stroke-width="2"/>
+          <rect x="470" y="100" width="70" height="40" rx="10" fill="#5a4426" stroke="#2a2115" stroke-width="2"/>
+          <text x="505" y="160" fill="#a3aab6" font-size="11" text-anchor="middle">handle (קַתָּא)</text>
+          <g id="holes"></g>
+        </svg>
+        <div class="row mt-2" style="justify-content:center;gap:1.5rem">
+          <div class="text-center"><div class="tones" id="tones">0</div><small class="t-mist">tones sounding</small></div>
+          <div class="text-center"><div class="tones" id="holesDone">0/10</div><small class="t-mist">proofs played</small></div>
+        </div>
+        <div id="holePanel" class="card mt-4"><p class="t-mist">Tap any hole to start.</p></div>
+        <div id="mnemo" hidden class="card mt-4">
+          <p class="t-ink">All ten holes sound: <b class="t-gold">100 tones</b>, Shmuel's number. But a baraita says the magreifa was a cubit by a cubit, hollow, with ten holes of <i>a hundred</i> tones each: a thousand (<a class="ref" href="https://www.sefaria.org/Arakhin.11a.1" target="_blank" rel="noopener">11a:1</a>).
+            Rav Naḥman bar Yitzḥak gives a mnemonic for which number is whose. Which is it?</p>
+          <div class="grid2 mt-3" id="mnemoOpts"></div>
+          <div id="mnemoNote"></div>
+        </div>
+      </section>
+
+      <!-- Station 2 -->
+      <section class="stn" id="s2">
+        <p class="stage">Station 2 · the platform</p>
+        <h2 class="text-2xl font-bold t-ink mt-1">Who played the instruments?</h2>
+        <p class="t-mist mt-2 leading-relaxed">The mishna has three answers: slaves of priests (Rabbi Meir), Israelites of pure lineage (Rabbi Yosei), Levites (Rabbi Ḥanina ben Antigonus).
+          The Gemara first tries one explanation: the dispute is whether the essence of the song is <b class="t-ink">the voice</b> (so instruments are only accompaniment, and slaves can play) or <b class="t-ink">the instruments</b> (so only Levites can play) (<a class="ref" href="https://www.sefaria.org/Arakhin.11a.2" target="_blank" rel="noopener">11a:2</a>).</p>
+        <div class="card mt-3" id="try1">
+          <p class="t-ink">Put each Sage under one explanation. One of them won't fit either.</p>
+          <div id="try1rows" class="mt-2 flex flex-col gap-2"></div>
+          <div id="try1note"></div>
+        </div>
+        <div class="card mt-3" id="try2" hidden>
+          <p class="t-ink">Second explanation (<a class="ref" href="https://www.sefaria.org/Arakhin.11a.4-5" target="_blank" rel="noopener">11a:4–5</a>): everyone agrees the voice is what counts. The question is what standing on the platform proves about a family.
+            Set the two switches and see whose musicians you get. Find all three Sages.</p>
+          <div class="grid2 mt-3">
+            <button class="sw" role="switch" aria-checked="false" id="swYuchsin"><span class="knob"></span><span>Platform proves <b>pure lineage</b> (can marry into the priesthood)</span></button>
+            <button class="sw" role="switch" aria-checked="false" id="swMaaser"><span class="knob"></span><span>Platform proves <b>eligible for tithes</b> (a Levite)</span></button>
+          </div>
+          <div class="who mt-3">
+            <div id="wMeir"><b>Slaves</b><small>Rabbi Meir</small></div>
+            <div id="wYosei"><b>Israelites</b><small>Rabbi Yosei</small></div>
+            <div id="wHanina"><b>Levites</b><small>R. Ḥanina b. Antigonus</small></div>
+          </div>
+          <div id="swNote"></div>
+        </div>
+      </section>
+
+      <!-- Station 3 -->
+      <section class="stn" id="s3">
+        <p class="stage">Station 3 · stay at your post</p>
+        <h2 class="text-2xl font-bold t-ink mt-1">Swap the posts</h2>
+        <p class="t-mist mt-2 leading-relaxed"><span class="he t-gold" dir="rtl" lang="he">וְלֹא יָמֻתוּ גַּם הֵם גַּם אַתֶּם</span>, “that they die not, neither they nor you” (Numbers 18:3).
+          A baraita reads it: priest and Levite must not do each other's work. What about a Levite who does another Levite's job? (<a class="ref" href="https://www.sefaria.org/Arakhin.11b.3-5" target="_blank" rel="noopener">11b:3–5</a>).
+          Pick a swap, call the punishment, and check it under each view.</p>
+        <div class="posts mt-3">
+          <div class="post" id="pAltar"><div class="lbl">Altar</div><span class="fig" aria-hidden="true">🔥</span><small class="t-mist" id="pAltarWho">Kohen</small></div>
+          <div class="post" id="pDuchan"><div class="lbl">Platform</div><span class="fig" aria-hidden="true">🎶</span><small class="t-mist" id="pDuchanWho">Levite singer</small></div>
+          <div class="post" id="pGate"><div class="lbl">Gates</div><span class="fig" aria-hidden="true">🚪</span><small class="t-mist" id="pGateWho">Levite gatekeeper</small></div>
+        </div>
+        <div class="row mt-3">
+          <span class="t-mist text-sm">View:</span>
+          <button class="btn on" id="vBaraita" aria-pressed="true">The baraita</button>
+          <button class="btn" id="vAbaye" aria-pressed="false">Abaye</button>
+        </div>
+        <div class="grid2 mt-3" id="swaps"></div>
+        <div id="swapPanel" class="card mt-3" hidden></div>
+        <div id="gudgeda" class="card mt-3" hidden></div>
+      </section>
+
+      <!-- Station 4 -->
+      <section class="stn" id="s4">
+        <p class="stage">Station 4 · Rabbi Avin's question</p>
+        <h2 class="text-2xl font-bold t-ink mt-1">A song for a gift offering?</h2>
+        <p class="t-mist mt-2 leading-relaxed">“You shall blow with the trumpets over your burnt offerings” (Numbers 10:10). Rabbi Avin asks whether that includes a <b class="t-ink">communal voluntary</b> burnt offering, or only the burnt offerings the people are obligated to bring (<a class="ref" href="https://www.sefaria.org/Arakhin.11b.9" target="_blank" rel="noopener">11b:9</a>).
+          The Gemara tries two proofs. Each time, play the card that makes the Gemara's next move. Red cards push toward “a voluntary offering gets a song”; blue cards defend the reading where it was an obligatory offering (or no offering at all), so nothing is proven.</p>
+        <div class="card mt-3">
+          <div class="row" style="justify-content:space-between"><small class="t-sky">no song</small><small class="t-mist">needle: where the argument stands</small><small class="t-rose">song required</small></div>
+          <div class="needle mt-1"><i id="needle" style="left:calc(50% - 3px)"></i></div>
+        </div>
+        <div class="chain mt-3" id="chain"></div>
+        <p class="t-ink mt-3" id="prompt"></p>
+        <div class="hand mt-2" id="hand"></div>
+        <div id="finale" class="card mt-4" hidden></div>
+      </section>
+
+      <section class="stn" id="learn">
+        <h2 class="text-2xl font-bold t-ink">Learn the real daf</h2>
+        <ul class="mt-3 space-y-1 t-ink list-disc ps-5">
+          <li><a class="ref" href="https://www.sefaria.org/Arakhin.11a" target="_blank" rel="noopener">Arakhin 11a</a> and <a class="ref" href="https://www.sefaria.org/Arakhin.11b" target="_blank" rel="noopener">11b</a> on Sefaria</li>
+          <li><a class="ref" href="https://www.sefaria.org/Rashi_on_Arakhin.11a" target="_blank" rel="noopener">Rashi on 11a</a> · <a class="ref" href="https://www.sefaria.org/Rashi_on_Arakhin.11b" target="_blank" rel="noopener">Rashi on 11b</a> (52 comments)</li>
+          <li><a class="ref" href="https://www.sefaria.org/Rabbeinu_Gershom_on_Arakhin.11a" target="_blank" rel="noopener">Rabbeinu Gershom</a> (56 comments) · <a class="ref" href="https://www.sefaria.org/Steinsaltz_on_Arakhin.11a" target="_blank" rel="noopener">Steinsaltz</a> · <a class="ref" href="https://www.sefaria.org/Tosafot_on_Arakhin.11a" target="_blank" rel="noopener">Tosafot</a> · <a class="ref" href="https://www.sefaria.org/Minchat_Chinukh" target="_blank" rel="noopener">Minchat Chinukh</a> (which cites the daf 12 times)</li>
+          <li>The weekday songs are listed in <a class="ref" href="https://www.sefaria.org/Mishnah_Tamid.7.4" target="_blank" rel="noopener">Mishna Tamid 7:4</a>: Sunday's is Psalm 24, Wednesday's is Psalm 94.</li>
+        </ul>
+        <p class="t-mist text-sm mt-3">Not in the game: Rabbi Meir says the song is indispensable, so an offering without it is invalid. The Rabbis say it isn't. Rabbi Meir learns this from Numbers 8:19, which puts the Levites' service next to atonement. The Rabbis use the same pairing for Rabbi Elazar's rule that the song, like the sprinkling of blood, must be by day (<a class="ref" href="https://www.sefaria.org/Arakhin.11a.6-8" target="_blank" rel="noopener">11a:6–8</a>).
+          Rav Mattana's “goodness” also sets a gezera shava requiring song when first fruits are brought. That raises a problem, since song is only sung over a wine libation (“my wine, which gladdens God and man,” Judges 9:13). The answer: first fruits can be brought as wine (<a class="ref" href="https://www.sefaria.org/Arakhin.11a.13-15" target="_blank" rel="noopener">11a:13–15</a>).
+          Rabbi Yosei's line about the First Temple: a good thing happens on a good day and a bad thing on a bad day. It fell on the Ninth of Av, on a Sunday, in the year after a Sabbatical year, in the priestly watch of Jehoiarib, and the same was true of the Second (<a class="ref" href="https://www.sefaria.org/Arakhin.11b.16-17" target="_blank" rel="noopener">11b:16–17</a>).</p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const sref = (r, label) => `<a class="ref" href="https://www.sefaria.org/Arakhin.${r}" target="_blank" rel="noopener">${label || r.replace('.', ':')}</a>`;
+    let score = 0;
+    const scoreEl = document.getElementById('score');
+    const bump = (n) => { score = Math.max(0, score + n); scoreEl.textContent = String(score); };
+    const $ = (id) => document.getElementById(id);
+    const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+
+    /* ---------- audio (quiet, optional) ---------- */
+    let actx = null;
+    const PITCH = [262, 294, 330, 349, 392, 440, 494, 523, 587, 659];
+    function tone(i, bad) {
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = bad ? 'sawtooth' : 'triangle';
+        o.frequency.value = bad ? PITCH[i] * 0.94 : PITCH[i];
+        g.gain.setValueAtTime(0.0001, actx.currentTime);
+        g.gain.exponentialRampToValueAtTime(bad ? 0.05 : 0.12, actx.currentTime + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + (bad ? 0.35 : 0.9));
+        o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + 1);
+      } catch (e) { /* no audio */ }
+    }
+
+    /* ---------- Station 1: magreifa ---------- */
+    const PROOFS = [
+      { sage: 'Shmuel', short: 'Shmuel', src: 'Deuteronomy 18:7', ref: '11a.9',
+        words: ['וְשֵׁרֵת', 'בְּשֵׁם', 'ה׳', 'אֱלֹהָיו'], key: [1],
+        why: 'A service done “with the name of God”: that is song, where the Levites praise God by name.',
+        objections: [{ q: 'Say it means the Priestly Blessing, which is also said with God\'s name!', ref: '11a.10',
+          opts: ['Deuteronomy 10:8 says “to serve Him and to bless in His name” — blessing is listed apart from service', 'The Priestly Blessing is said quietly', 'The Priestly Blessing is only outside the Temple'], a: 0 }] },
+      { sage: 'Rav Mattana', short: 'Mattana', src: 'Deuteronomy 28:47', ref: '11a.11-12',
+        words: ['תַּחַת', 'אֲשֶׁר', 'לֹא', 'עָבַדְתָּ', 'בְּשִׂמְחָה', 'וּבְטוּב לֵבָב'], key: [4, 5],
+        why: 'A service “with joy and goodness of heart”: that is song.',
+        objections: [
+          { q: 'Say it means Torah study: “the precepts of the Lord are upright, rejoicing the heart” (Psalms 19:9)!', ref: '11a.11',
+            opts: ['Torah is called “rejoicing the heart,” but it is not called “good”', 'Torah study is not done in the Temple', 'Torah is called good, but not joyful'], a: 0 },
+          { q: 'Say it means bringing first fruits: “you shall rejoice in all the good” (Deuteronomy 26:11)!', ref: '11a.12',
+            opts: ['First fruits are called “good,” but not “goodness of heart”', 'First fruits are brought by individuals, not the community', 'First fruits have no joy'], a: 0 }] },
+      { sage: 'Ḥizkiyya', short: 'Ḥizkiyya', src: 'I Chronicles 15:22', ref: '11a.16',
+        words: ['וּכְנַנְיָהוּ', 'שַׂר הַלְוִיִּם', 'יָשׂוֹר', 'בַּמַּשָּׂא'], key: [2],
+        why: 'Don\'t read yasor, “master”; read yashir, “he shall sing” as he lifts his voice.' },
+      { sage: 'Balvatei, citing Rabbi Yoḥanan', short: 'Balvatei', src: 'Numbers 4:47', ref: '11a.17',
+        words: ['לַעֲבֹד', 'עֲבֹדַת', 'עֲבֹדָה'], key: [1, 2],
+        why: '“The service of service”: which service needs another service alongside it? Song, which accompanies the offering.' },
+      { sage: 'Rabbi Yitzḥak', short: 'Yitzḥak', src: 'Psalms 81:3', ref: '11a.18',
+        words: ['שְׂאוּ', 'זִמְרָה', 'וּתְנוּ', 'תֹף'], key: [0, 1],
+        why: '“Take up the melody, and sound the timbrel.”' },
+      { sage: 'Rav Naḥman bar Yitzḥak', short: 'Naḥman', src: 'Isaiah 24:14', ref: '11a.18',
+        words: ['הֵמָּה', 'יִשְׂאוּ', 'קוֹלָם', 'יָרֹנּוּ'], key: [1, 2],
+        why: '“They lift up their voice, they sing for joy.”' },
+      { sage: 'A tanna (baraita)', short: 'Tanna', src: 'Numbers 7:9', ref: '11a.19',
+        words: ['כִּי', 'עֲבֹדַת הַקֹּדֶשׁ', 'בַּכָּתֵף', 'יִשָּׂאוּ'], key: [3],
+        why: '“Upon their shoulders” already says they carried. So yisa\'u is extra, and means song, as in se\'u zimra and yis\'u kolam.' },
+      { sage: 'Ḥananya, Rabbi Yehoshua\'s nephew', short: 'Ḥananya', src: 'Exodus 19:19', ref: '11a.20-11b.1',
+        words: ['מֹשֶׁה', 'יְדַבֵּר', 'וְהָאֱלֹהִים', 'יַעֲנֶנּוּ', 'בְקוֹל'], key: [4],
+        why: 'God answered Moses, a Levite, “with a voice”: about matters of the voice.' },
+      { sage: 'Rav Ashi', short: 'Ashi', src: 'II Chronicles 5:13', ref: '11b.1',
+        words: ['וַיְהִי', 'כְאֶחָד', 'לַמְחַצְּצרִים', 'וְלַמְשֹׁרְרִים'], key: [1],
+        why: 'The trumpeters and singers were “as one”: as trumpets are required over communal offerings (Numbers 10:10), so is song.' },
+      { sage: 'Rabbi Yonatan', short: 'Yonatan', src: 'Numbers 18:3', ref: '11b.2',
+        words: ['וְלֹא', 'יָמֻתוּ', 'גַּם הֵם', 'גַּם אַתֶּם'], key: [2, 3],
+        why: '“Neither they nor you”: as you priests serve at the altar, they Levites have an altar service too, the song.' },
+    ];
+    const holesG = $('holes');
+    const hstate = PROOFS.map(() => ({ done: false, picked: new Set(), obj: 0, phase: 'words', miss: 0 }));
+    let cur = -1;
+    PROOFS.forEach((p, i) => {
+      const cx = 66 + i * 40, cy = 120;
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('class', 'hole'); g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button');
+      g.setAttribute('aria-label', `Hole ${i + 1}: ${p.sage}`);
+      g.innerHTML = `<circle class="wave" cx="${cx}" cy="${cy}" r="16" style="transform-origin:${cx}px ${cy}px"></circle><circle class="pad" cx="${cx}" cy="${cy}" r="13"></circle><text x="${cx}" y="${cy + 4}">${i + 1}</text><text x="${cx}" y="${i % 2 ? 204 : 48}" style="font-size:9.5px">${p.short}</text>`;
+      const go = () => openHole(i);
+      g.addEventListener('click', go);
+      g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+      holesG.appendChild(g);
+    });
+    const holeEl = (i) => holesG.children[i];
+    function renderCounts() {
+      const n = hstate.filter((h) => h.done).length;
+      $('tones').textContent = String(n * 10);
+      $('holesDone').textContent = `${n}/10`;
+      if (n === 10) $('mnemo').hidden = false;
+    }
+    function openHole(i) {
+      cur = i;
+      [...holesG.children].forEach((g, j) => g.classList.toggle('sel', j === i));
+      const p = PROOFS[i], h = hstate[i];
+      tone(i, !h.done && h.phase !== 'words' ? true : false);
+      const panel = $('holePanel');
+      let html = `<p class="stage">Hole ${i + 1} · ${p.sage} · ${p.src} · ${sref(p.ref, p.ref.replace('.', ':'))}</p>`;
+      html += `<div class="verse he mt-2" dir="rtl" lang="he">${p.words.map((w, k) => `<button class="btn wchip ${h.picked.has(k) ? 'ok' : ''}" data-k="${k}" ${h.phase !== 'words' ? 'disabled' : ''}>${w}</button>`).join(' ')}</div>`;
+      if (h.phase === 'words') html += `<p class="t-mist text-sm mt-2">Tap the word${p.key.length > 1 ? 's' : ''} the proof hangs on (${p.key.length}).</p>`;
+      else html += `<div class="note ok">${p.why}</div>`;
+      if (h.phase === 'obj') {
+        const o = p.objections[h.obj];
+        html += `<div class="note no"><b class="t-rose">Squeak!</b> ${o.q} ${sref(o.ref, o.ref.replace('.', ':'))}</div><div class="flex flex-col gap-2 mt-2" id="objOpts"></div>`;
+      }
+      if (h.done) html += `<p class="t-leaf mt-2 text-sm">♪ This hole plays.</p>`;
+      panel.innerHTML = html;
+      panel.querySelectorAll('.wchip').forEach((b) => b.addEventListener('click', () => pickWord(i, +b.dataset.k, b)));
+      if (h.phase === 'obj') {
+        const o = p.objections[h.obj];
+        const box = $('objOpts');
+        shuffle(o.opts.map((t, k) => ({ t, k }))).forEach(({ t, k }) => {
+          const b = document.createElement('button'); b.className = 'btn'; b.textContent = t;
+          b.addEventListener('click', () => {
+            if (k === o.a) { bump(2); h.obj++; if (h.obj >= p.objections.length) finishHole(i); else { holeEl(i).classList.add('squeak'); openHole(i); } }
+            else { b.classList.add('no'); b.disabled = true; bump(-1); tone(i, true); }
+          });
+          box.appendChild(b);
+        });
+      }
+    }
+    function pickWord(i, k, b) {
+      const p = PROOFS[i], h = hstate[i];
+      if (p.key.includes(k)) {
+        h.picked.add(k); b.classList.add('ok'); b.disabled = true;
+        if (p.key.every((x) => h.picked.has(x))) {
+          bump(h.miss ? 1 : 2);
+          if (p.objections) { h.phase = 'obj'; holeEl(i).classList.add('squeak'); tone(i, true); openHole(i); }
+          else finishHole(i);
+        }
+      } else { b.classList.add('no'); b.disabled = true; h.miss++; tone(i, true); }
+    }
+    function finishHole(i) {
+      const h = hstate[i]; h.done = true; h.phase = 'done';
+      const g = holeEl(i); g.classList.remove('squeak'); g.classList.add('done');
+      const w = g.querySelector('.wave'); w.classList.remove('go'); void w.getBBox(); w.classList.add('go');
+      tone(i, false);
+      renderCounts(); openHole(i);
+    }
+    // mnemonic
+    const MN = [
+      { t: 'Shmuel 100, the baraita 1,000: baraitot tend to exaggerate', ok: true },
+      { t: 'Shmuel 1,000, the baraita 100: an amora inflates a tradition', ok: false },
+      { t: 'Both said 100; the 1,000 is a copyist\'s error', ok: false },
+    ];
+    shuffle(MN).forEach((m) => {
+      const b = document.createElement('button'); b.className = 'btn'; b.textContent = m.t;
+      b.addEventListener('click', () => {
+        $('mnemoOpts').querySelectorAll('button').forEach((x) => (x.disabled = true));
+        b.classList.add(m.ok ? 'ok' : 'no'); if (m.ok) bump(2);
+        $('mnemoNote').innerHTML = `<div class="note ${m.ok ? 'ok' : 'no'}">Rav Naḥman bar Yitzḥak: <span class="he t-gold" dir="rtl" lang="he">וְסִימָנָיךְ מַתְנִיתָא מַגְזְמָא</span>. Your sign: the baraita exaggerates. Shmuel's magreifa plays a hundred tones; the baraita's plays a thousand (${sref('11a.1', '11a:1')}). And those Levites singing to its tones: whose post is it? On to Station 2.</div>`;
+        PROOFS.forEach((_, i) => setTimeout(() => tone(i, false), i * 120));
+      });
+      $('mnemoOpts').appendChild(b);
+    });
+
+    /* ---------- Station 2: platform ---------- */
+    const SAGES1 = [
+      { n: 'Rabbi Meir (slaves)', a: 'voice' }, { n: 'Rabbi Ḥanina ben Antigonus (Levites)', a: 'inst' }, { n: 'Rabbi Yosei (Israelites of pure lineage)', a: 'none' },
+    ];
+    let t1 = 0;
+    SAGES1.forEach((s) => {
+      const r = document.createElement('div'); r.className = 'row';
+      r.innerHTML = `<span class="t-ink" style="min-width:15rem">${s.n}</span>`;
+      [['voice', 'Voice is essential'], ['inst', 'Instruments essential'], ['none', 'Fits neither']].forEach(([k, l]) => {
+        const b = document.createElement('button'); b.className = 'btn'; b.textContent = l;
+        b.addEventListener('click', () => {
+          if (k === s.a) {
+            r.querySelectorAll('button').forEach((x) => (x.disabled = true)); b.classList.add('ok'); bump(1); t1++;
+            if (s.a === 'none') $('try1note').innerHTML += `<div class="note warn">Exactly the Gemara's problem (${sref('11a.3', '11a:3')}). If Rabbi Yosei holds the voice is essential, slaves could play, so why insist on pure lineage? If the instruments are essential, it should be Levites.</div>`;
+            if (t1 === 3) { $('try1note').innerHTML += `<div class="note ok">The first explanation fails. The Gemara tries another.</div>`; $('try2').hidden = false; renderSw(); }
+          } else { b.classList.add('no'); b.disabled = true; bump(-1); }
+        });
+        r.appendChild(b);
+      });
+      $('try1rows').appendChild(r);
+    });
+    const sw = { y: false, m: false }; const found = new Set();
+    function renderSw() {
+      $('swYuchsin').setAttribute('aria-checked', String(sw.y)); $('swMaaser').setAttribute('aria-checked', String(sw.m));
+      const who = !sw.y && !sw.m ? 'wMeir' : sw.y && !sw.m ? 'wYosei' : sw.y && sw.m ? 'wHanina' : null;
+      ['wMeir', 'wYosei', 'wHanina'].forEach((id) => $(id).classList.toggle('lit', id === who));
+      let msg;
+      if (!who) msg = `<div class="note no">Nobody holds this. Eligibility for tithes means being a Levite, and a Levite's lineage is already pure, so you can't have tithes without lineage. Turn lineage on.</div>`;
+      else {
+        const first = !found.has(who); found.add(who); if (first) bump(1);
+        msg = {
+          wMeir: `<div class="note ok">No promotion at all: the platform proves nothing about a family, so Rabbi Meir says the players were slaves of priests.</div>`,
+          wYosei: `<div class="note ok">Lineage yes, tithes no: Rabbi Yosei's musicians were Israelites of pure lineage. Standing on the platform proves you may marry into the priesthood, but not that you may take the Levites' tithe.</div>`,
+          wHanina: `<div class="note ok">Both: Rabbi Ḥanina ben Antigonus's musicians were Levites. The platform proves lineage and entitles them to tithes.</div>`,
+        }[who];
+      }
+      if (found.size === 3) msg += `<div class="note warn">All three found (${sref('11a.5', '11a:5')}).</div>`;
+      $('swNote').innerHTML = msg;
+    }
+    $('swYuchsin').addEventListener('click', () => { sw.y = !sw.y; if (!sw.y) sw.m = false; renderSw(); });
+    $('swMaaser').addEventListener('click', () => { sw.m = !sw.m; renderSw(); });
+
+    /* ---------- Station 3: posts ---------- */
+    let view = 'baraita';
+    const SWAPS = [
+      { id: 'k2d', label: 'Kohen goes up to sing on the platform', from: 'pAltar', to: 'pDuchan', who: { pDuchanWho: 'Kohen (!)' },
+        baraita: 'death', abaye: 'death', why: '“Neither they nor you”: a priest doing the Levites\' work is liable to death at the hand of Heaven (11b:3).' },
+      { id: 'l2a', label: 'Levite performs a rite at the altar', from: 'pDuchan', to: 'pAltar', who: { pAltarWho: 'Levite (!)' },
+        baraita: 'death', abaye: 'death', why: 'Same verse, other direction: a Levite doing the priests\' work is liable to death at the hand of Heaven (11b:3).' },
+      { id: 's2g', label: 'Singer goes to close the gates', from: 'pDuchan', to: 'pGate', who: { pGateWho: 'Singer (!)' },
+        baraita: 'lav', abaye: 'death', why: 'The baraita: one Levite doing another Levite\'s work has violated a prohibition, nothing more (11b:3, 11b:5). Abaye says death: Numbers 3:38\'s “the stranger that draws near shall die” can\'t mean a real outsider, which Numbers 3:10 already covers. So it means a stranger to that particular service (11b:4).' },
+      { id: 'g2s', label: 'Gatekeeper goes up and sings', from: 'pGate', to: 'pDuchan', who: { pDuchanWho: 'Gatekeeper (!)' },
+        baraita: 'lav', abaye: 'death', why: 'A second baraita states it outright: “a singer who served as gatekeeper and a gatekeeper who sang” are not liable to death, only a prohibition. That is the Gemara\'s challenge to Abaye (11b:5).' },
+    ];
+    const done3 = new Set();
+    const VLAB = { death: 'Death at the hand of Heaven', lav: 'A prohibition only' };
+    function setView(v) {
+      view = v;
+      $('vBaraita').classList.toggle('on', v === 'baraita'); $('vBaraita').setAttribute('aria-pressed', String(v === 'baraita'));
+      $('vAbaye').classList.toggle('on', v === 'abaye'); $('vAbaye').setAttribute('aria-pressed', String(v === 'abaye'));
+      if (lastSwap) showSwap(lastSwap);
+    }
+    $('vBaraita').addEventListener('click', () => setView('baraita'));
+    $('vAbaye').addEventListener('click', () => setView('abaye'));
+    let lastSwap = null;
+    const resetPosts = () => {
+      $('pAltarWho').textContent = 'Kohen'; $('pDuchanWho').textContent = 'Levite singer'; $('pGateWho').textContent = 'Levite gatekeeper';
+      ['pAltar', 'pDuchan', 'pGate'].forEach((id) => $(id).classList.remove('moved'));
+    };
+    SWAPS.forEach((s) => {
+      const b = document.createElement('button'); b.className = 'btn'; b.textContent = s.label; b.id = 'sw_' + s.id;
+      b.addEventListener('click', () => { lastSwap = s; showSwap(s); });
+      $('swaps').appendChild(b);
+    });
+    function showSwap(s) {
+      resetPosts();
+      Object.entries(s.who).forEach(([k, v]) => { $(k).textContent = v; });
+      $(s.to).classList.add('moved');
+      const p = $('swapPanel'); p.hidden = false;
+      const key = s.id + ':' + view;
+      const viewName = view === 'abaye' ? 'Abaye' : 'the baraita';
+      if (!done3.has(key)) {
+        p.innerHTML = `<p class="t-ink"><b class="t-gold">${s.label}.</b> According to ${viewName}, the punishment is…</p><div class="row mt-2"></div>`;
+        Object.entries(VLAB).forEach(([k, l]) => {
+          const b = document.createElement('button'); b.className = 'btn'; b.textContent = l;
+          b.addEventListener('click', () => {
+            if (k === s[view]) { bump(1); done3.add(key); $('sw_' + s.id).classList.add(done3.has(s.id + ':baraita') && done3.has(s.id + ':abaye') ? 'ok' : 'on'); showSwap(s); checkGudgeda(); }
+            else { b.classList.add('no'); b.disabled = true; bump(-1); }
+          });
+          p.querySelector('.row').appendChild(b);
+        });
+      } else {
+        const v = s[view];
+        p.innerHTML = `<p class="t-ink"><b class="t-gold">${s.label}.</b> ${viewName}: <span class="verdict ${v}"><i></i>${VLAB[v]}</span></p><div class="note">${s.why}</div>` +
+          (s.baraita !== s.abaye && !done3.has(s.id + ':' + (view === 'abaye' ? 'baraita' : 'abaye')) ? `<p class="t-mist text-sm mt-2">Now flip the view above and call it again.</p>` : '');
+      }
+    }
+    function checkGudgeda() {
+      if (done3.size < 8 || !$('gudgeda').hidden) return;
+      const g = $('gudgeda'); g.hidden = false;
+      g.innerHTML = `<p class="t-ink">So Abaye contradicts a baraita. The Gemara answers that it is a tannaitic dispute and brings a story (${sref('11b.6-8', '11b:6–8')}): Rabbi Yehoshua ben Ḥananya, a singer, went to help Rabbi Yoḥanan ben Gudgeda, a gatekeeper, shut the Temple doors.
+        Rabbi Yoḥanan ben Gudgeda told him: <span class="he t-gold" dir="rtl" lang="he">בְּנִי, חֲזוֹר לַאֲחוֹרֶיךָ</span>, “My son, go back: you are among the singers, not the gatekeepers.”</p>
+        <p class="t-ink mt-3">The Gemara ends up rejecting the tannaitic-dispute reading. In its final reading, what do the two Sages disagree about?</p><div class="flex flex-col gap-2 mt-2" id="gOpts"></div><div id="gNote"></div>`;
+      const opts = [
+        { t: 'Whether a singer who closes the gates himself is liable to death', ok: false, n: 'That was the first suggestion: ben Gudgeda holds death, so he wouldn\'t let a singer even help. The Gemara rejects it.' },
+        { t: 'Whether the Sages decreed that a singer may not even help a gatekeeper', ok: true, n: 'Right. Both agree that doing another Levite\'s job alone is only a prohibition. Rabbi Yoḥanan ben Gudgeda holds the Sages also banned helping, and Rabbi Yehoshua holds they didn\'t.' },
+        { t: 'Whether singers rank above gatekeepers', ok: false, n: 'The daf never ranks them. The question is about a decree against helping.' },
+      ];
+      shuffle(opts).forEach((o) => {
+        const b = document.createElement('button'); b.className = 'btn'; b.textContent = o.t;
+        b.addEventListener('click', () => {
+          b.classList.add(o.ok ? 'ok' : 'no'); b.disabled = true;
+          if (o.ok) { bump(2); $('gOpts').querySelectorAll('button').forEach((x) => (x.disabled = true)); } else bump(-1);
+          $('gNote').innerHTML = `<div class="note ${o.ok ? 'ok' : 'no'}">${o.n}</div>`;
+        });
+        $('gOpts').appendChild(b);
+      });
+    }
+
+    /* ---------- Station 4: card duel ---------- */
+    const CARDS = {
+      roshchodesh: { side: 'def', t: 'It was Rosh Ḥodesh: they asked whether the new month had been declared, so the Rosh Ḥodesh offering could go up', who: 'Rav Yosef · 11b:11' },
+      sixteenth: { side: 'att', t: '“On the sixteenth day of the first month” (II Chronicles 29:17)', who: 'Abaye · 11b:12' },
+      omer: { side: 'def', t: 'The lamb brought with the omer on 16 Nisan: they asked whether Nisan had been set on time', who: 'Rami son of Rav Yeiva · 11b:13' },
+      pesach: { side: 'att', t: 'They saw the Paschal lamb on the 14th and ate matza that night. They knew the date', who: 'Rav Avya · 11b:14' },
+      shatz: { side: 'def', t: 'They asked permission as a courtesy, the way a prayer leader asks the congregation, even for the daily offering', who: 'Rav Ashi · 11b:15' },
+      tamid: { side: 'att', t: 'The daily offering had stopped on the 17th of Tammuz. No obligatory offering was left on the Ninth of Av', who: 'The Gemara · 11b:18' },
+      bull: { side: 'att', t: 'A young bull turned up by chance. A bull can\'t be the daily offering, which must be lambs, so it went up voluntarily', who: 'The Gemara · 11b:19' },
+      psalm: { side: 'def', t: 'Sunday\'s song is “The earth is the Lord\'s” (Ps. 24). “He brought upon them their iniquity” is Wednesday\'s. It was a lament that came into their mouths', who: 'Rava (or Rav Ashi) · 11b:20' },
+      reish: { side: 'def', t: 'Levites may sing on the platform even when no offering is going up', who: 'Reish Lakish · 11b:21' },
+      mishap: { side: 'def', t: 'An optional song for a voluntary offering might make people think the song for obligatory offerings is optional too', who: 'The Gemara · 11b:21' },
+      decoy1: { side: 'att', t: 'Hezekiah was king, and Levites don\'t need a king\'s permission to sing', who: 'not in the daf' },
+      decoy2: { side: 'def', t: 'The Ninth of Av was a Shabbat, so the Shabbat musaf was going up', who: 'not in the daf' },
+    };
+    const STEPS = [
+      { proof: 'Proof 1 · Hezekiah (II Chronicles 29:27–30)', ask: '“When the burnt offering began, the song of the Lord began too.” And Hezekiah had to <b>command</b> the Levites to sing. If it were an obligatory offering, why ask the king? It must have been his voluntary offering. Defend: it was obligatory.', card: 'roshchodesh' },
+      { ask: 'Rav Yosef says it was Rosh Ḥodesh. Attack him.', card: 'sixteenth' },
+      { ask: 'So it was the 16th. Defend again.', card: 'omer' },
+      { ask: 'Rami says they weren\'t sure it was 16 Nisan. Attack.', card: 'pesach' },
+      { ask: 'They knew the date. Rescue the obligatory reading one last time.', card: 'shatz', after: 'Proof 1 dissolves: asking Hezekiah was a courtesy, so even the daily offering fits. Nothing proven.' },
+      { proof: 'Proof 2 · the First Temple\'s last day (11b:16–17)', ask: 'Rabbi Yosei\'s baraita: on the Ninth of Av the Levites stood on their platform singing “He brought upon them their own iniquity” (Ps. 94:23) until the enemy broke in. Attack: show that song can\'t have been for an obligatory offering.', card: 'tamid' },
+      { ask: '“If they had no lambs for the daily offering, they had none for a voluntary one either!” Answer it.', card: 'bull' },
+      { ask: 'So song for a voluntary offering? Defend “no song”: what were they really singing?', card: 'psalm' },
+      { ask: '“But the baraita says they stood on their platform, where the offerings are sung!”', card: 'reish' },
+      { ask: '“Then why not sing over voluntary offerings too, if the platform is always open?”', card: 'mishap', after: 'Proof 2 dissolves too. Still no answer to Rabbi Avin.' },
+    ];
+    let step = 0, lean = 0;
+    const handEl = $('hand'), chainEl = $('chain');
+    const used = new Set();
+    const order = shuffle(Object.keys(CARDS));
+    function setNeedle() { const pct = Math.max(5, Math.min(95, 50 + lean * 9)); $('needle').style.left = `calc(${pct}% - 3px)`; }
+    function addMove(cls, html) { const d = document.createElement('div'); d.className = 'move ' + cls; d.innerHTML = html; chainEl.appendChild(d); }
+    function renderHand() {
+      handEl.innerHTML = '';
+      order.forEach((k) => {
+        const c = CARDS[k];
+        const b = document.createElement('button');
+        b.className = 'pc' + (used.has(k) ? ' used' : '');
+        b.style.borderInlineStart = `4px solid ${c.side === 'att' ? 'var(--rose)' : 'var(--sky)'}`;
+        b.disabled = used.has(k) || step >= STEPS.length;
+        b.innerHTML = `${c.t}<small>${used.has(k) ? c.who : c.side === 'att' ? 'red · for song' : 'blue · no proof'}</small>`;
+        b.addEventListener('click', () => play(k, b));
+        handEl.appendChild(b);
+      });
+    }
+    function prompt() {
+      if (step >= STEPS.length) { $('prompt').textContent = ''; finale(); return; }
+      const s = STEPS[step];
+      if (s.proof) addMove('ask', `<b>${s.proof}</b>`);
+      $('prompt').innerHTML = s.ask;
+    }
+    let miss4 = 0;
+    function play(k, b) {
+      const s = STEPS[step];
+      if (k !== s.card) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); bump(-1); miss4++; return; }
+      used.add(k); bump(2);
+      const c = CARDS[k];
+      addMove(c.side, `<b>${c.who}:</b> ${c.t}`);
+      lean += c.side === 'att' ? 1 : -1; setNeedle();
+      if (s.after) addMove('ask', `<i>${s.after}</i>`);
+      step++; renderHand(); prompt();
+    }
+    function finale() {
+      lean = 0; setNeedle();
+      const f = $('finale'); f.hidden = false;
+      f.innerHTML = `<p class="stage">The answer · ${sref('11b.22-23', '11b:22–23')}</p>
+        <p class="t-ink mt-1">Rav Mari son of Rav Kahana: <span class="he t-gold" dir="rtl" lang="he">עַל עֹלֹתֵיכֶם וְעַל זִבְחֵי שַׁלְמֵיכֶם</span>, “over your burnt offerings and over your peace offerings” (Numbers 10:10). The verse puts the two side by side, so each one lends a feature to the other. Complete both.</p>
+        <div class="grid2 mt-3">
+          <div class="card"><p class="t-ink">Burnt offering → peace offering: <b class="t-gold">most sacred</b>. So the only peace offering that gets song is…</p><div class="flex flex-col gap-2 mt-2" id="fA"></div></div>
+          <div class="card"><p class="t-ink">Peace offering → burnt offering: <b class="t-gold">a fixed time</b>. So the burnt offering that gets song excludes…</p><div class="flex flex-col gap-2 mt-2" id="fB"></div></div>
+        </div><div id="fNote"></div>`;
+      let got = 0;
+      const mk = (box, opts) => shuffle(opts).forEach((o) => {
+        const b = document.createElement('button'); b.className = 'btn'; b.textContent = o.t;
+        b.addEventListener('click', () => {
+          b.classList.add(o.ok ? 'ok' : 'no'); b.disabled = true;
+          if (!o.ok) { bump(-1); return; }
+          bump(2); $(box).querySelectorAll('button').forEach((x) => (x.disabled = true));
+          if (++got === 2) {
+            lean = -5; setNeedle();
+            $('fNote').innerHTML = `<div class="note ok"><b class="t-sky">No song for a communal voluntary burnt offering.</b> Song comes with offerings that are fixed in time: the daily and additional offerings, and among peace offerings only the lambs of Shavuot. Final score: <b class="t-gold">${score}</b>${miss4 === 0 ? ', and you played the duel without a wrong card' : ''}.</div>`;
+          }
+        });
+        $(box).appendChild(b);
+      });
+      mk('fA', [{ t: 'The two lambs brought with the two loaves on Shavuot', ok: true }, { t: 'Any communal peace offering', ok: false }, { t: 'The Paschal lamb', ok: false }]);
+      mk('fB', [{ t: 'The voluntary burnt offering', ok: true }, { t: 'The additional (musaf) offerings', ok: false }, { t: 'The daily offering', ok: false }]);
+    }
+    renderHand(); prompt(); setNeedle();
+  </script>
+</Layout>
