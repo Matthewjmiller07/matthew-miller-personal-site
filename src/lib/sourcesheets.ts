@@ -18,6 +18,7 @@ export interface SheetSource {
   video_summary: string | null;
   video_transcript: string | null;
   images: string[] | null;
+  images_text: string | null;
 }
 
 export interface Sheet {
@@ -54,7 +55,7 @@ export async function getSheet(slug: string): Promise<Sheet | null> {
   if (!client) return null;
   const { data, error } = await client
     .from('source_sheets')
-    .select('id, slug, title, title_he, subtitle, intro, updated_at, sources:source_sheet_sources(id, position, section, ref, author, he_text, en_text, note, tags, video_url, video_start, video_summary, video_transcript, images)')
+    .select('id, slug, title, title_he, subtitle, intro, updated_at, sources:source_sheet_sources(id, position, section, ref, author, he_text, en_text, note, tags, video_url, video_start, video_summary, video_transcript, images, images_text)')
     .eq('slug', slug)
     .maybeSingle();
   if (error || !data) return null;

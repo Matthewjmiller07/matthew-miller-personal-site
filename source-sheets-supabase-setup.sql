@@ -39,6 +39,8 @@ alter table public.source_sheet_sources
   add column if not exists video_transcript text,
   add column if not exists images text[] not null default '{}';  -- screenshot URLs, e.g. /sourcesheets/<slug>/img1.webp
 
+alter table public.source_sheet_sources add column if not exists images_text text;  -- hand-transcribed text of the screenshots (shown in a collapsible block)
+
 create index if not exists source_sheet_sources_sheet_idx on public.source_sheet_sources (sheet_id, position);
 
 alter table public.source_sheets enable row level security;
