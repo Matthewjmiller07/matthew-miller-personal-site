@@ -1,0 +1,665 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  title="Sands and Sebastia — Daf Yomi Game: Arakhin 14"
+  description="Arakhin 14: price an ancestral field that is worth fifty shekels whether it is sand or orchard, plant a beit se'a at ten trees, decide when a field bought from your father becomes your inheritance, and drop rocky fields and trees through Rav Pappa's four verse sieves."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;700;900&display=swap" />
+
+  <style is:global>
+    :root { --night:#0f110c; --card:#181a13; --line:#363a2a; --ink:#ece8d6; --mist:#a6a58f; --wheat:#e2c065; --leaf:#9fca72; --clay:#e08c6d; --sand:#d8c08a; --sky:#8fc2e0; }
+    .frank { font-family: 'Frank Ruhl Libre', serif; }
+    .t-ink { color: var(--ink) !important; } .t-mist { color: var(--mist) !important; } .t-wheat { color: var(--wheat) !important; }
+    .t-leaf { color: var(--leaf) !important; } .t-clay { color: var(--clay) !important; } .t-sky { color: var(--sky) !important; }
+    a.ref { color: var(--wheat) !important; text-decoration: underline; text-underline-offset: 2px; }
+    .stn { border-top: 1px solid var(--line); padding: 2.25rem 0; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; }
+    .btn { border: 1px solid var(--line); border-radius: .4rem; padding: .5rem .8rem; font-size: .95rem; line-height: 1.4; background: transparent; color: var(--ink) !important; cursor: pointer; text-align: start; }
+    .btn:hover:not(:disabled) { background: #262a1d; }
+    .btn:disabled { cursor: default; opacity: .5; }
+    .btn.ok { border-color: var(--leaf); background: #1e2b19; opacity: 1; } .btn.no { border-color: var(--clay); background: #3a201a; opacity: 1; }
+    .btn.on { border-color: var(--wheat); background: #322b17; }
+    button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--wheat); outline-offset: 2px; }
+    .note { border-inline-start: 3px solid var(--line); padding: .3rem .8rem; font-size: .93rem; line-height: 1.65; margin-top: .75rem; color: var(--ink) !important; }
+    .note.ok { border-color: var(--leaf); } .note.no { border-color: var(--clay); } .note.warn { border-color: var(--wheat); }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .lamp { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line); border-radius: 999px; padding: .2rem .7rem; font-size: .85rem; color: var(--ink) !important; }
+    .lamp i { width: .6rem; height: .6rem; border-radius: 50%; background: #474a36; display: inline-block; }
+    .lamp.ok i { background: var(--leaf); box-shadow: 0 0 8px var(--leaf); }
+    .lamp.no i { background: var(--clay); box-shadow: 0 0 8px var(--clay); }
+    .kicker { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--mist) !important; }
+    .num { font-variant-numeric: tabular-nums; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: .4rem; overflow: hidden; }
+    .seg button { padding: .35rem .65rem; font-size: .85rem; background: transparent; color: var(--mist) !important; cursor: pointer; border: 0; }
+    .seg button[aria-pressed="true"] { background: #322b17; color: var(--wheat) !important; }
+    .goals li { list-style: none; display: flex; gap: .5rem; align-items: baseline; font-size: .9rem; color: var(--ink) !important; padding: .15rem 0; }
+    .goals li b.ck { color: var(--mist) !important; }
+    .goals li.got b.ck { color: var(--leaf) !important; }
+    svg { width: 100%; height: auto; display: block; }
+    input[type=range] { width: 100%; accent-color: var(--wheat); }
+
+    /* price tag */
+    .tag { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+    .tag .big { font-size: 2.2rem; font-weight: 900; color: var(--wheat) !important; font-variant-numeric: tabular-nums; }
+    .stamp { display: inline-block; border: 2px solid currentColor; border-radius: .3rem; padding: 0 .45rem; font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; transform: rotate(-3deg); }
+
+    /* planting grid */
+    .plot { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; max-width: 360px; }
+    .plot button { aspect-ratio: 1; border: 1px solid #3c3f2c; border-radius: .3rem; background: #2a2618; font-size: 1.25rem; cursor: pointer; color: var(--ink) !important; }
+    .plot button.tree { background: #22301a; }
+    .plot button.holy { box-shadow: inset 0 0 0 2px var(--wheat); }
+    .plot button.ground { background: #3a3218; }
+
+    /* timeline */
+    .slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+    .slot { min-height: 3.2rem; border: 1px dashed var(--line); border-radius: .5rem; display: flex; align-items: center; justify-content: center; text-align: center; font-size: .9rem; padding: .3rem; color: var(--mist) !important; }
+    .slot.full { border-style: solid; border-color: var(--wheat); color: var(--ink) !important; background: #221f14; }
+
+    /* sieves */
+    .sieve-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    @media (min-width: 720px) { .sieve-wrap { grid-template-columns: 1.1fr 1fr; } }
+    .caseTabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+    .caseTabs .btn { text-align: center; font-size: .88rem; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    .tbl th, .tbl td { border: 1px solid var(--line); padding: .35rem .45rem; text-align: center; color: var(--ink) !important; }
+    .tbl th { color: var(--mist) !important; font-weight: 600; }
+    .tbl td.ok { background: #1e2b19; } .tbl td.no { background: #3a201a; }
+    .token { transition: transform .9s cubic-bezier(.4,1.4,.6,1); }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
+
+  <div class="min-h-screen" style="background:radial-gradient(ellipse at top, #232516 0%, var(--night) 60%)">
+    <main class="max-w-3xl mx-auto px-4 py-10">
+      <a href="/daf/" class="text-sm !text-amber-400 hover:!text-amber-300">← All daf games</a>
+      <p class="kicker mt-6">Daf Yomi · Arakhin 14 · <span class="frank" dir="rtl">ערכין י״ד</span></p>
+      <h1 class="text-3xl sm:text-4xl font-black t-ink mt-1">Sands and Sebastia</h1>
+      <p class="frank text-2xl t-wheat mt-2" dir="rtl" lang="he">אֶחָד הַמַּקְדִּישׁ בְּחוֹלַת הַמָּחוֹז, וְאֶחָד הַמַּקְדִּישׁ בַּפַּרְדֵּיסוֹת סְבַסְטֵי</p>
+      <p class="t-mist mt-1 text-sm">“Both one who consecrates the sands around the city and one who consecrates the orchards of Sebastia give fifty silver shekels for every area fit for sowing a ḥomer of barley” (<a class="ref" href="https://www.sefaria.org/Arakhin.14a.5" target="_blank" rel="noopener">14a:5</a>).</p>
+      <p class="t-ink mt-4 leading-relaxed">
+        An inherited field has a price the Torah fixed: fifty shekels per kor of sowing, sand or orchard alike. A field
+        you bought is redeemed at what it is worth. The whole daf lives on that line. Where does the fixed price stop: at the trees?
+        at rocky ground? at a field you bought from your father who then died? Five stations, about ten minutes.
+      </p>
+      <div class="row mt-4" id="score" aria-live="polite"></div>
+
+      <!-- 1 -->
+      <section class="stn" id="s1">
+        <p class="kicker">Station 1 · 14a:5–6, 14b:13–14</p>
+        <h2 class="text-2xl font-bold t-ink">The price tag</h2>
+        <p class="t-ink mt-2 leading-relaxed">
+          Slide the field from the low sands around the city to the orchards of Sebastia, set how many kor-areas it covers, and
+          say how the owner got it. Watch which price moves. Then switch to Rabbi Eliezer, who reads “and the priest shall reckon”
+          in the purchased field (Lev. 27:23) as the same “reckon” of the ancestral field (Lev. 27:18): fixed for both, with one difference
+          (<a class="ref" href="https://www.sefaria.org/Arakhin.14b.14" target="_blank" rel="noopener">14b:14</a>).
+        </p>
+        <div class="card mt-4">
+          <svg id="fieldSvg" viewBox="0 0 600 130" role="img" aria-label="The consecrated field"></svg>
+          <label class="block mt-3 t-mist text-sm" for="qual">Quality: <b class="t-ink" id="qualLbl"></b></label>
+          <input id="qual" type="range" min="0" max="4" step="1" value="0" />
+          <div class="row mt-3 justify-between">
+            <div class="row"><span class="t-mist text-sm">Kor-areas</span>
+              <div class="seg" id="korSeg"><button aria-pressed="true" data-v="1">1</button><button aria-pressed="false" data-v="2">2</button><button aria-pressed="false" data-v="3">3</button></div></div>
+            <div class="seg" id="kindSeg"><button aria-pressed="true" data-v="anc">Ancestral (inherited)</button><button aria-pressed="false" data-v="pur">Purchased</button></div>
+            <div class="seg" id="opSeg"><button aria-pressed="true" data-v="rab">Rabbis</button><button aria-pressed="false" data-v="re">Rabbi Eliezer</button></div>
+          </div>
+          <div class="tag mt-4"><span class="big" id="price"></span><span id="stamps"></span></div>
+          <p class="t-mist text-sm mt-1" id="priceWhy"></p>
+          <p class="t-mist text-xs mt-1">Market prices here are illustrative; the fifty is the Torah's.</p>
+        </div>
+        <ul class="goals mt-3" id="g1"></ul>
+      </section>
+
+      <!-- 2 -->
+      <section class="stn" id="s2">
+        <p class="kicker">Station 2 · 14a:7–17</p>
+        <h2 class="text-2xl font-bold t-ink">Ten to a beit se'a</h2>
+        <p class="frank text-xl t-wheat mt-2" dir="rtl" lang="he">הִקְדִּישׁ שְׁלֹשָׁה אִילָנוֹת מִמַּטַּע עֲשָׂרָה לְבֵית סְאָה</p>
+        <p class="t-ink mt-2 leading-relaxed">
+          Rav Huna: a consecrated orchard is redeemed twice, the trees at their worth and the land at fifty, because one who consecrates does it
+          <i>generously</i> (<a class="ref" href="https://www.sefaria.org/Arakhin.14a.7" target="_blank" rel="noopener">14a:7</a>). Rav Naḥman
+          throws a baraita at him. The square below is one beit se'a. Plant it, consecrate three of its trees, and see when the land and the young trees
+          between them come along (<a class="ref" href="https://www.sefaria.org/Arakhin.14a.11-13" target="_blank" rel="noopener">14a:11–13</a>).
+        </p>
+        <div class="card mt-4">
+          <div class="row" style="align-items:flex-start; gap:1rem">
+            <div>
+              <div class="plot" id="plot" role="group" aria-label="One beit se'a: tap a plot to plant or uproot a tree"></div>
+              <p class="t-mist text-sm mt-2">Trees in this beit se'a: <b class="t-wheat num" id="treeN">0</b></p>
+            </div>
+            <div class="flex-1" style="min-width:14rem">
+              <p class="t-mist text-sm">How he consecrates three trees</p>
+              <div class="seg mt-1" id="howSeg"><button aria-pressed="true" data-v="once">All three at once</button><button aria-pressed="false" data-v="seq">One after another</button></div>
+              <label class="row mt-3 t-ink text-sm"><input type="checkbox" id="thenLand" /> …and afterward he also consecrates the land</label>
+              <button class="btn mt-3" id="consBtn">Consecrate ▸</button>
+              <div id="consOut" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+        <ul class="goals mt-3" id="g2"></ul>
+        <div id="huna" class="mt-4"></div>
+      </section>
+
+      <!-- 3 -->
+      <section class="stn" id="s3">
+        <p class="kicker">Station 3 · 14a:17–14b:5</p>
+        <h2 class="text-2xl font-bold t-ink">Bought from his father</h2>
+        <p class="t-ink mt-2 leading-relaxed">
+          A son buys a field from his father. One day it would have come to him anyway. Lev. 27:22 speaks of “a field he bought,
+          <span class="frank t-wheat" dir="rtl" lang="he">אֲשֶׁר לֹא מִשְּׂדֵה אֲחֻזָּתוֹ</span>, which is not of his ancestral field.” Put the three events in order,
+          then read each Sage's lamp: is the consecrated field ancestral (fifty) or purchased (its worth)?
+        </p>
+        <div class="card mt-4">
+          <div class="row" id="evPool"></div>
+          <div class="slots mt-3" id="slots"></div>
+          <div class="row mt-3" id="tlLamps"></div>
+          <button class="btn mt-3" id="tlReset">Clear the order</button>
+        </div>
+        <ul class="goals mt-3" id="g3"></ul>
+        <div id="tlQ" class="mt-4"></div>
+      </section>
+
+      <!-- 4 -->
+      <section class="stn" id="s4">
+        <p class="kicker">Station 4 · 14b:6–12</p>
+        <h2 class="text-2xl font-bold t-ink">Rav Pappa's four sieves</h2>
+        <p class="t-ink mt-2 leading-relaxed">
+          Rav Pappa takes two odd pieces of an inheritance, <b class="t-clay">rocky ground</b> (<span class="frank" dir="rtl" lang="he">טְרָשִׁין</span>) that will
+          grow nothing and <b class="t-leaf">trees</b> without their land, and runs each through four words of Torah. Consecrate it and it meets two sieves; sell it
+          and it meets two others. For each sieve, call it: does the thing <b>pass</b> (the verse's word fits it) or get <b>caught</b> (the word excludes it)?
+          Each sieve is its own test, so the two columns run side by side.
+        </p>
+        <div class="sieve-wrap mt-4">
+          <div class="card">
+            <div class="caseTabs" id="caseTabs"></div>
+            <svg id="sieveSvg" viewBox="0 0 320 300" class="mt-3" role="img" aria-label="Two verse sieves"></svg>
+          </div>
+          <div class="card">
+            <div id="sievePanel" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="card mt-4">
+          <p class="kicker">Rav Pappa's table</p>
+          <table class="tbl mt-2" id="pappaTbl"></table>
+        </div>
+        <div id="palm" class="mt-4"></div>
+      </section>
+
+      <!-- 5 -->
+      <section class="stn" id="s5">
+        <p class="kicker">Station 5 · 14b:15–25</p>
+        <h2 class="text-2xl font-bold t-ink">Fixed or reckoned</h2>
+        <p class="t-ink mt-2 leading-relaxed">
+          First, the fifth. The Rabbis reject Rabbi Eliezer's fixed price for a purchased field. Do they still borrow his analogy to make the redeemer add a fifth?
+          Rava says no (<a class="ref" href="https://www.sefaria.org/Arakhin.14b.16-17" target="_blank" rel="noopener">14b:16–17</a>). Sort the cases where the Torah
+          states a fifth into his two bins.
+        </p>
+        <div class="card mt-4" id="fifth"></div>
+        <p class="t-ink mt-6 leading-relaxed">
+          Then the chapter's last two mishnayot keep the pattern: a fixed Torah sum beside a sum that is reckoned case by case
+          (<a class="ref" href="https://www.sefaria.org/Arakhin.14b.19" target="_blank" rel="noopener">14b:19</a>, <a class="ref" href="https://www.sefaria.org/Arakhin.14b.22" target="_blank" rel="noopener">14b:22</a>).
+          Stamp each payment.
+        </p>
+        <div class="card mt-4" id="stampDesk"></div>
+        <div id="zeira" class="mt-4"></div>
+      </section>
+
+      <section class="stn">
+        <h2 class="text-xl font-bold t-ink">Learn the real daf</h2>
+        <ul class="mt-3 space-y-2 t-ink text-sm list-disc ps-5">
+          <li><a class="ref" href="https://www.sefaria.org/Arakhin.14a" target="_blank" rel="noopener">Arakhin 14a</a> and <a class="ref" href="https://www.sefaria.org/Arakhin.14b" target="_blank" rel="noopener">14b</a> on Sefaria</li>
+          <li><a class="ref" href="https://www.sefaria.org/Rashi_on_Arakhin.14a" target="_blank" rel="noopener">Rashi on 14a</a> · <a class="ref" href="https://www.sefaria.org/Rashi_on_Arakhin.14b" target="_blank" rel="noopener">14b</a> (60 comments on the daf)</li>
+          <li><a class="ref" href="https://www.sefaria.org/Rabbeinu_Gershom_on_Arakhin.14a" target="_blank" rel="noopener">Rabbeinu Gershom</a> · <a class="ref" href="https://www.sefaria.org/Steinsaltz_on_Arakhin.14a" target="_blank" rel="noopener">Steinsaltz</a> · <a class="ref" href="https://www.sefaria.org/Tosafot_on_Arakhin.14a" target="_blank" rel="noopener">Tosafot</a> · <a class="ref" href="https://www.sefaria.org/Rashash_on_Arakhin.14a" target="_blank" rel="noopener">Rashash</a></li>
+          <li>The verses: <a class="ref" href="https://www.sefaria.org/Leviticus.27.16-24" target="_blank" rel="noopener">Leviticus 27:16–24</a> and <a class="ref" href="https://www.sefaria.org/Leviticus.25.14-28" target="_blank" rel="noopener">25:14–28</a>; the halakha in <a class="ref" href="https://www.sefaria.org/Mishneh_Torah%2C_Appraisals_and_Devoted_Property.4" target="_blank" rel="noopener">Rambam, Arakhin va-Ḥaramin ch. 4</a></li>
+        </ul>
+        <p class="t-mist text-sm mt-4 leading-relaxed">
+          Not in the game: the daf opens by explaining why the valuations mishna never mentions a gentile (Rav's teaching that one should not say
+          “how beautiful is this gentile,” or because the next clause needs an ancestral field, <a class="ref" href="https://www.sefaria.org/Arakhin.14a.1-4" target="_blank" rel="noopener">14a:1–4</a>),
+          and why the ox mishna says “forewarned” even according to Rabbi Akiva (<a class="ref" href="https://www.sefaria.org/Arakhin.14b.20-21" target="_blank" rel="noopener">14b:20–21</a>).
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <script is:inline>
+    const $ = (id) => document.getElementById(id);
+    const sref = (r, label) => `<a class="ref" href="https://www.sefaria.org/Arakhin.${r}" target="_blank" rel="noopener">${label}</a>`;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const score = {};
+    const STN = { s1: 'Price tag', s2: 'Ten trees', s3: 'Father’s field', s4: 'Four sieves', s5: 'Fixed or reckoned' };
+    function mark(k) { score[k] = true; renderScore(); }
+    function renderScore() {
+      $('score').innerHTML = Object.entries(STN).map(([k, n]) => `<span class="lamp ${score[k] ? 'ok' : ''}"><i></i>${n}</span>`).join('');
+    }
+    renderScore();
+    function goals(el, list, got) {
+      el.innerHTML = list.map((g, i) => `<li class="${got[i] ? 'got' : ''}"><b class="ck">${got[i] ? '✓' : '○'}</b><span>${g}</span></li>`).join('');
+    }
+    function segInit(id, cb) {
+      const s = $(id);
+      s.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+        s.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+        cb(b.dataset.v);
+      }));
+    }
+    // multiple-choice helper: steps = [{q, opts:[{t, ok, why}]}]
+    function quiz(el, steps, onDone) {
+      let i = 0;
+      function show() {
+        const s = steps[i];
+        const box = document.createElement('div');
+        box.className = 'card mt-3';
+        box.innerHTML = `<p class="t-ink">${s.q}</p><div class="grid gap-2 mt-3"></div><div></div>`;
+        const opts = box.children[1], fb = box.children[2];
+        s.opts.forEach((o) => {
+          const b = document.createElement('button');
+          b.className = 'btn'; b.innerHTML = o.t;
+          b.addEventListener('click', () => {
+            if (o.ok) {
+              opts.querySelectorAll('button').forEach((x) => (x.disabled = true));
+              b.classList.add('ok');
+              fb.innerHTML = `<p class="note ok">${o.why}</p>`;
+              i++;
+              if (i < steps.length) show(); else onDone && onDone();
+            } else {
+              b.classList.add('no'); b.disabled = true;
+              fb.innerHTML = `<p class="note no">${o.why}</p>`;
+            }
+          });
+          opts.appendChild(b);
+        });
+        el.appendChild(box);
+      }
+      show();
+    }
+
+    /* ---------- Station 1: price tag ---------- */
+    const QUAL = [
+      { n: 'Sands around the city (ḥolat ha-maḥoz)', v: 8 },
+      { n: 'Thin, stony grainland', v: 25 },
+      { n: 'Good barley land', v: 60 },
+      { n: 'Young vineyard', v: 120 },
+      { n: 'Orchards of Sebastia', v: 240 },
+    ];
+    const st1 = { q: 0, kor: 1, kind: 'anc', op: 'rab' };
+    const g1list = [
+      'Make the sands and the Sebastia orchards cost exactly the same',
+      'Find a purchased field that costs less than fifty a kor',
+      'Find a purchased field that costs more than fifty a kor',
+      'Under Rabbi Eliezer, find the one thing that still separates the two kinds of field',
+    ];
+    const g1 = [false, false, false, false];
+    const seen1 = new Set();
+    function drawField() {
+      const q = st1.q, svg = $('fieldSvg');
+      const sky = '<rect x="0" y="0" width="600" height="130" fill="#141710"/>';
+      const ground = `<rect x="0" y="80" width="600" height="50" fill="${['#c9ae74', '#9b8a5c', '#6f7a3c', '#55702e', '#3f6326'][q]}"/>`;
+      let marks = '';
+      const cols = st1.kor;
+      for (let k = 1; k < cols; k++) marks += `<line x1="${(600 / cols) * k}" y1="70" x2="${(600 / cols) * k}" y2="130" stroke="#e2c065" stroke-dasharray="4 4"/>`;
+      let plants = '';
+      for (let x = 20; x < 600; x += 40) {
+        if (q === 0) plants += `<path d="M${x} 92 q10 -8 20 0" stroke="#e8d6a6" fill="none" opacity=".6"/>`;
+        else if (q === 1) plants += `<circle cx="${x + 10}" cy="96" r="4" fill="#7d7464"/>` + (x % 80 === 20 ? `<line x1="${x}" y1="90" x2="${x}" y2="80" stroke="#c9b56a"/>` : '');
+        else if (q === 2) plants += `<line x1="${x}" y1="90" x2="${x}" y2="70" stroke="#e2c065" stroke-width="2"/><line x1="${x + 12}" y1="90" x2="${x + 12}" y2="74" stroke="#e2c065" stroke-width="2"/>`;
+        else if (q === 3) plants += `<path d="M${x} 90 v-18 q8 -6 14 0" stroke="#7a5b3a" stroke-width="3" fill="none"/><circle cx="${x + 14}" cy="72" r="5" fill="#6b3f6e"/>`;
+        else plants += `<rect x="${x + 8}" y="62" width="4" height="26" fill="#6b4a2c"/><circle cx="${x + 10}" cy="56" r="14" fill="#4e8a34"/><circle cx="${x + 5}" cy="54" r="2.5" fill="#e08c6d"/><circle cx="${x + 15}" cy="60" r="2.5" fill="#e2c065"/>`;
+      }
+      const lbl = `<text x="12" y="22" fill="#a6a58f" font-size="13">${st1.kor} × the area for sowing a kor (ḥomer) of barley</text>`;
+      svg.innerHTML = sky + ground + plants + marks + lbl;
+    }
+    function render1() {
+      const Q = QUAL[st1.q];
+      $('qualLbl').textContent = Q.n;
+      drawField();
+      const fixed = st1.kind === 'anc' || st1.op === 're';
+      const per = fixed ? 50 : Q.v;
+      const total = per * st1.kor;
+      const fifth = st1.kind === 'anc';
+      $('price').textContent = `${total} shekels`;
+      $('stamps').innerHTML = (fixed ? '<span class="stamp t-wheat">Fixed · 50 a kor</span>' : '<span class="stamp t-sky">Its worth</span>') +
+        ' ' + (fifth ? '<span class="stamp t-leaf">+ fifth if the owner redeems</span>' : '<span class="stamp t-mist">no fifth</span>');
+      let why;
+      if (st1.kind === 'anc') why = st1.op === 're' ? 'Rabbi Eliezer agrees: ancestral land is fifty per kor, and the owner adds a fifth (14a:6).' : '“The sowing of a ḥomer of barley at fifty silver shekels” (Lev. 27:16), sand or orchard (14a:5).';
+      else why = st1.op === 're' ? 'Rabbi Eliezer: “reckon” here as “reckon” there, so a fixed fifty, but no fifth for a purchased field (14a:6, 14b:14).' : '“The priest shall reckon for him the worth (mikhsat)” (Lev. 27:23): the market value, more or less than fifty (14b:13).';
+      $('priceWhy').textContent = why;
+      // goals
+      const key = `${st1.kind}|${st1.op}|${st1.kor}`;
+      if (st1.kind === 'anc' && (st1.q === 0 || st1.q === 4)) { seen1.add(`${key}|${st1.q}`); if (seen1.has(`${key}|0`) && seen1.has(`${key}|4`)) g1[0] = true; }
+      if (st1.kind === 'pur' && st1.op === 'rab' && Q.v < 50) g1[1] = true;
+      if (st1.kind === 'pur' && st1.op === 'rab' && Q.v > 50) g1[2] = true;
+      if (st1.op === 're') { seen1.add(`re-${st1.kind}`); if (seen1.has('re-anc') && seen1.has('re-pur')) g1[3] = true; }
+      goals($('g1'), g1list, g1);
+      if (g1.every(Boolean)) mark('s1');
+    }
+    $('qual').addEventListener('input', (e) => { st1.q = +e.target.value; render1(); });
+    segInit('korSeg', (v) => { st1.kor = +v; render1(); });
+    segInit('kindSeg', (v) => { st1.kind = v; render1(); });
+    segInit('opSeg', (v) => { st1.op = v; render1(); });
+    render1();
+
+    /* ---------- Station 2: ten trees ---------- */
+    const plot = $('plot');
+    const trees = new Array(30).fill(false);
+    let how = 'once';
+    const g2list = [
+      'Ten to the beit se\'a, three consecrated at once: land and young trees come too',
+      'Plant it denser than ten and consecrate',
+      'Plant it sparser than ten and consecrate',
+      'Ten to the beit se\'a, but one tree after another',
+      'Trees first, then the land: two redemptions',
+    ];
+    const g2 = [false, false, false, false, false];
+    let lastHoly = null;
+    function drawPlot() {
+      plot.innerHTML = '';
+      trees.forEach((t, i) => {
+        const b = document.createElement('button');
+        b.className = t ? 'tree' : '';
+        if (lastHoly) { if (lastHoly.land) b.classList.add('ground'); if (t && (lastHoly.all || lastHoly.three.includes(i))) b.classList.add('holy'); }
+        b.textContent = t ? '🌳' : '';
+        b.setAttribute('aria-label', `Plot ${i + 1}: ${t ? 'tree' : 'empty'}`);
+        b.addEventListener('click', () => { trees[i] = !trees[i]; lastHoly = null; $('consOut').innerHTML = ''; drawPlot(); });
+        plot.appendChild(b);
+      });
+      $('treeN').textContent = trees.filter(Boolean).length;
+    }
+    // start with 7 trees
+    [1, 4, 8, 13, 17, 22, 27].forEach((i) => (trees[i] = true));
+    drawPlot();
+    segInit('howSeg', (v) => { how = v; });
+    $('consBtn').addEventListener('click', () => {
+      const n = trees.filter(Boolean).length;
+      const thenLand = $('thenLand').checked;
+      const idx = trees.map((t, i) => (t ? i : -1)).filter((i) => i >= 0);
+      if (n < 3) { $('consOut').innerHTML = '<p class="note warn">Plant at least three trees to consecrate three.</p>'; return; }
+      const three = [idx[0], idx[Math.floor(idx.length / 2)], idx[idx.length - 1]];
+      const full = n === 10 && how === 'once';
+      let html;
+      if (full) {
+        lastHoly = { land: true, all: true, three };
+        html = `<p class="note ok"><b>Land and all the young trees between are consecrated.</b> An orchard planted ten to a beit se'a is a field; three trees spread across it carry the ground. If it is his ancestral field he redeems the whole thing at the Torah's rate, fifty per kor of sowing (${sref('14a.11', '14a:11')}). One redemption, no separate price for the trees.</p>`;
+        g2[0] = true;
+      } else {
+        lastHoly = { land: thenLand, all: false, three };
+        const reason = n > 10 ? 'denser than ten' : n < 10 ? 'sparser than ten' : 'one after another';
+        html = `<p class="note warn"><b>Only the three trees.</b> ${reason[0].toUpperCase() + reason.slice(1)}: “he has consecrated neither the land nor the trees between them,” and he redeems the trees at their worth (${sref('14a.12', '14a:12')}).</p>`;
+        if (n > 10) g2[1] = true;
+        if (n < 10) g2[2] = true;
+        if (n === 10 && how === 'seq') g2[3] = true;
+        if (thenLand) {
+          html += `<p class="note ok"><b>Then he consecrated the land.</b> Now all of it is the Temple's, yet “he redeems the trees at their worth, and goes back and redeems the land at fifty per kor” (${sref('14a.13', '14a:13')}). Two redemptions.</p>`;
+          g2[4] = true;
+        }
+      }
+      $('consOut').innerHTML = html;
+      drawPlot();
+      goals($('g2'), g2list, g2);
+      if (g2.every(Boolean) && !$('huna').dataset.on) startHuna();
+    });
+    goals($('g2'), g2list, g2);
+    function startHuna() {
+      $('huna').dataset.on = '1';
+      $('huna').innerHTML = '<p class="kicker">Whose baraita is it?</p>';
+      quiz($('huna'), [
+        { q: 'Rav Huna said trees are redeemed at their worth and the land at fifty, separately. Rav Naḥman cites the first clause: three trees at ten-to-a-beit-se\'a, and the land “and everything in it” goes at fifty. Rav Huna\'s usual escape is “he redeems the trees first, then the land.” Why can\'t he say that here?',
+          opts: [
+            { t: 'Because the last clause spells out “redeems the trees… and goes back and redeems the land.” If the first clause meant that too, it would have said so.', ok: true, why: 'Right (14a:14). The contrast between the clauses shows the first clause means one redemption at fifty.' },
+            { t: 'Because three trees are too few to have a worth of their own', ok: false, why: 'The baraita never says that; it gives the trees a worth in the very next clause.' },
+            { t: 'Because the field was purchased, not ancestral', ok: false, why: 'The redemption at fifty only makes sense for an ancestral field.' },
+          ] },
+        { q: 'So the baraita must follow a Sage who holds that one consecrates sparingly (be-ayin ra\'ah), and the trees were not given as a separate gift. Who?',
+          opts: [
+            { t: 'Rabbi Shimon: “he consecrated only the grafted carob and the sycamore stump”', ok: true, why: 'Yes (14a:15). For Rabbi Shimon a consecrator gives sparingly, not with Rav Huna’s generous eye that hands over the trees as a gift of their own, so the baraita can redeem the orchard as one field at fifty.' },
+            { t: 'Rabbi Meir', ok: false, why: 'Rabbi Meir appears in the next baraita, about the father\'s field.' },
+            { t: 'Rabbi Eliezer', ok: false, why: 'Rabbi Eliezer\'s dispute is over the price of a purchased field.' },
+          ] },
+        { q: 'The Gemara pushes back: Rabbi Shimon looks at the field at the time of redemption. Then in the last clause, where trees and land are both holy by the time he redeems, he should redeem them together. Where do we see Rabbi Shimon following the time of redemption?',
+          opts: [
+            { t: 'The son who bought a field from his father, consecrated it, and then the father died: it is redeemed as ancestral', ok: true, why: 'That is the baraita of Rabbi Yehuda and Rabbi Shimon (14a:18–19). Station 3 lets you play it.' },
+            { t: 'The rocky field that goes to the priests in the Jubilee', ok: false, why: 'That is Rav Pappa, later on the daf, and it has nothing to do with Rabbi Shimon.' },
+          ] },
+      ], () => { mark('s2'); });
+    }
+
+    /* ---------- Station 3: father's field ---------- */
+    const EVENTS = [
+      { id: 'buy', t: '🤝 Buys the field from his father' },
+      { id: 'cons', t: '✨ Consecrates it' },
+      { id: 'die', t: '🕯️ The father dies' },
+    ];
+    let order = [];
+    const g3list = [
+      'An order where Rabbi Meir and Rabbi Yehuda & Rabbi Shimon disagree',
+      'An order where all three call it ancestral',
+    ];
+    const g3 = [false, false];
+    function render3() {
+      $('evPool').innerHTML = '';
+      EVENTS.filter((e) => !order.includes(e.id)).forEach((e) => {
+        const b = document.createElement('button');
+        b.className = 'btn'; b.textContent = e.t;
+        b.addEventListener('click', () => { order.push(e.id); render3(); });
+        $('evPool').appendChild(b);
+      });
+      $('slots').innerHTML = [0, 1, 2].map((i) => {
+        const e = EVENTS.find((x) => x.id === order[i]);
+        return `<div class="slot ${e ? 'full' : ''}">${e ? `<span>${i + 1}. ${e.t}</span>` : `${i + 1}.`}</div>`;
+      }).join('');
+      let lamps = '';
+      if (order.length === 3) {
+        const pos = (id) => order.indexOf(id);
+        if (pos('buy') !== 0) {
+          lamps = '<p class="note no">He has to buy it before anything else can happen to it as his field. Start with the purchase.</p>';
+        } else {
+          const consFirst = pos('cons') < pos('die');
+          const meir = !consFirst; // Meir: ancestral only if father died before consecration
+          const ys = true;
+          const L = (name, anc) => `<span class="lamp ${anc ? 'ok' : 'no'}"><i></i>${name}: ${anc ? 'ancestral · fifty' : 'purchased · its worth'}</span>`;
+          lamps = L('Rabbi Meir', meir) + L('Rabbi Yehuda & Rabbi Shimon', ys) +
+            `<p class="note ${consFirst ? 'warn' : 'ok'} w-full">${consFirst
+              ? `Consecrated while the father was alive. Rabbi Yehuda and Rabbi Shimon: the verse means a field “not fit to be” ancestral, and this one was fit, since he would have inherited it, so it is ancestral (${sref('14a.18-19', '14a:18–19')}). Rabbi Meir uses the verse for the other order, so here it stays purchased (${sref('14b.2', '14b:2')}).`
+              : `The father died first, so at consecration it was already his inheritance. Rabbi Meir derives exactly this from the verse (${sref('14a.20', '14a:20')}–${sref('14b.1', '14b:1')}); Rabbi Yehuda and Rabbi Shimon, who call it ancestral even in the harder order, surely agree.`}</p>`;
+          if (consFirst) g3[0] = true; else g3[1] = true;
+        }
+      }
+      $('tlLamps').innerHTML = lamps;
+      goals($('g3'), g3list, g3);
+      if (g3.every(Boolean) && !$('tlQ').dataset.on) startTlQ();
+    }
+    $('tlReset').addEventListener('click', () => { order = []; render3(); });
+    render3();
+    function startTlQ() {
+      $('tlQ').dataset.on = '1';
+      $('tlQ').innerHTML = '<p class="kicker">Back to Rav Huna</p>';
+      quiz($('tlQ'), [
+        { q: 'The Gemara argued: Rabbi Yehuda and Rabbi Shimon call it ancestral although the father died only after the consecration, so they must judge the field at the time of redemption. Rav Naḥman bar Yitzḥak rescues Rav Huna. What is their real source?',
+          opts: [
+            { t: 'An extra word in the verse: it could have said “which is not his ancestral (field),” but says “not of the field (mi-sedeh) of his ancestral field”', ok: true, why: 'Right (14b:4–5). They “found a verse and expounded it”: only a field not fit to be ancestral at consecration is redeemed at its worth. They never said “time of redemption,” so the tree baraita can still be Rabbi Shimon\'s, and the trees can be redeemed apart.' },
+            { t: 'A general rule that holiness is measured when the money is paid', ok: false, why: 'That is the claim Rav Naḥman bar Yitzḥak rejects: “they do not hold that we follow the time of redemption” (14b:4).' },
+            { t: 'The father\'s intention to leave him the field', ok: false, why: 'The Gemara does not appeal to anyone\'s intention here.' },
+          ] },
+      ], () => mark('s3'));
+    }
+
+    /* ---------- Station 4: Rav Pappa's sieves ---------- */
+    const SIEVES = {
+      sow: { he: 'בֵּית זֶרַע', hs: 'בֵּית זֶרַע', en: '“an area fit for sowing” (Lev. 27:16)', q: 'Redeemed at the fixed fifty?', pass: 'Redeemed at fifty per kor', fail: 'Redeemed at its worth' },
+      field: { he: 'וְהָיָה הַשָּׂדֶה בְּצֵאתוֹ בַיֹּבֵל', hs: 'וְהָיָה הַשָּׂדֶה', en: '“and the field, when it goes out in the Jubilee” (Lev. 27:21)', q: 'Unredeemed by the Jubilee: goes to the priests?', pass: 'Goes to the priests', fail: 'Does not go to the priests' },
+      crops: { he: 'מִסְפַּר שְׁנֵי תְבוּאֹת', hs: 'שְׁנֵי תְבוּאֹת', en: '“according to the number of years of crops” (Lev. 25:15)', q: 'Must the buyer keep it two years first?', pass: 'No redemption before two years', fail: 'Redeemable even within two years' },
+      ahuza: { he: 'וְשָׁב לַאֲחֻזָּתוֹ', hs: 'וְשָׁב לַאֲחֻזָּתוֹ', en: '“and it shall return to his ancestral holding” (Lev. 25:27)', q: 'Unredeemed: returns to the owner in the Jubilee?', pass: 'Returns in the Jubilee', fail: 'Does not return' },
+    };
+    const CASES = [
+      { id: 'rc', obj: 'rock', act: 'cons', name: '🪨 Consecrates rocky ground', sieves: [['sow', false, 'Terashin are “not fit for sowing” (14b:6).'], ['field', true, '“Field,” any kind at all (14b:7).']] },
+      { id: 'rs', obj: 'rock', act: 'sell', name: '🪨 Sells rocky ground', sieves: [['crops', false, '“These are not fit for crops” (14b:8).'], ['ahuza', true, '“This too is an ancestral holding” (14b:8).']] },
+      { id: 'tc', obj: 'tree', act: 'cons', name: '🌳 Consecrates trees', sieves: [['sow', false, '“Sowing,” and not trees (14b:9).'], ['field', false, '“The field,” and not trees (14b:9).']] },
+      { id: 'ts', obj: 'tree', act: 'sell', name: '🌳 Sells trees', sieves: [['crops', true, '“These are fit for crops”: they bear fruit (14b:10).'], ['ahuza', false, 'An ancestral holding is land that lasts, “and not trees” (14b:10).']] },
+    ];
+    const res = {}; // res[caseId] = [r0, r1] each null|{pred, ok}
+    let cur = 'rc', step = 0, anim = null;
+    function tabs() {
+      $('caseTabs').innerHTML = '';
+      CASES.forEach((c) => {
+        const b = document.createElement('button');
+        const done = res[c.id] && res[c.id].filter(Boolean).length === 2;
+        b.className = 'btn' + (c.id === cur ? ' on' : '') + (done ? ' ok' : '');
+        b.textContent = c.name;
+        b.addEventListener('click', () => { cur = c.id; step = res[c.id] ? res[c.id].filter(Boolean).length : 0; anim = null; tabs(); drawSieves(); panel(); });
+        $('caseTabs').appendChild(b);
+      });
+    }
+    const prevY = {};
+    function drawSieves() {
+      const c = CASES.find((x) => x.id === cur);
+      const r = res[c.id] || [];
+      const xs = [80, 240];
+      let s = '<rect x="0" y="0" width="320" height="300" fill="#121410" rx="8"/><line x1="160" y1="20" x2="160" y2="280" stroke="#363a2a" stroke-dasharray="3 5"/>';
+      const emoji = c.obj === 'rock' ? '🪨' : '🌳';
+      const targets = [];
+      c.sieves.forEach(([k, pass], i) => {
+        const S = SIEVES[k], x = xs[i];
+        const col = r[i] ? (pass ? '#9fca72' : '#e08c6d') : '#a6a58f';
+        s += `<text x="${x}" y="22" text-anchor="middle" fill="#e2c065" font-size="15" font-family="Frank Ruhl Libre, serif">${S.hs}</text>`;
+        s += `<rect x="${x - 62}" y="160" width="124" height="10" rx="3" fill="#2d2a1c" stroke="${col}"/>`;
+        for (let h = x - 56; h < x + 62; h += 12) s += `<line x1="${h}" y1="160" x2="${h}" y2="170" stroke="${col}" stroke-opacity=".6"/>`;
+        s += `<rect x="${x - 62}" y="262" width="124" height="22" rx="4" fill="#1d2016" stroke="#363a2a"/>`;
+        if (r[i]) s += `<text x="${x}" y="277" text-anchor="middle" fill="${col}" font-size="11">${pass ? 'passes' : 'caught'}</text>`;
+        const y = r[i] ? (pass ? 210 : 112) : 40;
+        targets.push(y);
+        s += `<g class="token" data-i="${i}" style="transform:translateY(${prevY[c.id + i] ?? 40}px)"><text x="${x}" y="30" text-anchor="middle" font-size="28">${emoji}</text></g>`;
+      });
+      $('sieveSvg').innerHTML = s;
+      $('sieveSvg').setAttribute('aria-label', `${c.name}: sieves ${c.sieves.map(([k]) => SIEVES[k].he).join(' and ')}`);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        $('sieveSvg').querySelectorAll('g.token').forEach((g) => {
+          const i = +g.dataset.i;
+          g.style.transform = `translateY(${targets[i]}px)`;
+          prevY[c.id + i] = targets[i];
+        });
+      }));
+    }
+    function panel() {
+      const c = CASES.find((x) => x.id === cur);
+      const r = res[c.id] || (res[c.id] = [null, null]);
+      let html = `<p class="kicker">${c.name}</p>`;
+      c.sieves.forEach(([k, pass, why], i) => {
+        const S = SIEVES[k];
+        html += `<div class="mt-3"><p class="t-ink text-sm"><span class="frank t-wheat text-lg" dir="rtl" lang="he">${S.he}</span> <span class="t-mist">${S.en}</span><br><b>${S.q}</b></p>`;
+        if (r[i]) {
+          html += `<p class="note ${r[i].ok ? 'ok' : 'no'}">${r[i].ok ? 'Called it.' : 'Not quite.'} ${pass ? 'Passes' : 'Caught'}: <b>${pass ? S.pass : S.fail}</b>. ${why}</p>`;
+        } else if (i === r.filter(Boolean).length) {
+          html += `<div class="row mt-2"><button class="btn" data-p="1">Passes</button><button class="btn" data-p="0">Caught</button></div>`;
+        }
+        html += '</div>';
+      });
+      $('sievePanel').innerHTML = html;
+      $('sievePanel').querySelectorAll('button[data-p]').forEach((b) => b.addEventListener('click', () => {
+        const i = r.filter(Boolean).length;
+        const pred = b.dataset.p === '1';
+        r[i] = { pred, ok: pred === c.sieves[i][1] };
+        drawSieves(); panel(); table(); tabs();
+      }));
+    }
+    function table() {
+      const cell = (cid, i) => {
+        const c = CASES.find((x) => x.id === cid), r = res[cid];
+        if (!r || !r[i]) return '<td>?</td>';
+        const [k, pass] = c.sieves[i];
+        return `<td class="${pass ? 'ok' : 'no'}">${pass ? SIEVES[k].pass : SIEVES[k].fail}</td>`;
+      };
+      $('pappaTbl').innerHTML = `<tr><th></th><th>🪨 Rocky ground</th><th>🌳 Trees</th></tr>
+        <tr><th>Consecrated: price</th>${cell('rc', 0)}${cell('tc', 0)}</tr>
+        <tr><th>Consecrated: Jubilee</th>${cell('rc', 1)}${cell('tc', 1)}</tr>
+        <tr><th>Sold: two years</th>${cell('rs', 0)}${cell('ts', 0)}</tr>
+        <tr><th>Sold: Jubilee</th>${cell('rs', 1)}${cell('ts', 1)}</tr>`;
+      const all = CASES.every((c) => res[c.id] && res[c.id].filter(Boolean).length === 2);
+      if (all && !$('palm').dataset.on) {
+        $('palm').dataset.on = '1';
+        const right = CASES.reduce((n, c) => n + res[c.id].filter((x) => x && x.ok).length, 0);
+        $('palm').innerHTML = `<p class="note ${right >= 6 ? 'ok' : 'warn'}">${right} of 8 called. Notice the mirror: rocky ground fails every test of <i>use</i> (sowing, crops) and passes every test of <i>land</i> (field, holding); trees are the opposite on crops and fail as land.</p>`;
+        quiz($('palm'), [
+          { q: 'The Gemara challenges Rav Pappa: consecrated trees stand on land. Why not treat them as consecrated together with their ground and redeem at fifty? After all, the Sages of Neharde\'a said that one who sells a date palm sells it “from the ground to the depths.” The answer?',
+            opts: [
+              { t: 'Neharde\'a was said only where the buyer claims he explicitly bought the ground under it; without that, one who sells or consecrates trees does not include the land', ok: true, why: 'Right (14b:11–12). So trees consecrated alone are just trees, redeemed at their worth.' },
+              { t: 'Neharde\'a\'s rule applies to palms only, not other trees', ok: false, why: 'The Gemara does not distinguish palms from other trees.' },
+              { t: 'Consecrated land can never be bought by the Temple with trees', ok: false, why: 'Not an answer the Gemara gives.' },
+            ] },
+        ], () => mark('s4'));
+      }
+    }
+    tabs(); drawSieves(); panel(); table();
+
+    /* ---------- Station 5 ---------- */
+    const FIFTH = [
+      { t: 'Redeeming one\'s own consecrated ancestral field', bin: 'two' },
+      { t: 'Redeeming one\'s own consecrated house', bin: 'two' },
+      { t: 'Redeeming second tithe', bin: 'many' },
+      { t: 'Redeeming a consecrated kosher animal that became blemished', bin: 'many' },
+      { t: 'Redeeming a consecrated non-kosher animal', bin: 'many' },
+    ];
+    const fifthDone = {};
+    function renderFifth() {
+      let h = '<div class="grid gap-2">';
+      FIFTH.forEach((f, i) => {
+        const d = fifthDone[i];
+        h += `<div class="row justify-between" style="border-bottom:1px dashed #2c2e20; padding:.3rem 0"><span class="t-ink text-sm">${f.t}</span>
+          <span class="row">${d ? `<span class="lamp ok"><i></i>${f.bin === 'two' ? 'two verses as one' : 'many verses as one'}</span>` :
+          `<button class="btn" data-i="${i}" data-b="two">Two verses as one</button><button class="btn" data-i="${i}" data-b="many">Many verses</button>`}</span></div>`;
+      });
+      h += '</div><div id="fifthFb"></div>';
+      $('fifth').innerHTML = h;
+      $('fifth').querySelectorAll('button[data-i]').forEach((b) => b.addEventListener('click', () => {
+        const i = +b.dataset.i;
+        if (FIFTH[i].bin === b.dataset.b) { fifthDone[i] = true; renderFifth(); }
+        else { b.classList.add('no'); b.disabled = true; $('fifthFb').innerHTML = '<p class="note no">Rava pairs the two cases where land and buildings are redeemed by their owner; the other three are a separate, larger group.</p>'; }
+        if (Object.keys(fifthDone).length === FIFTH.length && !$('fifth').dataset.on) {
+          $('fifth').dataset.on = '1';
+          $('fifthFb').innerHTML = `<p class="note ok">Field and house are <b>two verses that come as one</b>, and they do not teach their common law elsewhere. Even for those who say two verses do teach, the tithe and the two animals are <b>many verses</b>, which everyone agrees do not teach. So no fifth for a purchased field (${sref('14b.16-17', '14b:16–17')}). A baraita reaches the same ruling another way: Lev. 27:23 sets “your valuation” beside the purchased field, and a valuation has no fifth (${sref('14b.18', '14b:18')}).</p>`;
+        }
+        checkS5();
+      }));
+    }
+    renderFifth();
+    const PAY = [
+      { t: 'A forewarned ox kills a slave who pierces pearls', fixed: true, why: 'Thirty sela, the most attractive slave or the least (Ex. 21:32; 14b:19).' },
+      { t: 'A forewarned ox kills a freeman', fixed: false, why: 'The owner pays his value to the heirs, more or less than thirty (14b:19).' },
+      { t: 'The ox injures a slave', fixed: false, why: 'Full damages, assessed (14b:19).' },
+      { t: 'The fine for seducing a young woman, a priest\'s daughter or the lowliest Israelite', fixed: true, why: 'Fifty sela for any of them (Deut. 22:29; 14b:22).' },
+      { t: 'Her humiliation and degradation', fixed: false, why: '“All according to the one who humiliates and the one humiliated” (14b:22).' },
+      { t: 'A consecrated field of rocky ground', fixed: false, why: 'Not fit for sowing, so redeemed at its worth (Rav Pappa, 14b:6).' },
+    ];
+    const payDone = {};
+    function renderPay() {
+      let h = '<div class="grid gap-2">';
+      PAY.forEach((p, i) => {
+        const d = payDone[i];
+        h += `<div style="border-bottom:1px dashed #2c2e20; padding:.35rem 0"><div class="row justify-between"><span class="t-ink text-sm">${p.t}</span><span class="row">${d
+          ? `<span class="stamp ${p.fixed ? 't-wheat' : 't-sky'}">${p.fixed ? 'Fixed' : 'Reckoned'}</span>`
+          : `<button class="btn" data-i="${i}" data-f="1">Fixed</button><button class="btn" data-i="${i}" data-f="0">Reckoned</button>`}</span></div>${d ? `<p class="t-mist text-xs mt-1">${p.why}</p>` : ''}</div>`;
+      });
+      $('stampDesk').innerHTML = h + '</div>';
+      $('stampDesk').querySelectorAll('button[data-i]').forEach((b) => b.addEventListener('click', () => {
+        const i = +b.dataset.i;
+        if (PAY[i].fixed === (b.dataset.f === '1')) { payDone[i] = true; renderPay(); }
+        else { b.classList.add('no'); b.disabled = true; }
+        checkS5();
+      }));
+    }
+    renderPay();
+    function checkS5() {
+      if (Object.keys(fifthDone).length === FIFTH.length && Object.keys(payDone).length === PAY.length && !$('zeira').dataset.on) {
+        $('zeira').dataset.on = '1';
+        quiz($('zeira'), [
+          { q: 'Why does the seducer pay humiliation and degradation on top of the fifty? One could read “he shall give fifty shekels” (Deut. 22:29) as covering everything. Rav Zeira: otherwise people would say a king\'s daughter and a commoner\'s daughter get the same fifty. What does Abaye answer him?',
+            opts: [
+              { t: 'Then people would also say a slave who pierces pearls and a slave who does needlework are both worth thirty, and the Torah fixes that anyway', ok: true, why: 'Right (14b:25). “People will say” proves nothing when the Torah fixes a sum, so Rav Zeira goes looking for a different proof, which the daf continues on 15a.' },
+              { t: 'The king\'s daughter is not a young woman (na\'ara)', ok: false, why: 'Abaye\'s answer is a parallel from the ox mishna, not a status distinction.' },
+              { t: 'Fifty sela was a large sum in Torah times', ok: false, why: 'Abaye does not argue about the value of money.' },
+            ] },
+        ], () => mark('s5'));
+      }
+    }
+  </script>
+</Layout>
