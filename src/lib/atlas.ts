@@ -76,7 +76,7 @@ const RULES: [RegExp, string][] = [
   [/^\/(kosher-cafes|imported-foods|tourism-library|oleh-car|kids-in-wartime|lost-in-translation|trees|produce)$/, 'israel'],
   [/^\/(air-quality|arxiv-feed|chess-puzzle|chicago-pulse|crypto-vibes|github-trending|hn-live|iss-now|live-sports|on-this-day|quake-watch|radio-world|sky-above|solar-watch|wiki-pulse|world-pulse|weather|weather-avatar)$/, 'pulse'],
   [/^\/(art|3d|3d-print-tools)(\/|$)/, 'studio'],
-  [/^\/(catapult|color-by-number|micrography|ai-matthew|face-demo|Gucci|localopoly|business-card-calendar|business-card-designer|videos|slop)$/, 'studio'],
+  [/^\/(catapult|color-by-number|micrography|ai-matthew|face-demo|Gucci|localopoly|business-card-calendar|business-card-designer|videos|slop|ready-set-go)$/, 'studio'],
   [/^\/(parenting|warmhouse)(\/|$)/, 'home'],
   [/^\/(kids|qidquotes|ross|pistachios|tjs|mansions)$/, 'home'],
   [/^\/newsletter(\/|$)/, 'matthew'],
@@ -91,7 +91,7 @@ const BRIGHT: Record<string, 2 | 3> = {
   '/produce': 2, '/israel': 3, '/israel/aliyah-ai': 2, '/kolnoa': 2, '/world-pulse': 3, '/zmanim': 3, '/siddur': 2, '/art': 2, '/3d': 3,
   '/micrography': 2, '/shas-art': 2, '/about': 3, '/projects': 2, '/newsletter': 3, '/writings': 2,
   '/services': 2, '/parenting': 2, '/kids': 2, '/ross': 2, '/videos': 2, '/books': 2, '/calendars': 2,
-  '/warmhouse': 2, '/literary-bible': 2, '/phds-on-the-parsha': 2, '/thanksgiving': 2,
+  '/warmhouse': 2, '/ready-set-go': 2, '/literary-bible': 2, '/phds-on-the-parsha': 2, '/thanksgiving': 2,
 };
 
 const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
@@ -132,6 +132,7 @@ const KEYWORDS: Record<string, string> = {
   '/thanksgiving': 'thanksgiving gratitude hakarat hatov todah modeh ani thank you source sheet film leah yehudah',
   '/aptonyms': 'serendipitous names nominative determinism name fits job',
   '/aptonyms/certificate': 'aptonym certificate certified linkedin credential nominative determinism name fits job',
+  '/ready-set-go': 'startup game startups word game fill in the blank unicorn ipo tech company names quiz hinge ring nest hatch',
   '/slop': 'slop kitchen gross disgusting food combos recipe generator ai food photography whatsapp',
   '/mega-maimonides': 'rambam mishneh torah',
   '/yad': 'rambam maimonides mishneh torah yad hachazakah mighty hand jev typesafe halakha data art',

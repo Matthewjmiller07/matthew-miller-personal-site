@@ -7,3 +7,9 @@ tags: next-issue
 
 Running list for the next Workshop. Add builds, links and angles as they happen.
 
+
+- **Ready, Set, Go!** (`/ready-set-go`): a word game where every single word is a real startup. Fill in
+  "Hinge, Ring, Nest, ___" (Hatch: a love story in four companies), fuse Ghost + Writer, build "Make Every
+  Monday Magic" out of company names, then a 45-second IPO lightning round. After every answer a decoder says
+  what each company actually does. I'm in it, thanks to Flux Klein 4B: on stage, waving the flag, ringing the
+  bell, riding the unicorn.
