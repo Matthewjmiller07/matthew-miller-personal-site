@@ -146,7 +146,7 @@ const KEYWORDS: Record<string, string> = {
   '/zmanim': 'times shabbat candle lighting sunset',
   '/kohelet': 'ecclesiastes',
   '/psalm-emotions': 'psalms tehillim',
-  '/moreh': 'rambam maimonides guide for the perplexed',
+  '/moreh': 'rambam maimonides guide for the perplexed moreh nevukhim nevuchim nevokhim nevochim pronunciation youglish',
   '/rav-nachman': 'breslov rebbe nachman',
   '/transcriptions': 'shiur shiurim torah lectures',
   '/produce': 'supermarket shuk fruit vegetables yerakot peirot hebrew names 3d hapax sand3d',

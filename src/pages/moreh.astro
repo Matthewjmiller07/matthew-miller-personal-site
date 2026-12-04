@@ -1,7 +1,11 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import captions from '../data/moreh-captions.json';
 
-const evidence = {
+type Video = { name: string; type: 'video'; videoId: string; timestamp: number; title: string; affiliation: string };
+type Letter = { name: string; type: 'correspondence'; quote: string; title: string; affiliation: string };
+
+const evidence: { nevokhim: Video[]; nevukhim: (Video | Letter)[] } = {
   nevokhim: [
     { name: "Yehoyada Amir", type: "video", videoId: "_VRGmohdUIQ", timestamp: 1431, title: "Rabbi Prof. Yehoyada Amir", affiliation: "Hebrew Union College–Jerusalem" },
     { name: "R. Zamir Cohen", type: "video", videoId: "ZU6xfAaXurs", timestamp: 2706, title: "Rabbi Zamir Cohen", affiliation: "Hidabroot Outreach" },
@@ -43,300 +47,353 @@ const nevukhimCorrespondence = [
   { name: "Menachem Lorberbaum", quote: "וְאָמַ֤ר פַּרְעֹה֙ לִבְנֵ֣י יִשְׂרָאֵ֔ל נְבֻכִ֥ים הֵ֖ם בָּאָ֑רֶץ סָגַ֥ר עֲלֵיהֶ֖ם הַמִּדְבָּֽר" },
   { name: "Zeev Harvey", quote: "Dear Matthew, The root of the word is בו\"כ Esther 3:15 reads: nabokhah. Joel 1:18 reads: nabokhu, Exodus 14:3 reads: nebukhim. Thus, the title is: Moreh ha-Nebukhim. Professor Steiner would be able to explain the reasons behind these forms. zh" }
 ];
+
+const nevokhimVideos = evidence.nevokhim;
+const nevukhimVideos = evidence.nevukhim.filter((e): e is Video => e.type === 'video');
+const nevukhimLetters = evidence.nevukhim.filter((e): e is Letter => e.type === 'correspondence');
+const letterCount = nevukhimLetters.length + nevukhimCorrespondence.length;
+
+const { stats, clips } = captions;
+const handU = nevukhimVideos.length + letterCount;
+const totalU = handU + clips.filter((c) => c.vowel === 'u').length;
+const totalO = nevokhimVideos.length;
+
+const verses = [
+  {
+    ref: 'Exodus 14:3', url: 'https://www.sefaria.org/Exodus.14.3',
+    he: 'וְאָמַ֤ר פַּרְעֹה֙ לִבְנֵ֣י יִשְׂרָאֵ֔ל נְבֻכִ֥ים הֵ֖ם בָּאָ֑רֶץ סָגַ֥ר עֲלֵיהֶ֖ם הַמִּדְבָּֽר',
+    word: 'נְבֻכִים', say: 'nevukhim',
+    en: 'Pharaoh will say of the Israelites, "They are astray in the land; the wilderness has closed in on them."',
+    note: 'The only plural in the Bible, and the one the title quotes. The vowel under the bet is a qubbutz, an "u".',
+  },
+  {
+    ref: 'Joel 1:18', url: 'https://www.sefaria.org/Joel.1.18',
+    he: 'מַה־נֶּאֶנְחָ֣ה בְהֵמָ֗ה נָבֹ֙כוּ֙ עֶדְרֵ֣י בָקָ֔ר',
+    word: 'נָבֹכוּ', say: 'navokhu',
+    en: 'How the beasts groan! The herds of cattle are bewildered.',
+    note: 'A past-tense verb, with an "o".',
+  },
+  {
+    ref: 'Esther 3:15', url: 'https://www.sefaria.org/Esther.3.15',
+    he: 'וְהַמֶּ֤לֶךְ וְהָמָן֙ יָשְׁב֣וּ לִשְׁתּ֔וֹת וְהָעִ֥יר שׁוּשָׁ֖ן נָבֽוֹכָה',
+    word: 'נָבוֹכָה', say: 'navokhah',
+    en: 'The king and Haman sat down to drink, and the city of Shushan was perplexed.',
+    note: 'Feminine singular, with an "o".',
+  },
+];
+
+const paradigm = [
+  { he: 'נָבוֹךְ', say: 'navokh', gloss: 'perplexed (m. sg.)' },
+  { he: 'נְבוֹכָה', say: 'nevokhah', gloss: 'perplexed (f. sg.)' },
+  { he: 'נְבוֹכִים', say: 'nevokhim', gloss: 'perplexed (m. pl.)', hl: true },
+  { he: 'נְבוֹכוֹת', say: 'nevokhot', gloss: 'perplexed (f. pl.)' },
+];
+
+const catalogs = [
+  { name: 'HathiTrust', form: 'Moreh nevukhim', url: 'https://catalog.hathitrust.org/Record/003157473' },
+  { name: 'Yale University Library', form: 'Moreh nevukhim', url: 'https://collections.library.yale.edu/catalog/32335023' },
+  { name: 'Open Library', form: 'Moreh ha-nevukhim', url: 'https://openlibrary.org/books/OL259326M/Moreh_ha-nevukhim' },
+  { name: 'BAYT podcast (R. Daniel Korobkin, 200+ episodes)', form: 'Moreh Nevukhim', url: 'https://podcasts.apple.com/us/podcast/moreh-nevukhim-guide-for-the-perplexed-with-rabbi/id1541213746' },
+];
+
+const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 ---
 
-<Layout title="Moreh Nevokhim - Evidence Explorer" description="Interactive exploration of pronunciation evidence for Maimonides' Guide">
-  <div class="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900">
-    {/* Hero Section */}
-    <div class="pt-12 pb-16 px-4">
-      <div class="max-w-7xl mx-auto">
-        <div class="text-center mb-12">
-          <h1 class="text-5xl md:text-6xl font-bold mb-6">
-            <span class="text-cyan-400">Moreh Nevokhim</span>
-          </h1>
-          <p class="text-xl md:text-2xl text-slate-300 mb-4">
-            Pronunciation Evidence Explorer
-          </p>
-          <p class="text-lg text-slate-400 max-w-3xl mx-auto">
-            How do scholars pronounce Maimonides' Guide? Explore evidence from videos and correspondence.
-          </p>
-        </div>
+<Layout title="Moreh Nevukhim or Nevokhim? Evidence Explorer" description="How do you pronounce the Hebrew title of Maimonides' Guide for the Perplexed: Moreh Nevukhim or Moreh Nevokhim? The verse, the grammar, scholars on video, letters, library catalogs and a YouGlish-style search of YouTube captions.">
+  <div class="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 text-slate-200">
 
-        {/* Filter Buttons - Pronunciation */}
-        <div class="mb-6">
-          <p class="text-slate-400 text-sm mb-3 text-center">Filter by Pronunciation:</p>
-          <div class="flex flex-col sm:flex-row flex-wrap justify-center gap-3 mb-6">
-            <button 
-              id="filter-all-pronunciation"
-              class="pronunciation-btn px-6 py-2 rounded-full bg-cyan-600 text-white font-semibold hover:bg-cyan-500 transition active"
-              data-pronunciation="all"
-            >
-              All Pronunciations
-            </button>
-            <button 
-              id="filter-nevokhim"
-              class="pronunciation-btn px-6 py-2 rounded-full bg-slate-700 text-slate-300 font-semibold hover:bg-slate-600 transition"
-              data-pronunciation="nevokhim"
-            >
-              🔤 Nevokhim Only
-            </button>
-            <button 
-              id="filter-nevukhim"
-              class="pronunciation-btn px-6 py-2 rounded-full bg-slate-700 text-slate-300 font-semibold hover:bg-slate-600 transition"
-              data-pronunciation="nevukhim"
-            >
-              🔤 Nevukhim Only
-            </button>
+    {/* Hero */}
+    <header class="pt-12 pb-10 px-4">
+      <div class="max-w-5xl mx-auto text-center">
+        <p class="text-sm uppercase tracking-[0.3em] text-slate-400 mb-4">Maimonides · <span dir="rtl" lang="he">מורה נבוכים</span> · c. 1190</p>
+        <h1 class="text-4xl md:text-6xl font-bold mb-5 leading-tight">
+          Moreh <span class="text-cyan-400">Nev<u class="decoration-4 underline-offset-8">u</u>khim</span>
+          <span class="text-slate-500 font-light">or</span>
+          <span class="text-amber-300">Nev<u class="decoration-4 underline-offset-8">o</u>khim</span>?
+        </h1>
+        <p class="text-lg md:text-xl text-slate-300 max-w-3xl mx-auto">
+          One vowel, two pronunciations, and a lot of perplexed people. Here is everything I could find: the verse the title
+          quotes, the grammar behind the other reading, scholars saying it on video, their letters to me, library catalogs, and a
+          YouGlish-style search of {stats.captioned} lecture transcripts.
+        </p>
+
+        {/* Scoreboard */}
+        <div class="mt-10 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-4xl mx-auto">
+          <div class="rounded-xl bg-cyan-900/30 border border-cyan-600/40 p-4">
+            <div class="text-4xl font-bold text-cyan-300">{totalU}</div>
+            <div class="text-xs text-cyan-200/80 mt-1">sources for Nev<b>u</b>khim</div>
+          </div>
+          <div class="rounded-xl bg-amber-900/30 border border-amber-600/40 p-4">
+            <div class="text-4xl font-bold text-amber-300">{totalO}</div>
+            <div class="text-xs text-amber-200/80 mt-1">sources for Nev<b>o</b>khim</div>
+          </div>
+          <div class="rounded-xl bg-slate-800/60 border border-slate-600/40 p-4">
+            <div class="text-4xl font-bold text-slate-100">{letterCount}</div>
+            <div class="text-xs text-slate-400 mt-1">scholars answered by letter, all for <b>u</b></div>
+          </div>
+          <div class="rounded-xl bg-slate-800/60 border border-slate-600/40 p-4">
+            <div class="text-4xl font-bold text-slate-100">{stats.hits}</div>
+            <div class="text-xs text-slate-400 mt-1">times YouTube's captions caught the word</div>
           </div>
         </div>
 
-        {/* Filter Buttons - Evidence Type */}
-        <div>
-          <p class="text-slate-400 text-sm mb-3 text-center">Filter by Evidence Type:</p>
-          <div class="flex flex-col sm:flex-row flex-wrap justify-center gap-3">
-            <button 
-              id="filter-all-type"
-              class="type-btn px-6 py-2 rounded-full bg-cyan-600 text-white font-semibold hover:bg-cyan-500 transition active"
-              data-type="all"
-            >
-              All Evidence
-            </button>
-            <button 
-              id="filter-video"
-              class="type-btn px-6 py-2 rounded-full bg-slate-700 text-slate-300 font-semibold hover:bg-slate-600 transition"
-              data-type="video"
-            >
-              📹 Videos Only
-            </button>
-            <button 
-              id="filter-correspondence"
-              class="type-btn px-6 py-2 rounded-full bg-slate-700 text-slate-300 font-semibold hover:bg-slate-600 transition"
-              data-type="correspondence"
-            >
-              ✉️ Correspondence Only
-            </button>
-          </div>
-        </div>
+        <nav class="mt-8 flex flex-wrap justify-center gap-2 text-sm">
+          <a href="#verdict" class="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700">The verdict</a>
+          <a href="#source" class="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700">The verse</a>
+          <a href="#why" class="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700">Why people say "o"</a>
+          <a href="#youglish" class="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700">The YouGlish test</a>
+          <a href="#evidence" class="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700">Scholars on video</a>
+          <a href="#letters" class="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700">Letters</a>
+          <a href="#catalogs" class="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700">Catalogs</a>
+        </nav>
       </div>
-    </div>
+    </header>
 
-    {/* Evidence Sections */}
-    <div class="px-4 py-12">
-      <div class="max-w-7xl mx-auto space-y-20">
-        
-        {/* NEVOKHIM SECTION */}
-        <section class="pronunciation-section" data-pronunciation="nevokhim">
-          <div class="mb-10">
-            <div class="inline-flex items-center gap-4 mb-3">
-              <h2 class="text-4xl md:text-5xl font-bold text-amber-300">Nevokhim</h2>
-              <span class="text-2xl text-amber-400/70 font-light">נבוכים</span>
-            </div>
-            <p class="text-slate-300 text-lg">
-              <span class="inline-block px-4 py-2 bg-amber-900/30 border border-amber-600/50 rounded-full text-amber-300 font-semibold">
-                {evidence.nevokhim.filter(e => e.type === 'video').length} video sources
-              </span>
-            </p>
-          </div>
+    <main class="px-4 pb-20">
+      <div class="max-w-6xl mx-auto space-y-20">
 
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {evidence.nevokhim.filter(e => e.type === 'video').map((item) => (
-              <div 
-                class="evidence-card video group bg-slate-800/60 backdrop-blur border border-amber-600/30 hover:border-amber-400/60 rounded-xl overflow-hidden transition-all duration-300 hover:shadow-lg hover:shadow-amber-400/10"
-                data-type="video"
-                data-pronunciation="nevokhim"
-              >
-                <div class="relative aspect-video bg-black">
-                  <iframe
-                    width="100%"
-                    height="100%"
-                    src={`https://www.youtube.com/embed/${item.videoId}${item.timestamp ? `?start=${item.timestamp}` : ''}`}
-                    title={`${item.name} on Moreh Nevokhim`}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    class="absolute inset-0 w-full h-full z-0"
-                  ></iframe>
+        {/* Verdict */}
+        <section id="verdict" class="max-w-3xl mx-auto rounded-2xl bg-cyan-950/40 border border-cyan-500/40 p-6 md:p-8">
+          <h2 class="text-2xl md:text-3xl font-bold text-cyan-300 mb-4">The short answer</h2>
+          <p class="text-lg leading-relaxed mb-3">
+            <b class="text-cyan-200">Moreh Nevukhim</b> (<span dir="rtl" lang="he">מוֹרֵה נְבוּכִים</span>), with an <b>u</b>. The title borrows
+            Pharaoh's word for the Israelites trapped at the sea, <a href="https://www.sefaria.org/Exodus.14.3" class="text-cyan-300 underline" target="_blank" rel="noopener">נְבֻכִים הֵם בָּאָרֶץ</a>,
+            and that word is vocalized with a qubbutz. Samuel ibn Tibbon chose it in his Hebrew translation (1204) to render the Arabic
+            <i>al-ḥāʾirīn</i>, "the perplexed".
+          </p>
+          <p class="text-slate-300 leading-relaxed">
+            <b class="text-amber-200">Nevokhim</b> isn't random, though. It is exactly what Modern Hebrew grammar predicts for "perplexed people", which is
+            why you hear it from fine Israeli scholars. Every <i>o</i> example on this page comes from an Israeli speaker; across
+            {stats.captioned} English-language lectures, the captions never once produced an <i>o</i>.
+          </p>
+        </section>
+
+        {/* The verse */}
+        <section id="source">
+          <h2 class="text-3xl md:text-4xl font-bold text-slate-100 mb-2">The verse behind the title</h2>
+          <p class="text-slate-400 mb-8 max-w-3xl">The root <span dir="rtl" lang="he">ב־ו־ך</span> appears three times in the Bible. Zeev Harvey pointed me to all three. Only one is plural, and it is the one with the <i>u</i>.</p>
+          <div class="grid md:grid-cols-2 gap-5">
+            {verses.map((v, i) => (
+              <a href={v.url} target="_blank" rel="noopener" class={`block rounded-xl p-5 border transition hover:-translate-y-0.5 ${i === 0 ? 'bg-cyan-900/30 border-cyan-500/60 md:col-span-2' : 'bg-slate-800/60 border-slate-600/40'}`}>
+                <div class="flex items-baseline justify-between gap-3 mb-3">
+                  <span class={`text-sm font-semibold ${i === 0 ? 'text-cyan-300' : 'text-slate-300'}`}>{v.ref}</span>
+                  <span class="text-sm text-slate-400"><span dir="rtl" lang="he" class="text-lg text-slate-100">{v.word}</span> · <i>{v.say}</i></span>
                 </div>
-                <div class="p-5">
-                  <h3 class="text-lg font-bold text-amber-300 mb-1 group-hover:text-amber-200 transition">
-                    {item.title}
-                  </h3>
-                  <p class="text-xs text-amber-400/70 italic">{item.affiliation}</p>
-                </div>
-              </div>
+                <p dir="rtl" lang="he" class={`leading-loose mb-3 ${i === 0 ? 'text-2xl md:text-3xl' : 'text-xl'}`}>{v.he}</p>
+                <p class="text-sm text-slate-300 italic mb-2">{v.en}</p>
+                <p class="text-xs text-slate-400">{v.note}</p>
+              </a>
             ))}
           </div>
         </section>
 
-        {/* NEVUKHIM SECTION - Videos */}
-        <section class="pronunciation-section" data-pronunciation="nevukhim">
-          <div class="mb-10">
-            <div class="inline-flex items-center gap-4 mb-3">
-              <h2 class="text-4xl md:text-5xl font-bold text-cyan-400">Nevukhim</h2>
-              <span class="text-2xl text-cyan-400/70 font-light">נבוכים</span>
-            </div>
-            <p class="text-slate-300 text-lg">
-              <span class="inline-block px-4 py-2 bg-cyan-900/30 border border-cyan-600/50 rounded-full text-cyan-300 font-semibold">
-                {evidence.nevukhim.filter(e => e.type === 'video').length} video sources + {evidence.nevukhim.filter(e => e.type === 'correspondence').length + nevukhimCorrespondence.length} correspondence
-              </span>
-            </p>
-          </div>
-
-          <div class="mb-12">
-            <h3 class="text-2xl font-bold text-cyan-300 mb-6">Video Evidence</h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {evidence.nevukhim.filter(e => e.type === 'video').map((item) => (
-                <div 
-                  class="evidence-card video group bg-slate-800/60 backdrop-blur border border-cyan-600/30 hover:border-cyan-400/60 rounded-xl overflow-hidden transition-all duration-300 hover:shadow-lg hover:shadow-cyan-400/10"
-                  data-type="video"
-                  data-pronunciation="nevukhim"
-                >
-                  <div class="relative aspect-video bg-black">
-                    <iframe
-                      width="100%"
-                      height="100%"
-                      src={`https://www.youtube.com/embed/${item.videoId}${item.timestamp ? `?start=${item.timestamp}` : ''}`}
-                      title={`${item.name} on Moreh Nevokhim`}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      class="absolute inset-0 w-full h-full z-0"
-                    ></iframe>
-                  </div>
-                  <div class="p-5">
-                    <h3 class="text-lg font-bold text-cyan-300 mb-1 group-hover:text-cyan-200 transition">
-                      {item.title}
-                    </h3>
-                    <p class="text-xs text-cyan-400/70 italic">{item.affiliation}</p>
-                  </div>
-                </div>
-              ))}
+        {/* Why o */}
+        <section id="why" class="grid md:grid-cols-5 gap-8 items-start">
+          <div class="md:col-span-3">
+            <h2 class="text-3xl md:text-4xl font-bold text-slate-100 mb-4">So why do people say <span class="text-amber-300">Nevokhim</span>?</h2>
+            <div class="space-y-4 text-slate-300 leading-relaxed">
+              <p>
+                Because that is the regular form. <span dir="rtl" lang="he">נָבוֹךְ</span> ("perplexed") is a nif'al participle of a hollow root, and
+                those keep their <i>o</i> when they inflect, the way <span dir="rtl" lang="he">נָכוֹן</span> becomes <span dir="rtl" lang="he">נְכוֹנִים</span>.
+                Any Hebrew speaker who says "they're confused" today says <i>hem nevokhim</i>. Esther's <span dir="rtl" lang="he">נָבוֹכָה</span> and Joel's
+                <span dir="rtl" lang="he">נָבֹכוּ</span> follow the same pattern.
+              </p>
+              <p>
+                Exodus 14:3 is the odd one out: <span dir="rtl" lang="he">נְבֻכִים</span>, with a qubbutz where you'd expect a holam. The title quotes
+                the verse, so it keeps the verse's vowel. An Israeli speaker reading <span dir="rtl" lang="he">מורה נבוכים</span> without vowels
+                hears the everyday word and says <i>nevokhim</i>. Someone who learned the title from the verse, or from teachers who did, says <i>nevukhim</i>.
+              </p>
+              <p class="text-slate-400 text-sm">
+                Josef Stern's guess in his letter fits this: "it is easy to imagine that in some European Hebrew dialect it was pronounced that way." The
+                reverse also happened. Nachman Krochmal called his 1851 book <i>Moreh Nevukhei ha-Zman</i>, a "Guide for the Perplexed of the Time", and it is
+                always given with the <i>u</i>.
+              </p>
             </div>
           </div>
-
-          {/* Nevukhim Correspondence */}
-          <div>
-            <h3 class="text-2xl font-bold text-cyan-300 mb-6">Scholarly Correspondence</h3>
-            <div class="space-y-4">
-              {evidence.nevukhim.filter(e => e.type === 'correspondence').map((item) => (
-                <div 
-                  class="evidence-card correspondence group bg-slate-800/60 backdrop-blur border border-cyan-600/30 hover:border-cyan-400/60 rounded-xl p-6 transition-all duration-300 hover:shadow-lg hover:shadow-cyan-400/10"
-                  data-type="correspondence"
-                  data-pronunciation="nevukhim"
-                >
-                  <h4 class="text-lg font-bold text-cyan-300 mb-2">{item.title}</h4>
-                  <p class="text-xs text-cyan-400/70 italic mb-3">{item.affiliation}</p>
-                  <p class="text-sm text-slate-300 italic leading-relaxed">"{item.quote}"</p>
-                </div>
-              ))}
-
-              {nevukhimCorrespondence.map((item) => (
-                <div 
-                  class="evidence-card correspondence group bg-slate-800/60 backdrop-blur border border-cyan-600/30 hover:border-cyan-400/60 rounded-xl p-6 transition-all duration-300 hover:shadow-lg hover:shadow-cyan-400/10"
-                  data-type="correspondence"
-                  data-pronunciation="nevukhim"
-                >
-                  <h4 class="text-lg font-bold text-cyan-300 mb-3">{item.name}</h4>
-                  <p class="text-sm text-slate-300 italic leading-relaxed">"{item.quote}"</p>
-                </div>
-              ))}
-            </div>
+          <div class="md:col-span-2 rounded-xl bg-slate-800/60 border border-amber-600/40 p-5">
+            <p class="text-sm text-amber-200 font-semibold mb-3">Modern Hebrew: <span dir="rtl" lang="he">נָבוֹךְ</span>, present tense</p>
+            <table class="w-full text-sm">
+              <tbody>
+                {paradigm.map((p) => (
+                  <tr class={`border-t border-slate-700/60 ${p.hl ? 'bg-amber-900/30' : ''}`}>
+                    <td dir="rtl" lang="he" class="py-2 px-2 text-lg">{p.he}</td>
+                    <td class={`py-2 px-2 ${p.hl ? 'text-amber-200 font-semibold' : 'text-slate-300'}`}>{p.say}</td>
+                    <td class="py-2 px-2 text-slate-400">{p.gloss}</td>
+                  </tr>
+                ))}
+                <tr class="border-t-2 border-cyan-500/60 bg-cyan-900/30">
+                  <td dir="rtl" lang="he" class="py-2 px-2 text-lg">נְבֻכִים</td>
+                  <td class="py-2 px-2 text-cyan-200 font-semibold">nevukhim</td>
+                  <td class="py-2 px-2 text-slate-300">Exodus 14:3, and the title</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </section>
 
-        {/* Resources */}
-        <section class="pronunciation-section" data-pronunciation="all">
-          <div class="max-w-4xl mx-auto bg-slate-800/60 backdrop-blur border border-cyan-600/30 rounded-xl p-8 md:p-12">
-            <h2 class="text-3xl font-bold text-cyan-400 mb-6">Archival Resources</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <a 
-                href="https://www.nli.org.il/en/books/NNL_ALEPH990038796700205171/NLI" 
-                target="_blank"
-                rel="noopener noreferrer"
-                class="p-4 bg-slate-900/40 rounded-lg border border-cyan-400/30 hover:border-cyan-400 hover:bg-cyan-400/5 transition group"
-              >
-                <p class="text-cyan-300 font-semibold group-hover:text-cyan-200">National Library of Israel</p>
-                <p class="text-sm text-slate-400 mt-1">Moreh Nevokhim Collection</p>
-              </a>
-              <a 
-                href="https://www.loc.gov/item/2021667530/" 
-                target="_blank"
-                rel="noopener noreferrer"
-                class="p-4 bg-slate-900/40 rounded-lg border border-cyan-400/30 hover:border-cyan-400 hover:bg-cyan-400/5 transition group"
-              >
-                <p class="text-cyan-300 font-semibold group-hover:text-cyan-200">Library of Congress</p>
-                <p class="text-sm text-slate-400 mt-1">Maimonides' Guide Records</p>
-              </a>
-            </div>
+        {/* YouGlish test */}
+        <section id="youglish">
+          <h2 class="text-3xl md:text-4xl font-bold text-slate-100 mb-2">The YouGlish test</h2>
+          <p class="text-slate-400 mb-6 max-w-3xl">
+            <a href="https://youglish.com" class="underline" target="_blank" rel="noopener">YouGlish</a> answers "how do people actually say this?" by
+            searching YouTube captions and jumping to the second a word is spoken. I ran the same idea at scale: {stats.searched} YouTube
+            lectures on the Guide and Maimonides, {stats.captioned} of them with English transcripts, every place the word surfaced.
+          </p>
+
+          <div class="grid sm:grid-cols-4 gap-3 mb-6">
+            <div class="rounded-lg bg-slate-800/60 border border-slate-700 p-4"><div class="text-2xl font-bold">{stats.captioned}</div><div class="text-xs text-slate-400">transcripts searched</div></div>
+            <div class="rounded-lg bg-slate-800/60 border border-slate-700 p-4"><div class="text-2xl font-bold">{stats.hits}</div><div class="text-xs text-slate-400">mentions in {stats.videos} videos, {stats.speakers} speakers</div></div>
+            <div class="rounded-lg bg-cyan-900/30 border border-cyan-600/40 p-4"><div class="text-2xl font-bold text-cyan-300">{stats.u}</div><div class="text-xs text-cyan-200/80">transcribed with a "u"</div></div>
+            <div class="rounded-lg bg-amber-900/30 border border-amber-600/40 p-4"><div class="text-2xl font-bold text-amber-300">{stats.o}</div><div class="text-xs text-amber-200/80">with an "o" ({stats.ambiguous} unclear)</div></div>
+          </div>
+
+          <p class="text-xs text-slate-500 mb-6 max-w-3xl">
+            Caveat: these are machine transcripts, and YouTube's recognizer can borrow spellings from a video's title, so treat the spelling as a hint,
+            not a verdict. The point of a YouGlish search is that you can check it: each card starts the video a few seconds before the word. The
+            mishearings are telling too: "navoo him" (Rabbi Berel Wein), "naveem", "nuvim". Rabbi Korobkin's "Mora novel him" is the one clip that
+            might be an <i>o</i>; in his other {clips.filter((c) => c.speaker === 'Rabbi Daniel Korobkin').length - 1} clips the captions give a <i>u</i>.
+            Searched {stats.date}.
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {clips.map((c) => (
+              <article class={`rounded-xl overflow-hidden bg-slate-800/60 border ${c.vowel === 'u' ? 'border-cyan-600/30' : 'border-amber-500/50'}`}>
+                <button type="button" class="yt-lite relative block w-full aspect-video bg-black group" data-id={c.id} data-start={c.t} aria-label={`Play ${c.speaker} at ${fmt(c.t)}`}>
+                  <img src={thumb(c.id)} alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 transition" />
+                  <span class="absolute inset-0 flex items-center justify-center"><span class="rounded-full bg-black/70 group-hover:bg-red-600 transition px-4 py-2 text-white text-sm font-semibold">▶ {fmt(c.t)}</span></span>
+                </button>
+                <div class="p-4">
+                  <div class="flex items-start justify-between gap-2">
+                    <h3 class="font-bold text-slate-100">{c.speaker}</h3>
+                    <span class={`shrink-0 text-xs px-2 py-0.5 rounded-full ${c.vowel === 'u' ? 'bg-cyan-900/60 text-cyan-200' : 'bg-amber-900/60 text-amber-200'}`}>{c.vowel === 'u' ? 'u' : 'unclear'}</span>
+                  </div>
+                  <p class="text-xs text-slate-400 mb-2">{c.talk}{c.hits > 1 ? ` · said ${c.hits}×` : ''}</p>
+                  <p class="text-sm text-slate-300 italic">“…{c.context}…”</p>
+                  <p class="text-xs text-slate-500 mt-2">Captions heard: <b class="text-slate-300">{c.heard}</b></p>
+                </div>
+              </article>
+            ))}
           </div>
         </section>
 
-      </div>
-    </div>
+        {/* Hand-checked videos with filters */}
+        <section id="evidence">
+          <h2 class="text-3xl md:text-4xl font-bold text-slate-100 mb-2">Scholars on video</h2>
+          <p class="text-slate-400 mb-6 max-w-3xl">Hand-picked clips, each starting at the moment the title is said. Click a card to play it.</p>
 
-    {/* Footer */}
-    <div class="border-t border-slate-700/50 mt-20 py-8 px-4">
-      <div class="max-w-6xl mx-auto text-center text-slate-400 text-sm">
-        <p>Evidence compiled from scholarly videos and personal correspondence</p>
+          <div class="flex flex-wrap gap-2 mb-8">
+            <button class="pron-btn px-5 py-2 rounded-full bg-cyan-600 text-white font-semibold transition" data-pron="all">All ({nevokhimVideos.length + nevukhimVideos.length})</button>
+            <button class="pron-btn px-5 py-2 rounded-full bg-slate-700 text-slate-300 font-semibold transition" data-pron="nevukhim">Nevukhim ({nevukhimVideos.length})</button>
+            <button class="pron-btn px-5 py-2 rounded-full bg-slate-700 text-slate-300 font-semibold transition" data-pron="nevokhim">Nevokhim ({nevokhimVideos.length})</button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {[...nevokhimVideos.map((v) => ({ ...v, p: 'nevokhim' })), ...nevukhimVideos.map((v) => ({ ...v, p: 'nevukhim' }))].map((item) => (
+              <article class={`evidence-card rounded-xl overflow-hidden bg-slate-800/60 border ${item.p === 'nevokhim' ? 'border-amber-600/40' : 'border-cyan-600/30'}`} data-pron={item.p}>
+                <button type="button" class="yt-lite relative block w-full aspect-video bg-black group" data-id={item.videoId} data-start={item.timestamp} aria-label={`Play ${item.title} at ${fmt(item.timestamp)}`}>
+                  <img src={thumb(item.videoId)} alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 transition" />
+                  <span class="absolute inset-0 flex items-center justify-center"><span class="rounded-full bg-black/70 group-hover:bg-red-600 transition px-4 py-2 text-white text-sm font-semibold">▶ {fmt(item.timestamp)}</span></span>
+                </button>
+                <div class="p-4 flex items-start justify-between gap-2">
+                  <div>
+                    <h3 class={`font-bold ${item.p === 'nevokhim' ? 'text-amber-300' : 'text-cyan-300'}`}>{item.title}</h3>
+                    <p class="text-xs text-slate-400 italic">{item.affiliation}</p>
+                  </div>
+                  <span class={`shrink-0 text-xs px-2 py-0.5 rounded-full ${item.p === 'nevokhim' ? 'bg-amber-900/60 text-amber-200' : 'bg-cyan-900/60 text-cyan-200'}`}>{item.p === 'nevokhim' ? 'o' : 'u'}</span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* Letters */}
+        <section id="letters">
+          <h2 class="text-3xl md:text-4xl font-bold text-slate-100 mb-2">What the scholars wrote back</h2>
+          <p class="text-slate-400 mb-8 max-w-3xl">I asked. {letterCount} answered. All of them said <i>u</i>.</p>
+          <div class="grid md:grid-cols-2 gap-4">
+            {nevukhimLetters.map((item) => (
+              <blockquote class="rounded-xl bg-slate-800/60 border border-cyan-600/30 p-5">
+                <p class="text-slate-200 italic leading-relaxed mb-3">“{item.quote}”</p>
+                <footer class="text-sm"><b class="text-cyan-300">{item.title}</b> <span class="text-slate-400">· {item.affiliation}</span></footer>
+              </blockquote>
+            ))}
+            {nevukhimCorrespondence.map((item) => (
+              <blockquote class="rounded-xl bg-slate-800/60 border border-cyan-600/30 p-5">
+                <p class="text-slate-200 italic leading-relaxed mb-3" dir="auto">“{item.quote}”</p>
+                <footer class="text-sm"><b class="text-cyan-300">Prof. {item.name}</b></footer>
+              </blockquote>
+            ))}
+          </div>
+        </section>
+
+        {/* Catalogs */}
+        <section id="catalogs" class="max-w-4xl mx-auto">
+          <h2 class="text-3xl md:text-4xl font-bold text-slate-100 mb-2">What the catalogs say</h2>
+          <p class="text-slate-400 mb-6">
+            Library romanization (ALA-LC) follows the vocalized title, so catalogs are a quiet vote: <i>Moreh nevukhim</i>. (Some catalogs and Wikipedia
+            also use <i>Moreh ha-Nevukhim</i>, with the article, which is closer to the Arabic <i>Dalālat al-ḥāʾirīn</i>, as Avishai Bar-Asher noted.)
+          </p>
+          <div class="grid sm:grid-cols-2 gap-4">
+            {catalogs.map((c) => (
+              <a href={c.url} target="_blank" rel="noopener noreferrer" class="p-4 bg-slate-800/60 rounded-lg border border-cyan-400/30 hover:border-cyan-400 transition">
+                <p class="text-cyan-300 font-semibold">{c.name}</p>
+                <p class="text-sm text-slate-400 mt-1"><i>{c.form}</i></p>
+              </a>
+            ))}
+            <a href="https://www.nli.org.il/en/books/NNL_ALEPH990038796700205171/NLI" target="_blank" rel="noopener noreferrer" class="p-4 bg-slate-800/60 rounded-lg border border-slate-600/40 hover:border-cyan-400 transition">
+              <p class="text-cyan-300 font-semibold">National Library of Israel</p>
+              <p class="text-sm text-slate-400 mt-1">Moreh Nevukhim collection</p>
+            </a>
+            <a href="https://www.loc.gov/item/2021667530/" target="_blank" rel="noopener noreferrer" class="p-4 bg-slate-800/60 rounded-lg border border-slate-600/40 hover:border-cyan-400 transition">
+              <p class="text-cyan-300 font-semibold">Library of Congress</p>
+              <p class="text-sm text-slate-400 mt-1">Maimonides' Guide records</p>
+            </a>
+          </div>
+        </section>
+
+        <p class="text-center text-sm text-slate-500 max-w-2xl mx-auto">
+          Know a recording of someone saying <i>Nevokhim</i> in English, or a vocalized printed title with a holam? Send it and it goes on the board.
+        </p>
       </div>
-    </div>
+    </main>
   </div>
 </Layout>
 
 <script>
-  let currentPronunciation = 'all';
-  let currentType = 'all';
-
-  function updateFilters() {
-    document.querySelectorAll('.evidence-card').forEach(card => {
-      const cardPronunciation = (card as HTMLElement).dataset.pronunciation;
-      const cardType = (card as HTMLElement).dataset.type;
-
-      const pronunciationMatch = currentPronunciation === 'all' || cardPronunciation === currentPronunciation;
-      const typeMatch = currentType === 'all' || cardType === currentType;
-
-      if (pronunciationMatch && typeMatch) {
-        card.classList.remove('hidden');
-      } else {
-        card.classList.add('hidden');
-      }
+  function initMoreh() {
+    document.querySelectorAll<HTMLButtonElement>('.yt-lite').forEach((btn) => {
+      if (btn.dataset.bound) return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', () => {
+        const iframe = document.createElement('iframe');
+        iframe.src = `https://www.youtube.com/embed/${btn.dataset.id}?start=${btn.dataset.start || 0}&autoplay=1`;
+        iframe.title = btn.getAttribute('aria-label') || 'YouTube video';
+        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+        iframe.allowFullscreen = true;
+        iframe.className = 'w-full aspect-video block';
+        btn.replaceWith(iframe);
+      });
     });
 
-    document.querySelectorAll('.pronunciation-section').forEach(section => {
-      const sectionPronunciation = (section as HTMLElement).dataset.pronunciation;
-      if (currentPronunciation === 'all' || sectionPronunciation === 'all' || sectionPronunciation === currentPronunciation) {
-        section.classList.remove('hidden');
-      } else {
-        section.classList.add('hidden');
-      }
+    const buttons = document.querySelectorAll<HTMLButtonElement>('.pron-btn');
+    buttons.forEach((btn) => {
+      if (btn.dataset.bound) return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', () => {
+        const pron = btn.dataset.pron || 'all';
+        buttons.forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('bg-cyan-600', on);
+          b.classList.toggle('text-white', on);
+          b.classList.toggle('bg-slate-700', !on);
+          b.classList.toggle('text-slate-300', !on);
+        });
+        document.querySelectorAll<HTMLElement>('.evidence-card').forEach((card) => {
+          card.classList.toggle('hidden', pron !== 'all' && card.dataset.pron !== pron);
+        });
+      });
     });
   }
-
-  document.querySelectorAll('.pronunciation-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      currentPronunciation = (btn as HTMLElement).dataset.pronunciation || 'all';
-      
-      document.querySelectorAll('.pronunciation-btn').forEach(b => {
-        b.classList.remove('active', 'bg-cyan-600', 'text-white');
-        b.classList.add('bg-slate-700', 'text-slate-300');
-      });
-      btn.classList.add('active', 'bg-cyan-600', 'text-white');
-      btn.classList.remove('bg-slate-700', 'text-slate-300');
-
-      updateFilters();
-    });
-  });
-
-  document.querySelectorAll('.type-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      currentType = (btn as HTMLElement).dataset.type || 'all';
-      
-      document.querySelectorAll('.type-btn').forEach(b => {
-        b.classList.remove('active', 'bg-cyan-600', 'text-white');
-        b.classList.add('bg-slate-700', 'text-slate-300');
-      });
-      btn.classList.add('active', 'bg-cyan-600', 'text-white');
-      btn.classList.remove('bg-slate-700', 'text-slate-300');
-
-      updateFilters();
-    });
-  });
+  document.addEventListener('astro:page-load', initMoreh);
 </script>
