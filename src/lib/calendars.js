@@ -1,8 +1,4 @@
-import likuteiPeshatimEvents from '../data/likutei-peshatim/events.json';
 import raananaGaniYolaEvents from '../data/raanana-gani-yola/events.json';
-import torahTidbitsEvents from '../data/torah-tidbits-events/events.json';
-import aiTechEvents from '../data/ai-tech-events/events.json';
-import raananaEvents from '../data/raanana-events/events.json';
 
 export const siteBase = 'https://theothermatthewmiller.com';
 
@@ -40,7 +36,8 @@ const rawCalendars = [
     file: '/calendar/likutei_peshatim.ics',
     source: 'https://htc.edu',
     tags: ['Jewish', 'Chicago', 'Community', 'Weekly'],
-    eventCount: likuteiPeshatimEvents.length,
+    liveFeed: 'likutei_peshatim', // events live in Supabase; served by src/pages/calendar/[feed].ics.ts
+    eventCount: null,
     note: 'Auto-updated weekly from the newsletter. Includes shiurim/drashos, fast-day schedules, races, and yahrzeits with best-effort date parsing — always double-check exact times with the source shul/organization. Each event\'s calendar description includes the source text it was parsed from.',
   },
   {
@@ -66,7 +63,8 @@ const rawCalendars = [
     file: '/calendar/torah_tidbits_events.ics',
     source: 'https://www.torahtidbits.com',
     tags: ['Jewish', 'Israel', 'Events', 'Weekly'],
-    eventCount: torahTidbitsEvents.length,
+    liveFeed: 'torah_tidbits_events', // events live in Supabase; served by src/pages/calendar/[feed].ics.ts
+    eventCount: null,
     note: 'Updated weekly from the latest Torah Tidbits issue. Best-effort date parsing — always double-check exact times with the organizer. Each event\'s calendar description cites the issue it came from.',
   },
   {
@@ -77,7 +75,8 @@ const rawCalendars = [
     file: '/calendar/ai_tech_events.ics',
     source: 'https://www.meetup.com/find/?location=il--tel-aviv-yafo&source=GROUPS',
     tags: ['AI', 'Tech', 'Israel', 'Networking', 'Events'],
-    eventCount: aiTechEvents.length,
+    liveFeed: 'ai_tech_events', // events live in Supabase; served by src/pages/calendar/[feed].ics.ts
+    eventCount: null,
     note: 'Researched and refreshed daily. Times are best-effort from the organizer listings — always confirm exact times and registration with the organizer before heading out. Multi-day conferences appear once per day or as a single all-day block.',
   },
   {
@@ -88,7 +87,8 @@ const rawCalendars = [
     file: '/calendar/raanana_events.ics',
     source: 'https://raanana.news',
     tags: ["Ra'anana", 'Community', 'Culture', 'Family', 'Events', 'Weekly'],
-    eventCount: raananaEvents.length,
+    liveFeed: 'raanana_events', // events live in Supabase; served by src/pages/calendar/[feed].ics.ts
+    eventCount: null,
     note: 'Updated weekly from raanana.news. Dates and venues verified against the article text — always confirm exact times and tickets with the organizer before heading out. Past events stay in the file as an archive; calendar apps filter by date.',
   },
 ];

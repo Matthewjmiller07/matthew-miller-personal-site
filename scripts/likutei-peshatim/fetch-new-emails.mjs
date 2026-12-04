@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Finds Likutei Peshatim newsletter emails not yet recorded in
- * processed-emails.json, fetches their plaintext body via the `gws` CLI
+ * Finds Likutei Peshatim newsletter emails not yet recorded in Supabase
+ * calendar_sources (via scripts/calendars/events.mjs), fetches their plaintext body via the `gws` CLI
  * (local OAuth, read-only Gmail scope), and writes each to a scratch file
- * for a `claude -p` invocation to parse into events.json.
+ * for a `claude -p` invocation to parse into Supabase calendar_events.
  *
  * Bounded to MAX_PER_RUN so a first run (or a long-dead machine) can't try
  * to backfill the entire mailing-list history in one go.
@@ -20,7 +20,6 @@ const MAX_PER_RUN = 3;
 const SUBJECT_QUERY = 'subject:"Likutei Peshatim"';
 
 const repoRoot = process.cwd();
-const processedPath = path.join(repoRoot, 'src', 'data', 'likutei-peshatim', 'processed-emails.json');
 const scratchDir = path.join(os.tmpdir(), 'likutei-peshatim-fetch');
 fs.mkdirSync(scratchDir, { recursive: true });
 
@@ -48,7 +47,9 @@ function plaintextOf(payload) {
   return null;
 }
 
-const processed = JSON.parse(fs.readFileSync(processedPath, 'utf8'));
+const processed = JSON.parse(
+  execFileSync('node', ['scripts/calendars/events.mjs', 'processed', 'likutei_peshatim'], { cwd: repoRoot, encoding: 'utf8' }),
+);
 const processedIds = new Set(processed.map((p) => p.id));
 
 const list = gws([

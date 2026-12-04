@@ -55,6 +55,19 @@ content, and fails so Matthew gets an email. Pipelines that push to main must pu
 commit only the files they changed. Put `[allow-revert]` in a commit message for an intentional
 mass rollback.
 
+## Calendar feeds
+
+The auto-updated feeds on `/calendars` (`likutei_peshatim`, `torah_tidbits_events`, `raanana_events`,
+`ai_tech_events`) live in Supabase (main project), not in files: one row per event in `calendar_events`
+(keyed by `calendar` + `id`), and `calendar_sources` records which emails a pipeline has parsed.
+`src/pages/calendar/[feed].ics.ts` renders `/calendar/<feed>.ics` on request (edge-cached for an hour),
+so adding an event needs no commit and no deploy. Read and write them with `scripts/calendars/events.mjs`
+(`list`, `upsert`, `delete`, `processed`, `mark-processed`; needs `SUPABASE_SERVICE_ROLE_KEY`). Feed
+metadata and the ICS builder are in `src/lib/calendar-feeds.js`. Torah Tidbits, Ra'anana and AI/tech are
+still filled by pipelines that edit `src/data/<dir>/events.json`; `.github/workflows/calendar-sync.yml`
+upserts those on push. Don't add a static `public/calendar/<feed>.ics` for a live feed (the build strips them).
+Static calendars (Hayom Yom, Gani Yol"a) are still plain files.
+
 ## Source sheets
 
 New source sheets live in Supabase (main project), not in hand-built pages: one row in

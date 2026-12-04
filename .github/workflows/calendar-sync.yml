@@ -1,0 +1,47 @@
+# Syncs the JSON-bridged calendars into Supabase whenever their events.json changes on main.
+#
+# The live feeds (/calendar/<feed>.ics) render from Supabase calendar_events on request
+# (src/pages/calendar/[feed].ics.ts), so this is what makes a pushed event live: no deploy.
+# Torah Tidbits, Ra'anana events and AI/tech events are still populated by pipelines that
+# edit src/data/<dir>/events.json and push; this upserts those files (scripts/calendars/sync-json.mjs).
+# Likutei Peshatim writes to Supabase directly and isn't involved.
+#
+# Secrets: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. Commits nothing.
+
+name: Calendar sync
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/data/torah-tidbits-events/events.json
+      - src/data/raanana-events/events.json
+      - src/data/ai-tech-events/events.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calendar-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Upsert events.json files into Supabase
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::Repo secrets SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are missing. Add them under Settings > Secrets and variables > Actions (same values as on Netlify)."
+            exit 1
+          fi
+          node scripts/calendars/sync-json.mjs

@@ -10,7 +10,9 @@ to GMAIL_APP_PASSWORD) — the inbox the newsletter is delivered to.
 Optional: LP_MAX_PER_RUN (default 3), LP_LOOKBACK (Gmail duration, default 120d).
 
 Gmail's X-GM-MSGID is the same number as the Gmail API message id (in decimal), so
-ids written here match the ones already in processed-emails.json.
+ids written here match the ones the Mac run records. Already-parsed ids come from
+Supabase calendar_sources (via scripts/calendars/events.mjs, which needs
+SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY).
 
 Prints one JSON line per new email to stdout, oldest first: {id, subject, date, textFile}
 """
@@ -22,6 +24,7 @@ import imaplib
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -32,7 +35,6 @@ LOOKBACK = os.environ.get("LP_LOOKBACK", "120d")
 QUERY = f'subject:"Likutei Peshatim" newer_than:{LOOKBACK}'
 
 repo_root = Path.cwd()
-processed_path = repo_root / "src" / "data" / "likutei-peshatim" / "processed-emails.json"
 scratch_dir = Path(tempfile.gettempdir()) / "likutei-peshatim-fetch"
 scratch_dir.mkdir(parents=True, exist_ok=True)
 
@@ -60,7 +62,15 @@ def body_text(msg):
     return "(no plaintext body found)"
 
 
-processed_ids = {p["id"] for p in json.loads(processed_path.read_text())}
+processed_ids = {
+    p["id"]
+    for p in json.loads(
+        subprocess.run(
+            ["node", "scripts/calendars/events.mjs", "processed", "likutei_peshatim"],
+            check=True, capture_output=True, text=True, cwd=repo_root,
+        ).stdout
+    )
+}
 
 imap = imaplib.IMAP4_SSL("imap.gmail.com")
 imap.login(user, password)

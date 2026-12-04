@@ -8,14 +8,16 @@ description: Parse a Likutei Peshatim (HTC weekly Torah newsletter) email into c
 Every week HTC emails "Likutei Peshatim: <Parsha> - <Year>" to matthewjmiller07@gmail.com.
 It's a dense community bulletin (Torah insights, shul announcements, job postings, yahrzeits,
 event listings) mixed together in one wall of text. This skill extracts the calendar-worthy
-events and appends them to `src/data/likutei-peshatim/events.json`, which
-`scripts/likutei-peshatim/generate-ics.mjs` turns into `public/calendar/likutei_peshatim.ics`,
-served from the `/calendars` page.
+events and writes them to Supabase (`calendar_events`, feed `likutei_peshatim`).
+`src/pages/calendar/[feed].ics.ts` renders `/calendar/likutei_peshatim.ics` from that table on
+request, so new events are live within the hour: **no commit and no deploy.** Read and write
+the feed with `scripts/calendars/events.mjs` (needs `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`
+in the env or `.env`).
 
 ## 1. Get the raw email
 
 Automated runs pass a scratch text file path. Two runners write it, with the same output and
-the same processed-emails.json bookkeeping, so whichever runs first wins:
+the same processed-email bookkeeping (Supabase `calendar_sources`), so whichever runs first wins:
 `.github/workflows/likutei-peshatim.yml` (the main one: `fetch-new-emails-imap.py` reads the
 inbox over IMAP with a Gmail app password; Thursday night, plus a staleness alarm) and the Mac's
 launchd `weekly-run.sh` (`fetch-new-emails.mjs`, via the local `gws` CLI). For an ad hoc run on a specific message, fetch it directly:
@@ -27,8 +29,8 @@ gws gmail users messages get --params '{"userId":"me","id":"<messageId>","format
 The plaintext body is at `payload.parts[].body.data` (or nested deeper for
 multipart/mixed) — base64url-decode it.
 
-**First check `src/data/likutei-peshatim/processed-emails.json`** — if this message ID is
-already there, stop; it's already been parsed. Never reprocess.
+**First check** `node scripts/calendars/events.mjs processed likutei_peshatim` — if this
+message ID is already there, stop; it's already been parsed. Never reprocess.
 
 ## 2. What counts as an event
 
@@ -79,11 +81,11 @@ trust the API, note the correction in the event's description, don't blindly tra
 inconsistent date).
 
 Times are America/Chicago local time — store as plain `"HH:MM"` (24h), not with an offset;
-`generate-ics.mjs` handles the UTC/DST conversion.
+the feed renderer (`src/lib/calendar-feeds.js`) handles the UTC/DST conversion.
 
 ## 4. Event schema
 
-Append to `src/data/likutei-peshatim/events.json` (array), each entry:
+Write the new events to a scratch JSON file (an array), each entry:
 
 ```json
 {
@@ -105,17 +107,18 @@ Append to `src/data/likutei-peshatim/events.json` (array), each entry:
 }
 ```
 
-`id` must be unique and stable — dedupe against existing entries in events.json (same
-title+date already present from a prior week means don't re-add).
+`id` must be unique and stable. Dedupe against what's already in the feed: dump it with
+`node scripts/calendars/events.mjs list likutei_peshatim > /tmp/lp-existing.json` (same
+title+date already present from a prior week means don't re-add; an id that already exists is
+overwritten by the upsert, so only reuse an id on purpose, to correct that event).
 
-## 5. Finish: mark processed, rebuild, ship
+## 5. Finish: write to Supabase, mark processed
 
-1. Append `{id, subject, date, eventCount}` to `src/data/likutei-peshatim/processed-emails.json`
-   for this message — **even if eventCount is 0** (e.g. an addendum with no dated content),
-   so it's never reprocessed.
-2. Run `node scripts/likutei-peshatim/generate-ics.mjs` to rebuild the ICS file.
-3. `git add` only the 3 files touched (events.json, processed-emails.json,
-   public/calendar/likutei_peshatim.ics) plus calendars.astro if the event count line needs
-   no edit (it's computed from events.json automatically — don't touch calendars.astro for
-   routine runs).
-4. Commit (`Add Likutei Peshatim events: <Parsha> - <date>`) and push to origin main.
+1. `node scripts/calendars/events.mjs upsert likutei_peshatim /tmp/lp-new.json`
+   (skip if there are no new events).
+2. `node scripts/calendars/events.mjs mark-processed likutei_peshatim <messageId> <sentDate YYYY-MM-DD> <eventCount> <subject>`
+   — **even if eventCount is 0** (e.g. an addendum with no dated content), so it's never
+   reprocessed.
+3. That's it: nothing to commit, push or deploy. The feed and the event count on `/calendars`
+   update from Supabase within the hour. To fix or remove an event later: `upsert` it again
+   with the same id, or `events.mjs delete likutei_peshatim <id>`.

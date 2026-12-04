@@ -11,7 +11,9 @@
 # launchd job stopped after July 30, 2026 without anyone noticing, so that's now primary.
 #
 # Naturally self-healing: fetch-new-emails.mjs only ever returns emails not yet
-# recorded in processed-emails.json, so a missed week is picked up next run.
+# recorded in Supabase calendar_sources, so a missed week is picked up next run.
+# Events go to Supabase (scripts/calendars/events.mjs), which needs SUPABASE_URL and
+# SUPABASE_SERVICE_ROLE_KEY in the repo's .env; nothing is committed.
 
 set -euo pipefail
 
@@ -47,11 +49,11 @@ echo "$NEW_EMAILS" | while read -r LINE; do
   echo "--- processing: $SUBJECT ($ID) ---" >> "$LOG"
 
   PROMPT="Invoke the /likutei-peshatim skill and follow .claude/skills/likutei-peshatim/SKILL.md to parse the Likutei Peshatim email \"$SUBJECT\" (Gmail message id $ID). Rules for this automated run:
-- If src/data/likutei-peshatim/processed-emails.json already has an entry for message id $ID, print \"already processed\" and stop without changing anything.
+- If node scripts/calendars/events.mjs processed likutei_peshatim already lists message id $ID, print \"already processed\" and stop without changing anything.
 - The raw plaintext body is already saved at: $TEXTFILE — read it directly (no need to re-fetch from Gmail).
-- Follow the skill fully: extract calendar-worthy events (including yahrzeits as all-day events), resolve dates per the skill's rules, append to events.json with unique ids, dedupe against existing entries.
-- Append an entry to processed-emails.json for this email (even if eventCount is 0), run generate-ics.mjs, then git add ONLY the files touched (events.json, processed-emails.json, public/calendar/likutei_peshatim.ics). NEVER add unrelated working-tree changes.
-- Commit with message \"Add Likutei Peshatim events: <parsha/subject> - <date>\" plus the Co-Authored-By line, and push to origin main."
+- Follow the skill fully: extract calendar-worthy events (including yahrzeits as all-day events), resolve dates per the skill's rules, dedupe against the existing feed (events.mjs list), upsert the new ones with events.mjs upsert.
+- Mark the email processed with events.mjs mark-processed (even if eventCount is 0).
+- Do NOT edit, commit or push any files in the repo: everything goes to Supabase."
   claude -p "$PROMPT" --dangerously-skip-permissions >> "$LOG" 2>&1 || echo "FAILED: $SUBJECT ($ID)" >> "$LOG"
 done
 

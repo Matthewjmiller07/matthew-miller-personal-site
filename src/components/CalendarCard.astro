@@ -9,7 +9,8 @@ export interface Props {
     note?: string;
     noteHe?: string;
     tags: string[];
-    eventCount: number;
+    eventCount: number | null;
+    liveFeed?: string;
     source: string;
     icsHttps: string;
     icsWebcal: string;
@@ -32,8 +33,9 @@ const googleCalHref = t(googleCalHrefEn, googleCalHrefHe);
 const icsWebcal = t(cal.icsWebcal, cal.icsWebcalHe);
 const icsHttps = t(cal.icsHttps, cal.icsHttpsHe);
 
-const eventCountEn = `📅 ${cal.eventCount} events`;
-const eventCountHe = `📅 ${cal.eventCount} אירועים`;
+// Live feeds (Supabase) get their count filled in by the script below; until then, "Live".
+const eventCountEn = cal.eventCount == null ? '📅 Live' : `📅 ${cal.eventCount} events`;
+const eventCountHe = cal.eventCount == null ? '📅 מתעדכן' : `📅 ${cal.eventCount} אירועים`;
 ---
 
 <div class="calendar-card bg-card-bg-light dark:bg-card-bg-dark border border-border-light dark:border-border-dark rounded-xl p-6 shadow-sm">
@@ -58,7 +60,7 @@ const eventCountHe = `📅 ${cal.eventCount} אירועים`;
         <p class="text-xs text-secondary-light/70 dark:text-secondary-dark/70 italic mb-3" data-en={cal.note} data-he={cal.noteHe}>{t(cal.note, cal.noteHe)}</p>
       )}
       <div class="flex flex-wrap items-center gap-4 text-xs text-secondary-light dark:text-secondary-dark">
-        <span data-en={eventCountEn} data-he={eventCountHe}>{t(eventCountEn, eventCountHe)}</span>
+        <span data-en={eventCountEn} data-he={eventCountHe} data-live-feed={cal.liveFeed}>{t(eventCountEn, eventCountHe)}</span>
         <a
           href={cal.source}
           target="_blank"
@@ -174,3 +176,22 @@ const eventCountHe = `📅 ${cal.eventCount} אירועים`;
     </div>
   </div>
 </div>
+
+<script>
+  // Fill in event counts of the live (Supabase) feeds. One shared request per page.
+  const els = document.querySelectorAll<HTMLElement>('[data-live-feed]');
+  if (els.length) {
+    fetch('/calendar/counts.json')
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((counts: Record<string, number | null>) => {
+        els.forEach((el) => {
+          const n = counts[el.dataset.liveFeed!];
+          if (typeof n !== 'number') return;
+          el.dataset.en = `📅 ${n} events`;
+          el.dataset.he = `📅 ${n} אירועים`;
+          el.textContent = el.closest<HTMLElement>('[data-lang]')?.dataset.lang === 'he' ? el.dataset.he! : el.dataset.en!;
+        });
+      })
+      .catch(() => {});
+  }
+</script>
