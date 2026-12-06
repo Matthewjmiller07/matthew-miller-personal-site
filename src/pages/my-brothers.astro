@@ -23,8 +23,11 @@ const description = 'Joseph, Jacob and the brothers, Genesis 37–50, as an epic
     html, body { margin: 0; background: #000; color: #efe6d2; font-family: 'Cormorant Garamond', Georgia, serif; }
     #stage { position: relative; width: 100%; max-width: calc(100vh * 16 / 9); margin: 0 auto; aspect-ratio: 16 / 9; background: #000; }
     #stage:fullscreen { max-width: none; width: 100vw; height: 100vh; aspect-ratio: auto; display: flex; align-items: center; justify-content: center; }
-    #stage:fullscreen canvas { width: min(100vw, 100vh * 16 / 9); height: auto; }
+    #screen { position: relative; width: 100%; }
+    #stage:fullscreen #screen { width: min(100vw, 100vh * 16 / 9); }
     canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+    #txt { position: absolute; inset: 0; pointer-events: none; }
+    #loading { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); font-style: italic; opacity: .6; }
     #start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; background: radial-gradient(ellipse at center, rgba(20,14,30,.55), rgba(0,0,0,.92)); transition: opacity 1.2s; text-align: center; padding: 1rem; }
     #start.gone { opacity: 0; pointer-events: none; }
     #start .he { font-family: 'Frank Ruhl Libre', serif; font-size: clamp(2rem, 6vw, 4.5rem); color: #f2c46b; text-shadow: 0 0 30px rgba(242,196,107,.5); direction: rtl; }
@@ -52,7 +55,10 @@ const description = 'Joseph, Jacob and the brothers, Genesis 37–50, as an epic
 </head>
 <body>
   <div id="stage">
-    <canvas id="film" width="1920" height="1080" aria-label="An animated music video about Joseph and his brothers"></canvas>
+    <div id="screen">
+      <canvas id="film" width="1920" height="1080" aria-label="An animated music video about Joseph and his brothers"></canvas>
+      <canvas id="txt" width="1920" height="1080" aria-hidden="true"></canvas>
+    </div>
     <div id="start">
       <div class="he">אֶת־אַחַי אָנֹכִי מְבַקֵּשׁ</div>
       <h1>I AM LOOKING FOR MY BROTHERS</h1>
@@ -81,9 +87,10 @@ const description = 'Joseph, Jacob and the brothers, Genesis 37–50, as an epic
     </p>
     <p>
       There is no footage here and no generated imagery. The song was made with Suno; everything you see
-      is canvas drawing code running in your browser right now: dunes as summed sine waves, the brothers
-      as robed silhouettes, the coat woven thread by thread and then drained of its colors one stripe at
-      a time. Suno's word-level lyric alignment and beat map drive the timing, so the light pulses on the
+      is built from code and rendered live in your browser with WebGL: dunes sculpted from noise, the
+      brothers as lathe-turned robed figures, a pit lit from above, a pillared palace with braziers, and
+      the coat as a cloth shader that weaves itself thread by thread, soaks red, drains of its colors one
+      stripe at a time, and at <em>Ani Yosef</em> re-forms on Joseph out of fourteen thousand points of colored light. Suno's word-level lyric alignment and beat map drive the timing, so the light pulses on the
       drums and the coat floods back into color on the exact syllable of <em>Ani Yosef</em>.
       Space plays and pauses, the arrow keys skip, <kbd>f</kbd> goes fullscreen, and the ticks on the bar jump to each chapter.
     </p>
@@ -142,6 +149,14 @@ Hineni</p>
     <p><a href="https://suno.com/song/c5b28b72-60ba-4c66-a6af-d09df01bbc2b">The song on Suno</a></p>
   </main>
 
-  <script is:inline src="/my-brothers/film.js"></script>
+  <script type="importmap" is:inline>
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+  </script>
+  <script type="module" is:inline>
+    // The cinematic cut needs WebGL; anything without it gets the 2D cut of the same film.
+    const fallback = () => { document.getElementById('txt').remove(); const s = document.createElement('script'); s.src = '/my-brothers/film.js'; document.body.appendChild(s); };
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) fallback(); else import('/my-brothers/film3d.js').catch((e) => { console.error(e); location.search.includes('no2d') || fallback(); });
+  </script>
 </body>
 </html>

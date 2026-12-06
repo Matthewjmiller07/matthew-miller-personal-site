@@ -125,7 +125,7 @@ const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
   '/rav-asher-weiss': { desc: 'Quote cards from his shiurim. Tap any card to hear the moment in his own voice.' },
   '/rav-asher-weiss-booklets': { desc: 'His weekly parasha booklets, collected.' },
   '/jewish-studies': { title: 'The Podcast of Jewish Ideas', desc: 'Every episode of the podcast.' },
-  '/my-brothers': { title: 'I Am Looking For My Brothers', desc: 'Joseph, Jacob and the brothers as an epic music video: a Suno song, and every frame drawn live in code.' },
+  '/my-brothers': { title: 'I Am Looking For My Brothers', desc: 'Joseph, Jacob and the brothers as an epic music video: a Suno song, and a live 3D film built entirely from code.' },
   '/thanksgiving': { title: 'Gratitude', desc: 'A Thanksgiving source sheet on hakarat ha-tov, with a short film, a printable PDF and a vertical short on the Hebrew root of thanks.' },
 };
 
