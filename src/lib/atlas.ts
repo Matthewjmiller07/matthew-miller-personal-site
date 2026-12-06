@@ -130,7 +130,7 @@ const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
 };
 
 const KEYWORDS: Record<string, string> = {
-  '/my-brothers': 'joseph yosef jacob yaakov brothers music video song suno coat of many colors vayeshev vayigash vayechi miketz ani yosef et achai anochi mevakesh judah benjamin film animation',
+  '/my-brothers': 'joseph yosef jacob yaakov brothers music video song suno coat of many colors vayeshev vayigash vayechi miketz ani yosef et achai anochi akhai anokhi mevakesh judah benjamin film animation',
   '/israel/aliyah-ai': 'aliyah aliya oleh olim nefesh bnefesh klita misrad hapnim teudat zehut kupat holim tlush payslip hebrew letters ulpan chatgpt claude prompts guide',
   '/thanksgiving': 'thanksgiving gratitude hakarat hatov todah modeh ani thank you source sheet film leah yehudah',
   '/aptonyms': 'serendipitous names nominative determinism name fits job',

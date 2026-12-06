@@ -14,7 +14,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const DUR = 273.8;
-const SONG_ID = 'c5b28b72-60ba-4c66-a6af-d09df01bbc2b';
+const SONG_ID = 'd22b71e8-d598-4b9a-ab44-6652936eb250';
 const SOURCES = ['/my-brothers/song.mp3', `https://cdn1.suno.ai/${SONG_ID}.mp3`];
 
 // ───────────────────────── math ─────────────────────────
@@ -43,7 +43,7 @@ const LYRICS = [
   [73.68, 77.13, 'Seventeen and dreaming of the stars'], [79.06, 83.78, 'Sheaves of wheat that bow before his feet'],
   [85.60, 89.47, 'Our father never looked at us that way'], [91.36, 97.24, 'So we buried all our anger, and we let it eat'],
   [98.07, 101.02, 'A stranger found me wandering'], [101.38, 103.62, 'And asked me what I seek'],
-  [107.07, 110.13, 'I am looking for my brothers'], [110.19, 113.08, 'Et achai anochi mevakesh', 'אֶת־אַחַי אָנֹכִי מְבַקֵּשׁ'],
+  [107.07, 110.13, 'I am looking for my brothers'], [110.19, 113.08, 'Et akhai anokhi mevakesh', 'אֶת־אַחַי אָנֹכִי מְבַקֵּשׁ'],
   [113.52, 118.19, 'Through the desert, through the darkness'], [119.49, 122.36, 'I am looking for my brothers'],
   [122.48, 125.07, 'Even when you threw me in the pit'], [125.69, 130.71, 'I was looking for my brothers'],
   [145.40, 148.13, 'They brought me back a coat soaked red'], [148.41, 151.11, 'A wild beast has torn my son'],
@@ -53,7 +53,7 @@ const LYRICS = [
   [182.33, 185.90, 'Send everyone away'], [188.50, 193.81, 'Send everyone away'],
   [195.59, 197.08, 'Ani Yosef', 'אֲנִי יוֹסֵף'], [197.55, 199.53, 'I am Joseph'],
   [200.61, 203.47, 'Is my father still alive?', 'הַעוֹד אָבִי חָי'],
-  [208.35, 211.33, 'I was looking for my brothers'], [211.39, 214.40, 'Et achai anochi mevakesh', 'אֶת־אַחַי אָנֹכִי מְבַקֵּשׁ'],
+  [208.35, 211.33, 'I was looking for my brothers'], [211.39, 214.40, 'Et akhai anokhi mevakesh', 'אֶת־אַחַי אָנֹכִי מְבַקֵּשׁ'],
   [214.40, 217.65, 'What you meant for evil'], [218.29, 220.22, 'Heaven turned to good'],
   [220.66, 223.82, 'I was looking for my brothers'], [224.04, 226.64, "Now I've found my brothers"],
   [232.52, 234.76, 'Now I can die'], [238.33, 240.77, 'I have seen your face'], [244.79, 249.11, 'You are still alive'],

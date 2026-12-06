@@ -12,7 +12,7 @@
   'use strict';
 
   const W = 1920, H = 1080, DUR = 273.8;
-  const SONG_ID = 'c5b28b72-60ba-4c66-a6af-d09df01bbc2b';
+  const SONG_ID = 'd22b71e8-d598-4b9a-ab44-6652936eb250';
   const SOURCES = ['/my-brothers/song.mp3', `https://cdn1.suno.ai/${SONG_ID}.mp3`];
 
   // ───────────────────────── math helpers ─────────────────────────
@@ -48,7 +48,7 @@
     [98.07, 101.02, 'A stranger found me wandering'],
     [101.38, 103.62, 'And asked me what I seek'],
     [107.07, 110.13, 'I am looking for my brothers'],
-    [110.19, 113.08, 'Et achai anochi mevakesh', 'אֶת־אַחַי אָנֹכִי מְבַקֵּשׁ'],
+    [110.19, 113.08, 'Et akhai anokhi mevakesh', 'אֶת־אַחַי אָנֹכִי מְבַקֵּשׁ'],
     [113.52, 118.19, 'Through the desert, through the darkness'],
     [119.49, 122.36, 'I am looking for my brothers'],
     [122.48, 125.07, 'Even when you threw me in the pit'],
@@ -67,7 +67,7 @@
     [197.55, 199.53, 'I am Joseph'],
     [200.61, 203.47, 'Is my father still alive?', 'הַעוֹד אָבִי חָי'],
     [208.35, 211.33, 'I was looking for my brothers'],
-    [211.39, 214.40, 'Et achai anochi mevakesh', 'אֶת־אַחַי אָנֹכִי מְבַקֵּשׁ'],
+    [211.39, 214.40, 'Et akhai anokhi mevakesh', 'אֶת־אַחַי אָנֹכִי מְבַקֵּשׁ'],
     [214.40, 217.65, 'What you meant for evil'],
     [218.29, 220.22, 'Heaven turned to good'],
     [220.66, 223.82, 'I was looking for my brothers'],

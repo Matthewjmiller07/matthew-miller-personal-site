@@ -23,4 +23,4 @@ Running list for the next Workshop. Add builds, links and angles as they happen.
   render built entirely from code: a desert sculpted from noise, a pit seen from the bottom, a pillared Egyptian
   hall lit by braziers, about 45 shots cut on Suno's beat map. The coat is a cloth shader that weaves itself,
   soaks red and drains of color, and at *Ani Yosef* it re-forms on Joseph out of 14,000 points of colored light.
-  The hook is Joseph's own line in the field, *et achai anochi mevakesh* (Genesis 37:16).
+  The hook is Joseph's own line in the field, *et akhai anokhi mevakesh* (Genesis 37:16).
