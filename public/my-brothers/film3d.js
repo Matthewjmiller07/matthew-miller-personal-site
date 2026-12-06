@@ -15,7 +15,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const DUR = 273.8;
 const SONG_ID = 'd22b71e8-d598-4b9a-ab44-6652936eb250';
-const SOURCES = [`https://cdn1.suno.ai/${SONG_ID}.mp3`, '/my-brothers/song.mp3'];
+const SOURCES = ['/my-brothers/song.mp3', `https://cdn1.suno.ai/${SONG_ID}.mp3`];
 
 // ───────────────────────── math ─────────────────────────
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
