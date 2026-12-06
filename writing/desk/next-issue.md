@@ -10,8 +10,9 @@ Running list for the next Workshop. Add builds, links and angles as they happen.
 - **Moreh Nevukhim or Nevokhim?** (`/moreh`): the pronunciation page for Maimonides' Guide, rebuilt. Now it
   has the verse the title quotes (Exodus 14:3, נְבֻכִים, with a qubbutz), why Israelis say "nevokhim" (it's the
   regular Modern Hebrew plural, so the title is the irregular one), library catalogs, and a YouGlish-style search
-  of 242 YouTube lecture transcripts: 90 mentions, 89 with a "u", zero with an "o". Each clip jumps to the
-  second it's said. Best mishearing: "navoo him".
+  of 242 YouTube lecture transcripts: 90 mentions in 15 videos, every one captioned with a "u". I listened to
+  all 15: 11 clearly "u", 4 too quick to tell, zero "o". Each clip jumps to the second it's said. Best
+  mishearing: "navoo him".
 
 
 - **Ready, Set, Go!** (`/ready-set-go`): a word game where every single word is a real startup. Fill in

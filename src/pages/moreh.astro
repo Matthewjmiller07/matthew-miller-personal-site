@@ -8,7 +8,6 @@ type Letter = { name: string; type: 'correspondence'; quote: string; title: stri
 const evidence: { nevokhim: Video[]; nevukhim: (Video | Letter)[] } = {
   nevokhim: [
     { name: "Yehoyada Amir", type: "video", videoId: "_VRGmohdUIQ", timestamp: 1431, title: "Rabbi Prof. Yehoyada Amir", affiliation: "Hebrew Union College–Jerusalem" },
-    { name: "R. Zamir Cohen", type: "video", videoId: "ZU6xfAaXurs", timestamp: 2706, title: "Rabbi Zamir Cohen", affiliation: "Hidabroot Outreach" },
     { name: "Elkhanan Yakira", type: "video", videoId: "SrLY9fJKu74", timestamp: 1432, title: "Prof. Elkhanan Yakira", affiliation: "Hebrew University of Jerusalem" },
     { name: "Eran Viezel", type: "video", videoId: "C3OLkbr3yms", timestamp: 403, title: "Prof. Eran Viezel", affiliation: "Ben-Gurion University" },
     { name: "Asa Keisar", type: "video", videoId: "BMJs3pZIK9o", timestamp: 975, title: "Rabbi Asa Keisar", affiliation: "Israeli Rabbi & Educator" },
@@ -16,6 +15,7 @@ const evidence: { nevokhim: Video[]; nevukhim: (Video | Letter)[] } = {
     { name: "Nechama Verbin", type: "video", videoId: "74ka4czG7ts", timestamp: 1130, title: "Prof. Nechama Verbin", affiliation: "Philosopher of Religion" }
   ],
   nevukhim: [
+    { name: "R. Zamir Cohen", type: "video", videoId: "ZU6xfAaXurs", timestamp: 2706, title: "Rabbi Zamir Cohen", affiliation: "Hidabroot Outreach" },
     { name: "Halbertal", type: "video", videoId: "os_2sIOqCXU", timestamp: 1819, title: "Prof. Moshe Halbertal", affiliation: "Hebrew University & NYU" },
     { name: "Hillel Ben-Sasson", type: "video", videoId: "zMrDper9pNc", timestamp: 2327, title: "Prof. Haim Hillel Ben-Sasson", affiliation: "Hebrew University of Jerusalem" },
     { name: "Moshe Idel", type: "video", videoId: "W4LSqu3lr_8", timestamp: 94, title: "Prof. Moshe Idel", affiliation: "Hebrew University of Jerusalem" },
@@ -55,7 +55,7 @@ const letterCount = nevukhimLetters.length + nevukhimCorrespondence.length;
 
 const { stats, clips } = captions;
 const handU = nevukhimVideos.length + letterCount;
-const totalU = handU + clips.filter((c) => c.vowel === 'u').length;
+const totalU = handU + clips.filter((c) => c.ear === 'u').length;
 const totalO = nevokhimVideos.length;
 
 const verses = [
@@ -245,20 +245,20 @@ const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
             <div class="rounded-lg bg-slate-800/60 border border-slate-700 p-4"><div class="text-2xl font-bold">{stats.captioned}</div><div class="text-xs text-slate-400">transcripts searched</div></div>
             <div class="rounded-lg bg-slate-800/60 border border-slate-700 p-4"><div class="text-2xl font-bold">{stats.hits}</div><div class="text-xs text-slate-400">mentions in {stats.videos} videos, {stats.speakers} speakers</div></div>
             <div class="rounded-lg bg-cyan-900/30 border border-cyan-600/40 p-4"><div class="text-2xl font-bold text-cyan-300">{stats.u}</div><div class="text-xs text-cyan-200/80">transcribed with a "u"</div></div>
-            <div class="rounded-lg bg-amber-900/30 border border-amber-600/40 p-4"><div class="text-2xl font-bold text-amber-300">{stats.o}</div><div class="text-xs text-amber-200/80">with an "o" ({stats.ambiguous} unclear)</div></div>
+            <div class="rounded-lg bg-amber-900/30 border border-amber-600/40 p-4"><div class="text-2xl font-bold text-amber-300">{stats.o}</div><div class="text-xs text-amber-200/80">with an "o", by captions or by ear</div></div>
           </div>
 
           <p class="text-xs text-slate-500 mb-6 max-w-3xl">
             Caveat: these are machine transcripts, and YouTube's recognizer can borrow spellings from a video's title, so treat the spelling as a hint,
             not a verdict. The point of a YouGlish search is that you can check it: each card starts the video a few seconds before the word. The
-            mishearings are telling too: "navoo him" (Rabbi Berel Wein), "naveem", "nuvim". Rabbi Korobkin's "Mora novel him" is the one clip that
-            might be an <i>o</i>; in his other {clips.filter((c) => c.speaker === 'Rabbi Daniel Korobkin').length - 1} clips the captions give a <i>u</i>.
+            mishearings are telling too: "navoo him" (Rabbi Berel Wein), "naveem", "nuvim". Then I listened to all {stats.earChecked}: {stats.earU} are a clear <i>u</i> by ear (Rabbi Korobkin's "Mora novel him" included), and in
+            {stats.earChecked - stats.earU} I couldn't make out the vowel. None was an <i>o</i>. Only the {stats.earU} confirmed clips count in the scoreboard above.
             Searched {stats.date}.
           </p>
 
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {clips.map((c) => (
-              <article class={`rounded-xl overflow-hidden bg-slate-800/60 border ${c.vowel === 'u' ? 'border-cyan-600/30' : 'border-amber-500/50'}`}>
+              <article class={`rounded-xl overflow-hidden bg-slate-800/60 border ${c.ear === 'u' ? 'border-cyan-600/30' : 'border-slate-600/40'}`}>
                 <button type="button" class="yt-lite relative block w-full aspect-video bg-black group" data-id={c.id} data-start={c.t} aria-label={`Play ${c.speaker} at ${fmt(c.t)}`}>
                   <img src={thumb(c.id)} alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 transition" />
                   <span class="absolute inset-0 flex items-center justify-center"><span class="rounded-full bg-black/70 group-hover:bg-red-600 transition px-4 py-2 text-white text-sm font-semibold">▶ {fmt(c.t)}</span></span>
@@ -266,7 +266,7 @@ const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
                 <div class="p-4">
                   <div class="flex items-start justify-between gap-2">
                     <h3 class="font-bold text-slate-100">{c.speaker}</h3>
-                    <span class={`shrink-0 text-xs px-2 py-0.5 rounded-full ${c.vowel === 'u' ? 'bg-cyan-900/60 text-cyan-200' : 'bg-amber-900/60 text-amber-200'}`}>{c.vowel === 'u' ? 'u' : 'unclear'}</span>
+                    <span class={`shrink-0 text-xs px-2 py-0.5 rounded-full ${c.ear === 'u' ? 'bg-cyan-900/60 text-cyan-200' : 'bg-slate-700 text-slate-300'}`}>{c.ear === 'u' ? 'u · by ear' : 'u in captions · unclear by ear'}</span>
                   </div>
                   <p class="text-xs text-slate-400 mb-2">{c.talk}{c.hits > 1 ? ` · said ${c.hits}×` : ''}</p>
                   <p class="text-sm text-slate-300 italic">“…{c.context}…”</p>
