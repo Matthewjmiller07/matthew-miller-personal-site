@@ -1,0 +1,589 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/arakhin-19.json';
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary').slice(0, 5);
+---
+
+<Layout
+  title="The Barrel and the Forearm — Daf Yomi Game: Arakhin 19"
+  description="Arakhin 19: plunge a forearm into Rabbi Yehuda's barrel and refill it with donkey flesh, sinew and bone until Rabbi Yosei's objection bites. Then mark where a 'hand' and a 'foot' end, weigh vows in pitch and onions, bend the rod, and price a forearm in the slave market."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;700;900&display=swap" />
+
+  <style is:global>
+    :root { --night:#0a0d0e; --card:#121719; --line:#2b3a3d; --ink:#e6eee9; --mist:#93a6a3; --gold:#e2b44f; --red:#d0473a; --sage:#93c98a; --water:#3d8fb5; --flesh:#c4685a; --bone:#e9e0c8; --sinew:#d9a25f; }
+    .frank { font-family: 'Frank Ruhl Libre', serif; }
+    .t-ink { color: var(--ink) !important; } .t-mist { color: var(--mist) !important; } .t-gold { color: var(--gold) !important; }
+    .t-red { color: var(--red) !important; } .t-sage { color: var(--sage) !important; }
+    a.ref { color: var(--gold) !important; text-decoration: underline; text-underline-offset: 2px; }
+    .stn { border-top: 1px solid var(--line); padding: 2.25rem 0; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; }
+    .btn { border: 1px solid var(--line); border-radius: .4rem; padding: .5rem .8rem; font-size: .95rem; line-height: 1.4; background: transparent; color: var(--ink) !important; cursor: pointer; text-align: start; }
+    .btn:hover:not(:disabled) { background: #1a2629; }
+    .btn:disabled { cursor: default; opacity: .5; }
+    .btn.ok { border-color: var(--sage); background: #152617; opacity: 1; } .btn.no { border-color: var(--red); background: #331817; opacity: 1; }
+    .btn.primary { border-color: var(--gold); color: var(--gold) !important; }
+    .btn.sel { border-color: var(--gold); background: #2a2412; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .note { border-inline-start: 3px solid var(--line); padding: .3rem .8rem; font-size: .93rem; line-height: 1.65; margin-top: .75rem; color: var(--ink) !important; }
+    .note * { color: inherit; }
+    .note.ok { border-color: var(--sage); } .note.no { border-color: var(--red); } .note.warn { border-color: var(--gold); }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .lamp { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line); border-radius: 999px; padding: .2rem .7rem; font-size: .85rem; color: var(--ink) !important; }
+    .lamp i { width: .6rem; height: .6rem; border-radius: 50%; background: #34403f; display: inline-block; }
+    .lamp.ok i { background: var(--sage); box-shadow: 0 0 8px var(--sage); }
+    .kicker { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--mist) !important; }
+    .he { font-family: 'Frank Ruhl Libre', serif; direction: rtl; unicode-bidi: isolate; }
+    .q { font-weight: 600; line-height: 1.55; color: var(--ink) !important; }
+
+    /* barrel */
+    .barrel-wrap { display: grid; grid-template-columns: minmax(0, 15rem) 1fr; gap: 1rem; align-items: start; }
+    @media (max-width: 600px) { .barrel-wrap { grid-template-columns: 1fr; } .barrel-wrap svg { max-width: 15rem; margin: 0 auto; } }
+    #water, #arm, #spill { transition: all .7s ease; }
+    .chunkbtn { display: inline-flex; align-items: center; gap: .45rem; }
+    .chunkbtn i { width: .9rem; height: .9rem; border-radius: .25rem; display: inline-block; }
+    table.log { width: 100%; border-collapse: collapse; font-size: .88rem; margin-top: .5rem; }
+    table.log th, table.log td { border-bottom: 1px solid var(--line); padding: .3rem .4rem; text-align: start; color: var(--ink) !important; }
+    table.log th { color: var(--mist) !important; font-weight: 500; }
+
+    /* limb */
+    .limb svg { width: 100%; height: auto; display: block; }
+    .cut { cursor: pointer; }
+    .cut:hover circle, .cut:focus circle { stroke: var(--gold); }
+
+    /* scale */
+    #beam { transition: transform .6s cubic-bezier(.3,1.6,.5,1); transform-origin: 160px 40px; }
+    .sack { transition: transform .5s ease, opacity .5s; }
+
+    /* rod */
+    #rodpath { transition: d .6s ease; }
+    .stamp { display: inline-block; border: 2px solid var(--red); color: var(--red) !important; font-weight: 900; letter-spacing: .12em; padding: .05rem .5rem; transform: rotate(-6deg); border-radius: .25rem; font-size: .8rem; }
+    .stamp.ok { border-color: var(--sage); color: var(--sage) !important; }
+
+    /* price tags */
+    .tag { border: 1px solid var(--line); border-radius: .5rem; padding: .7rem; background: #151c1e; cursor: pointer; text-align: center; color: var(--ink) !important; }
+    .tag b { display: block; font-size: 1.4rem; color: var(--gold) !important; font-family: 'Frank Ruhl Libre', serif; }
+    .tag.sel { border-color: var(--gold); box-shadow: 0 0 0 2px #e2b44f55; }
+    .tag.ok { border-color: var(--sage); } .tag.no { border-color: var(--red); }
+    .bar { height: .9rem; border-radius: .2rem; background: var(--gold); transition: width .6s ease; }
+
+    @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
+    .shake { animation: shake .3s ease 2; }
+    @media (prefers-reduced-motion: reduce) { .shake { animation: none; } #water, #arm, #spill, #beam, .sack, .bar, #rodpath { transition: none !important; } }
+  </style>
+
+  <main class="min-h-screen" style="background: radial-gradient(ellipse at top, #12262c 0%, var(--night) 55%);">
+    <div class="max-w-3xl mx-auto px-4 py-10">
+      <p class="kicker"><a class="ref" href="/daf/">Daf Yomi Arcade</a> · Arakhin 19 · ערכין י״ט</p>
+      <h1 class="frank text-4xl md:text-5xl font-black mt-2 t-ink">The Barrel and the Forearm</h1>
+      <p class="t-mist mt-3 leading-relaxed">
+        Someone stands up in the Temple courtyard and says “the weight of my forearm is upon me.” Fine, but how do you weigh a forearm that is still attached?
+        Rabbi Yehuda reaches for a barrel of water and a butcher's tray of donkey meat. Rabbi Yosei is not convinced.
+        This daf is about measuring the body in words: what a “hand” is, how much a “height” bends, what “my weight” is paid in, and what a forearm is worth.
+        Six stations.
+      </p>
+      <div id="score" class="row mt-5" aria-live="polite"></div>
+
+      <!-- 1 -->
+      <section class="stn" aria-labelledby="h1s">
+        <p class="kicker">Station 1 · 19a:5, 19b:2–4</p>
+        <h2 id="h1s" class="text-2xl font-bold t-ink mt-1">Rabbi Yehuda's barrel</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          <span class="he t-gold">מְמַלֵּא חָבִית מַיִם, וּמַכְנִיסָהּ עַד מַרְפֵּיקוֹ</span>: fill a barrel to the brim, put the forearm in up to the elbow, let the water spill, take the arm out,
+          then lower donkey flesh, sinew and bone into the barrel until it is full again. Weigh what you put in, and pay that.
+        </p>
+        <div class="card mt-4">
+          <div class="barrel-wrap">
+            <svg viewBox="0 0 240 300" role="img" aria-labelledby="bt" style="width:100%;height:auto">
+              <title id="bt">Barrel of water</title>
+              <defs><clipPath id="bclip"><path d="M58 40 Q48 160 58 270 L182 270 Q192 160 182 40 Z" /></clipPath></defs>
+              <ellipse id="spill" cx="120" cy="285" rx="0" ry="6" fill="#3d8fb5" opacity=".55" />
+              <g clip-path="url(#bclip)">
+                <rect x="40" y="40" width="160" height="240" fill="#0f1a1d" />
+                <rect id="water" x="40" y="40" width="160" height="240" fill="#3d8fb5" opacity=".75" />
+                <g id="chunks"></g>
+              </g>
+              <path d="M58 40 Q48 160 58 270 L182 270 Q192 160 182 40 Z" fill="none" stroke="#7a5a35" stroke-width="5" />
+              <path d="M52 95 Q120 102 188 95 M50 215 Q120 222 190 215" stroke="#5b4027" stroke-width="5" fill="none" />
+              <line x1="54" y1="40" x2="186" y2="40" stroke="#e2b44f" stroke-width="1.5" stroke-dasharray="4 3" />
+              <text x="190" y="36" font-size="9" fill="#e2b44f" text-anchor="end">brim</text>
+              <g id="arm" transform="translate(0,-210)">
+                <path d="M104 -40 L104 150 Q104 175 120 178 Q136 175 136 150 L136 -40 Z" fill="#d8a88a" stroke="#8a5e45" stroke-width="2" />
+                <line x1="98" y1="40" x2="142" y2="40" stroke="#8a5e45" stroke-width="2" stroke-dasharray="3 2" />
+              </g>
+            </svg>
+            <div>
+              <div class="row" id="armbtns">
+                <button class="btn primary" id="insert">Insert forearm to the elbow</button>
+                <button class="btn" id="withdraw" disabled>Withdraw the arm</button>
+              </div>
+              <p class="t-mist text-sm mt-2" id="bstatus" aria-live="polite">The barrel is full to the brim.</p>
+              <div class="row mt-3" id="addbtns">
+                <button class="btn chunkbtn" data-k="flesh" disabled><i style="background:var(--flesh)"></i>Donkey flesh</button>
+                <button class="btn chunkbtn" data-k="sinew" disabled><i style="background:var(--sinew)"></i>Sinew</button>
+                <button class="btn chunkbtn" data-k="bone" disabled><i style="background:var(--bone)"></i>Bone</button>
+                <button class="btn" id="undo" disabled>Take one out</button>
+              </div>
+              <p class="t-mist text-xs mt-2">Every piece is the same size; they do not weigh the same. Numbers are illustrative, not from the daf.</p>
+              <div id="weighout" class="mt-2"></div>
+              <table class="log" id="log" hidden><thead><tr><th>Mix (flesh · sinew · bone)</th><th>Volume</th><th>Weight paid</th></tr></thead><tbody></tbody></table>
+            </div>
+          </div>
+          <div class="row mt-4" id="blamps"></div>
+          <p class="t-mist text-sm mt-2">Goals: refill the barrel; refill it with two different mixes that weigh differently; and match the forearm's own makeup (Rabbi Yehuda's guess: about 5 flesh, 1 sinew, 2 bone).</p>
+        </div>
+        <div id="debate" class="card mt-4 space-y-4" hidden></div>
+      </section>
+
+      <!-- 2 -->
+      <section class="stn" aria-labelledby="h2s">
+        <p class="kicker">Station 2 · 19b:5–12</p>
+        <h2 id="h2s" class="text-2xl font-bold t-ink mt-1">Where does a “hand” end?</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          Rabbi Yehuda dips the arm up to the elbow and the leg up to the knee. But the Torah uses <span class="he t-gold">יָד</span> and <span class="he t-gold">רֶגֶל</span> too, and not always the same way.
+          For each case, tap where the word stops. Everything from the fingertips or toes up to your mark is “the hand” or “the foot.”
+        </p>
+        <div class="card mt-4">
+          <div class="limb" id="limb"></div>
+          <div class="row mt-3" id="cuts"></div>
+          <div id="limbq" class="mt-3"></div>
+        </div>
+      </section>
+
+      <!-- 3 -->
+      <section class="stn" aria-labelledby="h3s">
+        <p class="kicker">Station 3 · 19a:4, 19a:6–10</p>
+        <h2 id="h3s" class="text-2xl font-bold t-ink mt-1">“My weight is upon me”</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          The mishna: <span class="he t-gold">אִם כֶּסֶף — כֶּסֶף, אִם זָהָב — זָהָב</span>. If he said silver, silver; if gold, gold. And if he said neither?
+          You are the Temple treasurer at the great balance. Accept the payment, or refuse it.
+        </p>
+        <div class="card mt-4">
+          <svg viewBox="0 0 320 170" style="width:100%;max-width:26rem;height:auto;display:block;margin:0 auto" role="img" aria-label="Temple balance">
+            <rect x="155" y="40" width="10" height="120" fill="#7a5a35" /><rect x="110" y="155" width="100" height="10" rx="3" fill="#5b4027" />
+            <g id="beam">
+              <rect x="40" y="36" width="240" height="8" rx="3" fill="#b08a3e" />
+              <line x1="60" y1="44" x2="60" y2="100" stroke="#b08a3e" /><line x1="260" y1="44" x2="260" y2="100" stroke="#b08a3e" />
+              <path d="M30 100 Q60 120 90 100 Z" fill="#b08a3e" /><path d="M230 100 Q260 120 290 100 Z" fill="#b08a3e" />
+              <text x="60" y="94" text-anchor="middle" font-size="26">🧍</text>
+              <text id="sackL" class="sack" x="260" y="96" text-anchor="middle" font-size="24" opacity="0">💰</text>
+            </g>
+            <circle cx="160" cy="40" r="6" fill="#e2b44f" />
+          </svg>
+          <div id="wcase" class="mt-3"></div>
+        </div>
+      </section>
+
+      <!-- 4 -->
+      <section class="stn" aria-labelledby="h4s">
+        <p class="kicker">Station 4 · 19a:11–19b:1</p>
+        <h2 id="h4s" class="text-2xl font-bold t-ink mt-1">Bend the rod</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          “My height is upon me”: he gives a rod as tall as he is. A stiff one, <span class="he t-gold">שַׁרְבִיט שֶׁאֵינוֹ נִכְפָּף</span>, or a thin one that bends, <span class="he t-gold">שַׁרְבִיט הַנִּכְפָּף</span>? It depends on one word.
+        </p>
+        <div class="card mt-4">
+          <svg viewBox="0 0 320 150" style="width:100%;max-width:24rem;height:auto;display:block;margin:0 auto" role="img" aria-label="A rod">
+            <line x1="40" y1="140" x2="280" y2="140" stroke="#2b3a3d" />
+            <text x="40" y="20" font-size="22">🧍</text>
+            <line x1="38" y1="22" x2="38" y2="140" stroke="#93a6a3" stroke-dasharray="3 3" />
+            <path id="rodpath" d="M160 140 L160 22" stroke="#e2b44f" stroke-width="5" stroke-linecap="round" fill="none" />
+          </svg>
+          <div id="rodq" class="mt-3"></div>
+        </div>
+      </section>
+
+      <!-- 5 -->
+      <section class="stn" aria-labelledby="h5s">
+        <p class="kicker">Station 5 · 19b:13–16</p>
+        <h2 id="h5s" class="text-2xl font-bold t-ink mt-1">What is a forearm worth?</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          <span class="he t-gold">״דְּמֵי יְדֵי עָלַי״</span>: “the worth of my forearm is upon me.” The court prices him with the forearm and without it, and he pays the difference.
+          But “without it” how? Visit the slave market (prices illustrative).
+        </p>
+        <div class="card mt-4">
+          <div class="grid grid-cols-3 gap-2" id="tags"></div>
+          <div id="diff" class="mt-3"></div>
+          <div id="worthq" class="mt-3"></div>
+        </div>
+      </section>
+
+      <!-- 6 -->
+      <section class="stn" aria-labelledby="h6s">
+        <p class="kicker">Station 6 · 19a:2, 19b:17–19</p>
+        <h2 id="h6s" class="text-2xl font-bold t-ink mt-1">Old age and second assessments</h2>
+        <div class="card mt-4 space-y-3">
+          <div id="age"></div>
+          <div id="ageq"></div>
+        </div>
+        <div id="ladder" class="card mt-4 space-y-4"></div>
+      </section>
+
+      <section class="stn" aria-labelledby="hl">
+        <h2 id="hl" class="text-xl font-bold t-ink">Learn the real daf</h2>
+        <ul class="mt-3 space-y-2 t-ink list-disc ps-5">
+          <li><a class="ref" href="https://www.sefaria.org/Arakhin.19a" target="_blank" rel="noopener">Arakhin 19a</a> and <a class="ref" href="https://www.sefaria.org/Arakhin.19b" target="_blank" rel="noopener">19b</a> on Sefaria</li>
+          <li>Commentaries on this daf:
+            {top.map((l, i) => (
+              <>{i > 0 && ' · '}<a class="ref" href={`https://www.sefaria.org/${(l.refs[0]?.ref || l.work).split(':')[0].replace(/ (\d+[ab])$/, '.$1').replace(/ /g, '_')}`} target="_blank" rel="noopener">{l.work}</a> <span class="t-mist">({l.count})</span></>
+            ))}
+          </li>
+          <li>The verses: <a class="ref" href="https://www.sefaria.org/Ezekiel.23.20" target="_blank" rel="noopener">Ezekiel 23:20</a>, <a class="ref" href="https://www.sefaria.org/Exodus.30.19" target="_blank" rel="noopener">Exodus 30:19</a>, <a class="ref" href="https://www.sefaria.org/Exodus.13.9" target="_blank" rel="noopener">Exodus 13:9</a>, <a class="ref" href="https://www.sefaria.org/Exodus.23.14" target="_blank" rel="noopener">Exodus 23:14</a>, <a class="ref" href="https://www.sefaria.org/Deuteronomy.25.9" target="_blank" rel="noopener">Deuteronomy 25:9</a></li>
+          <li>Rabbi Akiva's house sale: <a class="ref" href="https://www.sefaria.org/Bava_Batra.64a" target="_blank" rel="noopener">Bava Batra 64a</a> · ḥalitza on a partial leg: <a class="ref" href="https://www.sefaria.org/Yevamot.101a" target="_blank" rel="noopener">Yevamot 101a</a> · the assessment of damages: <a class="ref" href="https://www.sefaria.org/Bava_Kamma.83b" target="_blank" rel="noopener">Bava Kamma 83b</a></li>
+        </ul>
+        <p class="t-mist mt-4 text-sm leading-relaxed">
+          Rava's ladder of dilemmas continues on <a class="ref" href="https://www.sefaria.org/Arakhin.20a" target="_blank" rel="noopener">Arakhin 20a</a>.
+          Translations follow the William Davidson Talmud (Koren–Steinsaltz) on Sefaria.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const sref = (r, label) => `<a class="ref" href="https://www.sefaria.org/Arakhin.${r}" target="_blank" rel="noopener">${label}</a>`;
+    const note = (k, h) => `<div class="note ${k}">${h}</div>`;
+    const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const shake = (el) => { if (reduce) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); };
+
+    let ac;
+    function audio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch { ac = null; } return ac; }
+    function tone(f, d = 0.15, type = 'sine', vol = 0.08) {
+      const a = audio(); if (!a) return;
+      const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(vol, a.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + d);
+      o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + d);
+    }
+    const plop = () => { tone(520, .08, 'sine', .07); setTimeout(() => tone(300, .12, 'sine', .05), 50); };
+
+    // ---------- score ----------
+    const STN = [['s1', 'Barrel'], ['s2', 'Hand & foot'], ['s3', 'Weight'], ['s4', 'Rod'], ['s5', 'Worth'], ['s6', 'Old age']];
+    const done = new Set();
+    function renderScore() {
+      $('score').innerHTML = STN.map(([k, l]) => `<span class="lamp ${done.has(k) ? 'ok' : ''}"><i></i>${l}</span>`).join('') +
+        (done.size === STN.length ? ' <span class="t-sage text-sm">Every station done. Now open the daf itself.</span>' : '');
+    }
+    function mark(k) { if (!done.has(k)) { done.add(k); renderScore(); tone(660, .1); setTimeout(() => tone(880, .18), 110); } }
+    renderScore();
+
+    // ---------- generic question ----------
+    function pickQ(host, q, next) {
+      const box = document.createElement('div');
+      const order = shuffle(q.opts.map((t, i) => i));
+      box.innerHTML = `<p class="q">${q.q}</p><div class="space-y-2 mt-2"></div><div class="fb"></div>`;
+      const list = box.querySelector('.space-y-2');
+      order.forEach((i) => {
+        const b = document.createElement('button'); b.className = 'btn w-full'; b.innerHTML = q.opts[i];
+        b.onclick = () => {
+          if (i === q.a) {
+            list.querySelectorAll('button').forEach((x) => (x.disabled = true)); b.classList.add('ok');
+            box.querySelector('.fb').innerHTML = note('ok', q.ok); tone(700, .12);
+            next && next();
+          } else {
+            b.classList.add('no'); b.disabled = true; shake(b); tone(180, .2, 'square', .04);
+            box.querySelector('.fb').innerHTML = note('no', q.no || 'Not quite. Read it again.');
+          }
+        };
+        list.appendChild(b);
+      });
+      host.appendChild(box);
+      return box;
+    }
+    function chain(host, qs, end) { (function step(i) { if (i >= qs.length) return end && end(); pickQ(host, qs[i], () => step(i + 1)); })(0); }
+
+    // ---------- 1. barrel ----------
+    const W = { flesh: 0.27, sinew: 0.29, bone: 0.48 }; // kg per piece (illustrative densities)
+    const COL = { flesh: '#c4685a', sinew: '#d9a25f', bone: '#e9e0c8' };
+    const ARMV = 8, UNIT = 9; // 8 pieces of volume; 9px per piece
+    const B = { phase: 'full', pieces: [], fills: [], spilled: 0 };
+    const bl = { refill: false, yosei: false, match: false };
+    function drawWater() {
+      const missing = B.phase === 'out' ? ARMV - B.pieces.length : 0;
+      $('water').setAttribute('y', 40 + missing * UNIT);
+      $('chunks').innerHTML = B.pieces.map((k, i) => {
+        const x = 70 + (i % 4) * 26, y = 250 - Math.floor(i / 4) * 22;
+        return k === 'bone' ? `<rect x="${x}" y="${y}" width="22" height="9" rx="4" fill="${COL[k]}" stroke="#0006"/>` :
+          `<rect x="${x}" y="${y - 4}" width="22" height="16" rx="${k === 'sinew' ? 2 : 6}" fill="${COL[k]}" stroke="#0006"/>`;
+      }).join('');
+    }
+    function setAdd(on) { document.querySelectorAll('#addbtns [data-k]').forEach((b) => (b.disabled = !on)); $('undo').disabled = !on || !B.pieces.length; }
+    function renderLamps() {
+      $('blamps').innerHTML = [['refill', 'Barrel refilled'], ['yosei', 'Same volume, different weight'], ['match', 'Flesh against flesh, bone against bone']]
+        .map(([k, l]) => `<span class="lamp ${bl[k] ? 'ok' : ''}"><i></i>${l}</span>`).join('');
+    }
+    renderLamps();
+    $('insert').onclick = () => {
+      $('arm').setAttribute('transform', 'translate(0,0)');
+      $('spill').setAttribute('rx', '70'); B.phase = 'in'; tone(240, .4, 'triangle', .05);
+      $('insert').disabled = true; $('withdraw').disabled = false;
+      $('bstatus').textContent = 'Splash. Water equal to the forearm\'s volume pours over the rim.';
+    };
+    $('withdraw').onclick = () => {
+      $('arm').setAttribute('transform', 'translate(0,-210)'); B.phase = 'out';
+      $('withdraw').disabled = true; drawWater(); setAdd(true);
+      $('bstatus').textContent = 'The level drops: there is a forearm-shaped gap in the barrel. Fill it with the donkey\'s parts.';
+    };
+    function weigh() {
+      const n = { flesh: 0, sinew: 0, bone: 0 }; B.pieces.forEach((k) => n[k]++);
+      const kg = B.pieces.reduce((s, k) => s + W[k], 0);
+      B.fills.push({ n, kg });
+      const tb = $('log').querySelector('tbody'); $('log').hidden = false;
+      tb.insertAdjacentHTML('beforeend', `<tr><td>${n.flesh} · ${n.sinew} · ${n.bone}</td><td>full</td><td><b class="t-gold">${kg.toFixed(2)} kg</b></td></tr>`);
+      bl.refill = true;
+      const ws = new Set(B.fills.map((f) => f.kg.toFixed(2)));
+      if (ws.size >= 2) bl.yosei = true;
+      if (n.flesh === 5 && n.sinew === 1 && n.bone === 2) bl.match = true;
+      renderLamps();
+      let msg = `Brim reached. The scale reads <b>${kg.toFixed(2)} kg</b> of donkey: that is what he pays in the Temple.`;
+      if (bl.yosei && !$('debate').dataset.on) msg += ' But wait: two fills, both exactly the forearm\'s volume, and two different weights. Which one is his forearm?';
+      $('weighout').innerHTML = note(n.flesh === 5 && n.sinew === 1 && n.bone === 2 ? 'ok' : 'warn', msg) +
+        `<button class="btn mt-2" id="again">Empty the donkey parts and try another mix</button>`;
+      setAdd(false);
+      $('again').onclick = () => { B.pieces = []; drawWater(); setAdd(true); $('weighout').innerHTML = ''; };
+      if (bl.refill && bl.yosei && bl.match && !$('debate').dataset.on) startDebate();
+    }
+    document.querySelectorAll('#addbtns [data-k]').forEach((b) => b.onclick = () => {
+      if (B.pieces.length >= ARMV) return;
+      B.pieces.push(b.dataset.k); plop(); drawWater(); setAdd(true);
+      if (B.pieces.length === ARMV) weigh();
+    });
+    $('undo').onclick = () => { B.pieces.pop(); drawWater(); setAdd(true); };
+    function startDebate() {
+      const d = $('debate'); d.dataset.on = '1'; d.hidden = false;
+      d.innerHTML = '<p class="kicker">The argument (19b:3–4)</p>';
+      chain(d, [
+        { q: 'Why donkey, of all animals? Is there proof that donkey flesh weighs like human flesh?',
+          opts: ['No proof, but an allusion: “whose flesh is as the flesh of donkeys” (Ezekiel 23:20)', 'Yes: the Torah says so explicitly in Leviticus 27', 'Because a donkey is a non-kosher animal and cannot be confused with an offering'], a: 0,
+          ok: '<span class="he">אַף עַל פִּי שֶׁאֵין רְאָיָה לְדָבָר, זֵכֶר לַדָּבָר</span>: there is no proof, only a hint. ' + sref('19b.3', '19b:3') },
+        { q: 'You just saw it in the barrel. What is Rabbi Yosei\'s objection?',
+          opts: ['Displacement measures volume, not weight; how can you match flesh to flesh, sinew to sinew, bone to bone?', 'Donkey meat is forbidden to bring into the Temple', 'Water spilled on the Temple floor is a desecration'], a: 0,
+          ok: '<span class="he">הֵיאַךְ אֶפְשָׁר לְכַוֵּין בָּשָׂר כְּנֶגֶד בָּשָׂר...</span> Your log proves it: same volume, different weights. ' + sref('19b.4', '19b:4') },
+        { q: 'Rabbi Yehuda answers in one word. What is it?', opts: ['<span class="he">אוֹמְדִין</span>: “We estimate” (the proportions)', '“We pour twice”', '“We use the heaviest mix”'], a: 0,
+          ok: 'You estimated too: five flesh, one sinew, two bone.' },
+        { q: 'Rabbi Yosei fires back. What does he say?', opts: ['If you are estimating anyway, estimate the forearm\'s weight directly', 'Then use a human arm, not a donkey', 'Then the vow is void'], a: 0,
+          ok: '<span class="he">עַד שֶׁאוֹמְדִין, יָמוֹדּוּ אֶת הַיָּד</span>. And that is his ruling in the mishna: the court appraises how much the forearm is likely to weigh. ' + sref('19a.5', '19a:5') },
+        { q: 'And how does Rabbi Yehuda defend the barrel?', opts: ['<span class="he">כַּמָּה דְּאֶפְשָׁר עָבְדִינַן</span>: we do as much as we can to be precise', 'The barrel is required by a verse', 'Estimating the arm directly is forbidden'], a: 0,
+          ok: 'The barrel fixes the volume exactly; only the mix is a guess. A smaller guess is a better guess. ' + sref('19b.4', '19b:4') },
+      ], () => mark('s1'));
+    }
+
+    // ---------- 2. hand and foot ----------
+    const ARM = {
+      svg: `<svg viewBox="0 0 400 110" aria-hidden="true">
+        <path d="M20 30 Q90 8 170 38 L300 46 L300 70 L170 76 Q90 96 20 82 Z" fill="#d8a88a" stroke="#8a5e45" stroke-width="2"/>
+        <ellipse cx="95" cy="34" rx="45" ry="13" fill="#e3b597" stroke="#8a5e45" stroke-width="1"/>
+        <path d="M300 44 L360 38 Q386 46 384 58 Q386 70 360 78 L300 72 Z" fill="#d8a88a" stroke="#8a5e45" stroke-width="2"/>
+        <rect id="shade" x="384" y="0" width="0" height="110" fill="#e2b44f" opacity=".35"/>
+        <g id="ticks"></g></svg>`,
+      pts: [['shoulder', 20, 'Whole upper arm, biceps (<span class="he">קִיבּוֹרִית</span>)'], ['elbow', 170, 'Elbow (<span class="he">אַצִּיל</span>)'], ['wrist', 300, 'Wrist (<span class="he">פֶּרֶק</span>)']], tip: 384,
+    };
+    const LEG = {
+      svg: `<svg viewBox="0 0 400 110" aria-hidden="true">
+        <path d="M20 26 L170 34 Q182 50 170 70 L20 86 Z" fill="#d8a88a" stroke="#8a5e45" stroke-width="2"/>
+        <circle cx="172" cy="52" r="11" fill="#e3b597" stroke="#8a5e45"/>
+        <path d="M172 36 L300 44 L300 68 L172 68 Z" fill="#d8a88a" stroke="#8a5e45" stroke-width="2"/>
+        <circle cx="300" cy="62" r="7" fill="#e3b597" stroke="#8a5e45"/>
+        <path d="M300 42 L310 42 L330 92 L384 96 Q392 104 380 106 L296 106 Z" fill="#d8a88a" stroke="#8a5e45" stroke-width="2"/>
+        <rect id="shade" x="384" y="0" width="0" height="110" fill="#e2b44f" opacity=".35"/>
+        <g id="ticks"></g></svg>`,
+      pts: [['hip', 20, 'Above the knee (thigh)'], ['knee', 172, 'Knee (<span class="he">אַרְכּוּבָּה</span>)'], ['ankle', 300, 'Ankle: the foot below it only']], tip: 392,
+    };
+    const LQ = [
+      { limb: ARM, ctx: 'A vow: “the weight of my <span class="he">יָד</span> is upon me.” Rabbi Yehuda puts it in the barrel up to…', ans: 'elbow',
+        ok: 'Up to the elbow, <span class="he">עַד הָאַצִּיל</span>. ' + sref('19b.5', '19b:5') },
+      { limb: ARM, ctx: 'The priests wash “their hands and their feet” at the laver (Exodus 30:19). They sanctify the hand up to…', ans: 'wrist',
+        ok: 'Up to the wrist, <span class="he">עַד הַפֶּרֶק</span>. A contradiction! ' + sref('19b.5', '19b:5'),
+        then: { q: 'How does the Gemara first reconcile elbow (vow) with wrist (laver)?', opts: ['In the Torah, yad means up to the wrist; in vows, follow the way people speak', 'The laver is rabbinic; vows are biblical', 'Priests have smaller hands'], a: 0,
+          ok: '<span class="he">בִּנְדָרִים הַלֵּךְ אַחַר לְשׁוֹן בְּנֵי אָדָם</span>. ' + sref('19b.6', '19b:6') } },
+      { limb: ARM, ctx: 'But tefillin: “a sign upon your <span class="he">יָדְךָ</span>” (Exodus 13:9). The school of Menashe says the Torah\'s hand here reaches…', ans: 'shoulder',
+        ok: '<span class="he">״יָדְךָ״ — זוֹ קִיבּוֹרִית</span>: the bulge of the biceps. So the Torah\'s yad is not “up to the wrist” after all. ' + sref('19b.6', '19b:6'),
+        then: { q: 'The Gemara\'s final map of the word yad?', opts: ['Torah: the whole arm to the biceps. Vows: people\'s speech, to the elbow. The laver: wrist, as a received halakha', 'Torah: wrist. Vows: biceps. Laver: elbow', 'Every context means the elbow; the others are stringencies'], a: 0,
+          ok: '<span class="he">וְקִידּוּשׁ יָדַיִם וְרַגְלַיִם בַּמִּקְדָּשׁ — הִילְכְתָא גְּמִירִי לַהּ</span>. Three contexts, three lengths. ' + sref('19b.7', '19b:7') } },
+      { limb: LEG, ctx: 'A vow: “the weight of my <span class="he">רֶגֶל</span> is upon me.” Into the barrel up to…', ans: 'knee',
+        ok: '<span class="he">בָּרֶגֶל עַד הָאַרְכּוּבָּה</span>. ' + sref('19b.8', '19b:8') },
+      { limb: LEG, ctx: '“Three <span class="he">רְגָלִים</span> you shall keep a feast” (Exodus 23:14) excludes a man with artificial feet (<span class="he">בַּעֲלֵי קַבִּין</span>) from the pilgrimage. So the Torah\'s regel is…', ans: 'ankle',
+        ok: 'The foot itself, below the ankle: a man with a stump instead of a foot is exempt. In vows, people\'s speech: up to the knee. ' + sref('19b.8-9', '19b:8–9') },
+      { limb: LEG, ctx: 'Ḥalitza: she removes the shoe “<span class="he">מֵעַל רַגְלוֹ</span>”. For a yavam missing part of his leg, ḥalitza is valid anywhere from…', ans: 'knee',
+        ok: 'From the knee down (Yevamot 101a). Doesn\'t that make the Torah\'s regel reach the knee? ' + sref('19b.10', '19b:10'),
+        then: { q: 'How does the Gemara keep “Torah regel = foot” and still allow up to the knee, but not above it?', opts: ['“From upon (<span class="he">מֵעַל</span>) his foot” adds what is above the foot, but not “upon what is upon the foot”', 'Ḥalitza follows people\'s speech, like vows', 'The knee is part of the foot by received halakha'], a: 0,
+          ok: '<span class="he">״מֵעַל״ — וְלֹא מֵעַל דְּמֵעַל</span>. One step up, not two. ' + sref('19b.11', '19b:11') } },
+    ];
+    let li = 0;
+    function drawLimb(L, chosen) {
+      $('limb').innerHTML = L.svg;
+      $('ticks').innerHTML = L.pts.map(([k, x]) => `<g class="cut" data-k="${k}"><line x1="${x}" y1="4" x2="${x}" y2="106" stroke="#93a6a3" stroke-dasharray="3 3"/><circle cx="${x}" cy="8" r="6" fill="#121719" stroke="#93a6a3" stroke-width="2"/></g>`).join('');
+      $('ticks').querySelectorAll('.cut').forEach((g) => g.onclick = () => choose(g.dataset.k));
+      if (chosen) { const x = L.pts.find((p) => p[0] === chosen)[1]; const s = $('shade'); s.setAttribute('x', x); s.setAttribute('width', L.tip - x + 8); }
+    }
+    function choose(k) {
+      const q = LQ[li]; if (!q || q.locked) return;
+      drawLimb(q.limb, k);
+      const b = [...$('cuts').children].find((x) => x.dataset.k === k);
+      if (k === q.ans) {
+        q.locked = true; tone(700, .12); b.classList.add('ok'); [...$('cuts').children].forEach((x) => (x.disabled = true));
+        const fb = $('limbq').querySelector('.fb'); fb.innerHTML = note('ok', q.ok);
+        const go = () => { const n = document.createElement('button'); n.className = 'btn primary mt-3'; n.textContent = li + 1 < LQ.length ? 'Next case' : 'On to Rav Pappa and Rav Ashi'; n.onclick = () => { li++; renderL(); }; fb.appendChild(n); };
+        if (q.then) pickQ(fb, q.then, go); else go();
+      } else { b.classList.add('no'); shake(b); tone(180, .2, 'square', .04); $('limbq').querySelector('.fb').innerHTML = note('no', 'The shaded part is what your mark calls “' + (q.limb === ARM ? 'the hand' : 'the foot') + '.” Not this time.'); }
+    }
+    function renderL() {
+      if (li >= LQ.length) {
+        $('cuts').innerHTML = ''; $('limbq').innerHTML = '<p class="kicker">The ankle bone (19b:12)</p>';
+        chain($('limbq'), [
+          { q: 'Rav Pappa learns anatomy from ḥalitza. What does he conclude?', opts: ['The ankle bone (<span class="he">אִיסְתְּוֵירָא</span>) reaches the ground and is part of the foot; otherwise the shin would be “upon what is upon” and invalid', 'The ankle is separate, so ḥalitza on the shin is invalid', 'The knee reaches the ground'], a: 0,
+            ok: 'If the ankle were a separate layer, it would be the one “<span class="he">מֵעַל</span>”, and the shin would be <span class="he">מֵעַל דְּמֵעַל</span>. ' + sref('19b.12', '19b:12') },
+          { q: 'Rav Ashi: even if the ankle is separate, the shin is still fine. Why?', opts: ['<span class="he">כֹּל דְּבַהֲדֵי כַּרְעָא כְּכַרְעָא דָּמֵי</span>: whatever is next to the foot counts as the foot', 'Because the ankle is too small to count', 'Because ḥalitza follows people\'s speech'], a: 0,
+            ok: 'The ankle joins the foot\'s layer, so the shin is only one step “upon” it. ' + sref('19b.12', '19b:12') },
+        ], () => mark('s2'));
+        drawLimb(LEG, 'knee'); return;
+      }
+      const q = LQ[li]; drawLimb(q.limb);
+      $('cuts').innerHTML = ''; q.limb.pts.forEach(([k, , label]) => { const b = document.createElement('button'); b.className = 'btn'; b.dataset.k = k; b.innerHTML = label; b.onclick = () => choose(k); $('cuts').appendChild(b); });
+      $('limbq').innerHTML = `<p class="kicker">Case ${li + 1} of ${LQ.length}</p><p class="q mt-1">${q.ctx}</p><div class="fb"></div>`;
+    }
+    renderL();
+
+    // ---------- 3. weight ----------
+    const WC = [
+      { who: 'An ordinary man', said: '“My weight <b>in silver</b> is upon me.”', offer: 'silver', icon: '🪙', ok: true,
+        why: 'He said silver; he pays silver. Obvious? The point is the inference: only because he specified. ' + sref('19a.6', '19a:6') },
+      { who: 'An ordinary man', said: '“My weight <b>in silver</b> is upon me.”', offer: 'pitch', icon: '🛢️', ok: false,
+        why: '<span class="he">אִם כֶּסֶף — כֶּסֶף</span>. Having named silver, he cannot switch to something cheaper. ' + sref('19a.6', '19a:6') },
+      { who: 'An ordinary man', said: '“My weight is upon me.” In his town, some merchants weigh pitch and others measure it by volume.', offer: 'pitch', icon: '🛢️', ok: true,
+        why: 'Raḥava: since there are merchants there who sell pitch by weight, his weight in pitch is a valid payment, even though not all weigh it. ' + sref('19a.7', '19a:7') },
+      { who: 'An ordinary man', said: '“My weight is upon me.” In his town, onions are weighed, and then the grocer tosses in two or three more.', offer: 'onions', icon: '🧅', ok: true,
+        why: 'Rav Pappa: the free extra onions do not undo the fact that onions are sold by weight there. ' + sref('19a.8', '19a:8') },
+      { who: 'The mother of Yirmatya, a very wealthy woman', said: '“The weight of my daughter is upon me.” She named no metal.', offer: 'silver', icon: '🪙', ok: false,
+        why: 'The mishna is read with a gap filled in: a distinguished person who names nothing pays according to her standing. She went up to Jerusalem and paid her daughter\'s weight in <b>gold</b>. ' + sref('19a.9-10', '19a:9–10') },
+    ];
+    let wi = 0;
+    function renderW() {
+      const host = $('wcase');
+      $('sackL').setAttribute('opacity', '0'); $('beam').style.transform = 'rotate(-8deg)';
+      if (wi >= WC.length) { host.innerHTML = note('ok', 'The treasury is in order. Everything hangs on what he said, where he lives, and who he is.'); mark('s3'); return; }
+      const c = WC[wi];
+      $('sackL').textContent = c.icon;
+      host.innerHTML = `<p class="kicker">Vow ${wi + 1} of ${WC.length}</p><p class="q mt-1">${c.who}: ${c.said}</p>
+        <p class="t-mist mt-1">The vower offers to pay his weight in <b class="t-gold">${c.offer}</b>.</p>
+        <div class="row mt-2"><button class="btn" data-v="1">Accept</button><button class="btn" data-v="0">Refuse</button></div><div class="fb"></div>`;
+      host.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => {
+        const v = b.dataset.v === '1';
+        if (v === c.ok) {
+          host.querySelectorAll('[data-v]').forEach((x) => (x.disabled = true)); b.classList.add('ok');
+          $('sackL').setAttribute('opacity', c.ok ? '1' : '0'); $('beam').style.transform = c.ok ? 'rotate(0deg)' : 'rotate(-8deg)';
+          tone(c.ok ? 620 : 520, .14);
+          host.querySelector('.fb').innerHTML = note('ok', c.why) + `<button class="btn primary mt-2" id="wn">Next vow</button>`;
+          $('wn').onclick = () => { wi++; renderW(); };
+        } else { b.classList.add('no'); b.disabled = true; shake(b); tone(180, .2, 'square', .04); host.querySelector('.fb').innerHTML = note('no', 'The treasurer would rule otherwise. Who said what, and where?'); }
+      });
+    }
+    renderW();
+
+    // ---------- 4. rod ----------
+    const STRAIGHT = 'M160 140 L160 22', BENT = 'M160 140 Q230 90 200 22';
+    function rod(bent) { $('rodpath').setAttribute('d', bent ? BENT : STRAIGHT); $('rodpath').setAttribute('stroke-width', bent ? '2' : '6'); }
+    const RQ = [
+      { q: 'He says <span class="he">״קוֹמָתִי עָלַי״</span>, “my height is upon me.” What does he give?', opts: ['A thick rod that does not bend', 'A thin rod that bends is enough'], a: 0, bent: false,
+        ok: 'Everyone agrees: a rigid rod his height. ' + sref('19a.11', '19a:11') },
+      { q: 'He says <span class="he">״מְלֹא קוֹמָתִי עָלַי״</span>, “my <b>full</b> height.” According to Rav Yehuda?', opts: ['Even a thin rod that bends', 'Only a thick rod'], a: 0, bent: true,
+        ok: 'Rav Yehuda: the extra word buys him the cheap rod. ' + sref('19a.11', '19a:11') },
+      { q: 'A baraita (Tosefta 3:1) says “my height” and “my full height” both require a rigid rod. How does the Gemara save Rav Yehuda?', opts: ['He follows Rabbi Akiva: superfluous words in a transaction come to add something', 'The baraita is about a woman', 'Rav Yehuda retracted'], a: 0, bent: true,
+        ok: 'Rabbi Akiva: a man who sells a house keeps the pit and cistern even without saying so, and must buy himself a path to them. But if he wrote “excluding the pit and cistern”, the needless words add the path. Likewise “full” is needless, so it adds an easier payment. ' + sref('19a.12-13', '19a:12–13') },
+    ];
+    function renderRod() {
+      rod(false);
+      chain($('rodq'), RQ, teiku);
+      // animate the rod as each answer lands
+      $('rodq').addEventListener('click', () => { const okc = $('rodq').querySelectorAll('.btn.ok').length; if (okc) rod(RQ[Math.min(okc, RQ.length) - 1].bent); });
+    }
+    function teiku() {
+      const vows = [['my stature', '19a:14'], ['my width', '19b:1'], ['my sitting', '19b:1'], ['my thickness', '19b:1'], ['my girth', '19b:1']];
+      const box = document.createElement('div'); box.className = 'mt-4';
+      box.innerHTML = `<p class="kicker">Five more vows</p><p class="q mt-1">The Sages ask about five other body measurements. Rule on each.</p><div class="space-y-2 mt-2" id="tk"></div><div id="tkfb"></div>`;
+      $('rodq').appendChild(box);
+      let left = vows.length;
+      vows.forEach(([v]) => {
+        const r = document.createElement('div'); r.className = 'row';
+        r.innerHTML = `<span class="t-ink" style="min-width:8rem">“${v} is upon me”</span><button class="btn" data-a="rigid">Rigid rod</button><button class="btn" data-a="thin">Thin rod</button><button class="btn" data-a="t">?</button><span class="res"></span>`;
+        r.querySelectorAll('button').forEach((b) => b.onclick = () => {
+          r.querySelectorAll('button').forEach((x) => (x.disabled = true));
+          const good = b.dataset.a === 't';
+          r.querySelector('.res').innerHTML = `<span class="stamp ${good ? 'ok' : ''}">תֵּיקוּ</span>`;
+          b.classList.add(good ? 'ok' : 'no'); tone(good ? 600 : 300, .12);
+          if (--left === 0) { $('tkfb').innerHTML = note('ok', '<span class="he">תֵּיקוּ</span>: all five dilemmas stand unresolved. The daf asks and moves on. ' + sref('19a.14-19b.1', '19a:14–19b:1')); mark('s4'); }
+        });
+        $('tk').appendChild(r);
+      });
+    }
+    renderRod();
+
+    // ---------- 5. worth ----------
+    const TAGS = [['whole', 'Whole slave', 100], ['severed', 'Slave whose hand is severed', 40], ['reserved', 'Slave whose first owner kept one hand in the bill of sale', 75]];
+    let picked = [];
+    $('tags').innerHTML = TAGS.map(([k, l, p]) => `<button class="tag" data-k="${k}"><b>${p}</b><span class="text-xs">${l}</span></button>`).join('');
+    const WQ = [
+      { who: 'Rava', pair: ['whole', 'severed'], prompt: 'Rava: assess him the way we assess damages. Tap the two price tags Rava compares.',
+        ok: 'Like a man whose hand was cut off: what was he worth before, what after? ' + sref('19b.14', '19b:14') },
+      { who: 'Abaye', pair: ['whole', 'reserved'], prompt: 'Abaye objects (pick his objection below first).', pre: true,
+        ok: 'Abaye\'s final measure: a slave wholly yours, against one whose bill of sale reserves a hand for the first owner. The difference is the forearm\'s worth without maiming him. ' + sref('19b.16', '19b:16') },
+    ];
+    let wq = 0, wfb = null;
+    function showDiff() {
+      const [a, b] = picked.map((k) => TAGS.find((t) => t[0] === k)[2]);
+      const d = Math.abs(a - b);
+      $('diff').innerHTML = `<p class="t-mist text-sm">He pays the difference: <b class="t-gold">${d}</b></p><div style="background:#1a2629;border-radius:.2rem"><div class="bar" style="width:${d}%"></div></div>`;
+    }
+    document.querySelectorAll('.tag').forEach((t) => t.onclick = () => {
+      const q = WQ[wq]; if (!q || q.locked || q.pre) return;
+      if (picked.includes(t.dataset.k)) { picked = picked.filter((x) => x !== t.dataset.k); t.classList.remove('sel'); return; }
+      if (picked.length >= 2) return;
+      picked.push(t.dataset.k); t.classList.add('sel');
+      if (picked.length === 2) {
+        showDiff();
+        if (q.pair.every((k) => picked.includes(k))) {
+          q.locked = true; tone(700, .12); wfb.innerHTML = note('ok', q.ok);
+          if (wq === 0) { wq = 1; setTimeout(abaye, 400); } else finishWorth();
+        } else { wfb.innerHTML = note('no', 'Not the pair ' + q.who + ' compares. Tap a tag again to unselect it.'); tone(180, .2, 'square', .04); }
+      }
+    });
+    function clearTags() { picked = []; document.querySelectorAll('.tag').forEach((t) => t.classList.remove('sel')); $('diff').innerHTML = ''; }
+    $('worthq').innerHTML = `<p class="q">${WQ[0].prompt}</p><div id="wfb0"></div>`; wfb = $('wfb0');
+    function abaye() {
+      const box = document.createElement('div'); box.className = 'mt-4'; $('worthq').appendChild(box);
+      pickQ(box, { q: 'Abaye to Rava: “Are these comparable?” Why not?', opts: ['A maimed man drops in value far more than one who merely lacks the use of a hand; this vower is whole, so the damages measure makes him pay more than he vowed', 'Damages are judged by three, vows by ten', 'A slave has no hands of his own'], a: 0,
+        ok: 'There, he has depreciated because his hand was severed; here, the man is whole. ' + sref('19b.15', '19b:15') }, () => {
+        pickQ(box, { q: 'Abaye first suggests: price a slave who works with one hand against one who works with two. The Gemara pushes back. Why?', opts: ['A slave who works with one hand is a slave whose other hand is severed: that is Rava\'s measure again', 'Slaves always work with both hands', 'That would cost more than the vow'], a: 0,
+          ok: 'So Abaye refines it. Now tap the two price tags he compares.' }, () => {
+          clearTags(); WQ[1].pre = false;
+          const f = document.createElement('div'); box.appendChild(f); wfb = f;
+        });
+      });
+    }
+    function finishWorth() {
+      const box = document.createElement('div'); box.className = 'mt-4'; $('worthq').appendChild(box);
+      pickQ(box, { q: 'And if he said “the <b>valuation</b> (<span class="he">עֶרֶךְ</span>) of my forearm is upon me”?', opts: ['He is exempt from paying', 'He pays the same assessed difference', 'He pays the fixed valuation for his age'], a: 0,
+        ok: 'The Torah\'s fixed valuations price a person, not a forearm. <span class="he">זֶה חוֹמֶר בַּנְּדָרִים מִבַּעֲרָכִין</span>: here “worth” is stricter than “valuation.” ' + sref('19b.13', '19b:13') }, () => mark('s5'));
+    }
+
+    // ---------- 6. old age + ladder ----------
+    $('age').innerHTML = `<p class="t-mist">After sixty the Torah's fixed valuation drops: a man from 50 to 15 shekels, a woman from 30 to 10.</p>
+      <div class="mt-2 space-y-2">
+        <div><span class="t-ink text-sm">Man 50 → 15</span><div style="background:#1a2629;border-radius:.2rem"><div class="bar" style="width:30%"></div></div></div>
+        <div><span class="t-ink text-sm">Woman 30 → 10</span><div style="background:#1a2629;border-radius:.2rem"><div class="bar" style="width:33.3%;background:var(--sage)"></div></div></div>
+      </div>`;
+    chain($('ageq'), [
+      { q: 'She keeps a full third; he keeps less than a third. Ḥizkiya quotes a popular saying. Which?', opts: ['<span class="he">סָבָא בְּבֵיתָא — פָּאחָא בְּבֵיתָא, סָבְתָא בְּבֵיתָא — סִימָא בְּבֵיתָא</span>: an old man in the house is a burden; an old woman in the house is a treasure', 'Old wine is better than new', 'A man\'s strength is in his youth, a woman\'s in her wisdom'], a: 0,
+        ok: 'She keeps helping around the house; he does not. ' + sref('19a.2', '19a:2') },
+    ], ladder);
+    function ladder() {
+      const L = $('ladder');
+      L.innerHTML = `<p class="kicker">Rava's ladder (19b:17–19)</p><p class="t-mist">A valuation is set by ten (nine judges and a priest); damages by three. Climb Rava's dilemmas: each rung assumes the answer to the one below.</p>`;
+      chain(L, [
+        { q: 'Rung 1: a court of three already assessed him for damages. Now he vows “my assessment is upon me.” What is the doubt?', opts: ['Does the earlier assessment count, or is an assessment by ten different from one by three?', 'Whether he must pay damages twice', 'Whether a vow can follow an injury'], a: 0, ok: sref('19b.17', '19b:17') },
+        { q: 'Rung 2: if ten are different, then: ten assessed him for a vow, and he vows again. What is the doubt now?', opts: ['He was surely assessed by ten; but maybe his worth went up in the meantime', 'Whether a second vow is binding at all', 'Whether the same ten may sit again'], a: 0, ok: sref('19b.18', '19b:18') },
+        { q: 'Rung 3: if we worry about a rise, then: he vowed twice before any assessment. What is left to ask?', opts: ['Is one assessment enough for both vows, since nothing happened in between?', 'Whether the second vow cancels the first', 'Whether the court needs a priest'], a: 0, ok: 'The daf breaks off mid-question; the answer is on ' + '<a class="ref" href="https://www.sefaria.org/Arakhin.20a" target="_blank" rel="noopener">20a</a>. ' + sref('19b.19', '19b:19') },
+      ], () => mark('s6'));
+    }
+  </script>
+</Layout>
