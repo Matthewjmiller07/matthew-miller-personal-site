@@ -17,3 +17,9 @@ Running list for the next Workshop. Add builds, links and angles as they happen.
   switch levels, a Chill/Normal/Turbo pace switch, and deep links like `/ready-set-go#ipo`.
 
 - **Chanukah collection on DoppelGifter** (doppelgifter.com/chanuka, short link theothermatthewmiller.com/chanukah): upload one photo and get painted as a Maccabee (or stained glass), plus a menorah tee, gelt mug and more, all printed to order. Play dreidel while your portrait paints. Fun angle: the founder put his own face on a mug, then on a Maccabee holding the mug.
+
+- **I Am Looking For My Brothers** (`/my-brothers`): an epic music video about Joseph, Jacob and the
+  brothers, with no footage and no image or video models. The song was made with Suno; every frame is canvas code
+  drawn live in your browser, timed to Suno's word-level lyric alignment and beat map. The coat is woven thread
+  by thread, drained of its colors one stripe at a time when Jacob is brought it, and floods back on the exact
+  syllable of *Ani Yosef*. The hook is Joseph's own line in the field, *et achai anochi mevakesh* (Genesis 37:16).

@@ -1,0 +1,147 @@
+---
+// I Am Looking For My Brothers: a music video about Joseph, Jacob and the brothers.
+// The song was made with Suno; every frame is drawn live in code by /my-brothers/film.js.
+const title = 'I Am Looking For My Brothers — a music video made of code';
+const description = 'Joseph, Jacob and the brothers, Genesis 37–50, as an epic music video. Song made with Suno; every frame drawn live in code, with no cameras and no image or video models.';
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <meta property="og:title" content="I Am Looking For My Brothers" />
+  <meta property="og:description" content={description} />
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Frank+Ruhl+Libre:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: #000; color: #efe6d2; font-family: 'Cormorant Garamond', Georgia, serif; }
+    #stage { position: relative; width: 100%; max-width: calc(100vh * 16 / 9); margin: 0 auto; aspect-ratio: 16 / 9; background: #000; }
+    #stage:fullscreen { max-width: none; width: 100vw; height: 100vh; aspect-ratio: auto; display: flex; align-items: center; justify-content: center; }
+    #stage:fullscreen canvas { width: min(100vw, 100vh * 16 / 9); height: auto; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+    #start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; background: radial-gradient(ellipse at center, rgba(20,14,30,.55), rgba(0,0,0,.92)); transition: opacity 1.2s; text-align: center; padding: 1rem; }
+    #start.gone { opacity: 0; pointer-events: none; }
+    #start .he { font-family: 'Frank Ruhl Libre', serif; font-size: clamp(2rem, 6vw, 4.5rem); color: #f2c46b; text-shadow: 0 0 30px rgba(242,196,107,.5); direction: rtl; }
+    #start h1 { margin: 0; font-weight: 600; letter-spacing: .3em; font-size: clamp(.9rem, 2.2vw, 1.6rem); }
+    #start p { margin: 0; font-style: italic; opacity: .75; font-size: clamp(.9rem, 1.6vw, 1.15rem); max-width: 40em; }
+    #go { margin-top: .6rem; font: inherit; font-size: 1.15rem; letter-spacing: .25em; color: #120c06; background: #f2c46b; border: 0; border-radius: 999px; padding: .8rem 2.2rem; cursor: pointer; box-shadow: 0 0 40px rgba(242,196,107,.45); }
+    #go:hover { background: #ffd98c; }
+    #ui { position: absolute; left: 0; right: 0; bottom: 0; padding: .6rem 1rem .8rem; display: flex; align-items: center; gap: .8rem; background: linear-gradient(transparent, rgba(0,0,0,.75)); opacity: 1; transition: opacity .6s; font-size: .95rem; }
+    body.playing #ui { opacity: 0; }
+    body.playing #stage:hover #ui { opacity: 1; }
+    body.still #ui, body.still #start { display: none; }
+    #ui button { background: none; border: 0; color: #efe6d2; font-size: 1.1rem; cursor: pointer; padding: .2rem .4rem; }
+    #bar { position: relative; flex: 1; height: 6px; background: rgba(255,255,255,.18); border-radius: 3px; cursor: pointer; }
+    #fill { position: absolute; left: 0; top: 0; bottom: 0; background: #f2c46b; border-radius: 3px; }
+    #ticks { position: absolute; inset: 0; }
+    .tick { position: absolute; top: -4px; width: 3px; height: 14px; padding: 0 !important; background: rgba(255,240,210,.55) !important; border-radius: 2px; transform: translateX(-1px); }
+    #chapter { font-style: italic; min-width: 9em; text-align: right; opacity: .85; }
+    #time { font-variant-numeric: tabular-nums; opacity: .7; min-width: 6.5em; }
+    main { max-width: 46rem; margin: 2.5rem auto 4rem; padding: 0 1.25rem; line-height: 1.65; font-size: 1.2rem; }
+    main h2 { font-weight: 600; letter-spacing: .08em; color: #f2c46b; margin-top: 2.2rem; }
+    main a { color: #f2c46b; }
+    #note { text-align: center; font-style: italic; opacity: .7; min-height: 1.4em; margin: .6rem 1rem 0; }
+    .lyrics { white-space: pre-line; font-style: italic; opacity: .9; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="film" width="1920" height="1080" aria-label="An animated music video about Joseph and his brothers"></canvas>
+    <div id="start">
+      <div class="he">אֶת־אַחַי אָנֹכִי מְבַקֵּשׁ</div>
+      <h1>I AM LOOKING FOR MY BROTHERS</h1>
+      <p>Joseph, Jacob and the rest of the brothers. A music video in which every frame is drawn live in code. Sound on.</p>
+      <button id="go">▶ PLAY</button>
+    </div>
+    <div id="ui">
+      <button id="pp" aria-label="Play or pause">▶</button>
+      <div id="bar"><div id="fill"></div><div id="ticks"></div></div>
+      <span id="time">0:00 / 4:33</span>
+      <span id="chapter">Prologue</span>
+      <button id="fs" aria-label="Fullscreen">⛶</button>
+    </div>
+  </div>
+  <p id="note"></p>
+  <audio id="song" preload="auto"></audio>
+
+  <main>
+    <h2>What this is</h2>
+    <p>
+      A four-and-a-half-minute music video about the most complicated family in Genesis: a father who
+      loved one son too visibly, ten brothers who couldn't speak a peaceful word to him, and the boy who
+      went out to find them anyway. Asked by a stranger in a field what he was looking for, Joseph says
+      <em>et achai anochi mevakesh</em>: I am looking for my brothers (Genesis 37:16). He's still looking
+      for them twenty-two years later, when he sends everyone out of the room and says <em>Ani Yosef</em>.
+    </p>
+    <p>
+      There is no footage here and no generated imagery. The song was made with Suno; everything you see
+      is canvas drawing code running in your browser right now: dunes as summed sine waves, the brothers
+      as robed silhouettes, the coat woven thread by thread and then drained of its colors one stripe at
+      a time. Suno's word-level lyric alignment and beat map drive the timing, so the light pulses on the
+      drums and the coat floods back into color on the exact syllable of <em>Ani Yosef</em>.
+      Space plays and pauses, the arrow keys skip, <kbd>f</kbd> goes fullscreen, and the ticks on the bar jump to each chapter.
+    </p>
+
+    <h2>The verses on screen</h2>
+    <p>
+      Genesis 37:3 (the coat) · 37:4 (no peaceful word) · 37:9 (the dream) · 37:15 (“what are you
+      looking for?”) · 37:24 (the empty pit) · 37:28 (twenty pieces of silver) · 37:33–35 (Jacob refuses
+      to be comforted) · 44:34 (Judah: how can I go up to my father?) · 45:1–3 (<em>Ani Yosef, ha’od avi
+      chai?</em>) · 46:30 (now I can die) · 50:20 (you meant it for evil).
+    </p>
+
+    <h2>Lyrics</h2>
+    <p class="lyrics">I made a coat of many colors
+Every thread a word I couldn't say
+I loved him with his mother's eyes
+And I never saw the shadow on the others' face
+
+Seventeen and dreaming of the stars
+Sheaves of wheat that bow before his feet
+Our father never looked at us that way
+So we buried all our anger, and we let it eat
+
+A stranger found me wandering
+And asked me what I seek
+
+I am looking for my brothers
+Et achai anochi mevakesh
+Through the desert, through the darkness
+I am looking for my brothers
+Even when you threw me in the pit
+I was looking for my brothers
+
+They brought me back a coat soaked red
+A wild beast has torn my son
+I will go down mourning to the grave
+Every color that I gave him, every color gone
+
+Take me, lord, instead of the boy
+I cannot see my father's face
+If the child is not beside me
+Let me be the slave in Benjamin's place
+
+Send everyone away
+Ani Yosef. I am Joseph.
+Is my father still alive?
+
+I was looking for my brothers
+What you meant for evil, heaven turned to good
+Now I've found my brothers
+
+Now I can die
+I have seen your face
+You are still alive
+Hineni</p>
+    <p><a href="https://suno.com/song/c5b28b72-60ba-4c66-a6af-d09df01bbc2b">The song on Suno</a></p>
+  </main>
+
+  <script is:inline src="/my-brothers/film.js"></script>
+</body>
+</html>
