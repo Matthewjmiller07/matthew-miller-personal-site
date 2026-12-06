@@ -9,7 +9,7 @@ tags: next-issue, draft
 
 **Preheader:** Fill in “Hinge, Ring, Nest, ___”, watch a Joseph music video built entirely from code, and get painted as a Maccabee for Chanukah.
 
-Email HTML: `writing/newsletter/2026-12-07-workshop.html` (test 2 sent 2026-12-06). Images in `public/newsletter/2026-12-07/`: a GIF of a Ready, Set, Go! playthrough recorded from the page, a menorah GIF drawn in code (shamash and four candles light up; the issue lands on the fourth night), and a still of Hezekiah's pool from the 2 Kings 20 film.
+Email HTML: `writing/newsletter/2026-12-07-workshop.html` (test 3 sent 2026-12-06). Images in `public/newsletter/2026-12-07/`: a GIF of a Ready, Set, Go! playthrough recorded from the page, a menorah GIF drawn in code (shamash and four candles light up; the issue lands on the fourth night), and a still of Hezekiah's pool from the 2 Kings 20 film.
 
 Sections, in order:
 
