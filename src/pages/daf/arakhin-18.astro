@@ -1,0 +1,603 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/arakhin-18.json';
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary').slice(0, 5);
+---
+
+<Layout
+  title="One Month and One Day — Daf Yomi Game: Arakhin 18"
+  description="Arakhin 18: tear pages off a child's calendar and stop on the exact day his valuation changes, by the Rabbis and by Rabbi Eliezer. Then lock prices at the vow, set the brackets on 'from … until', and find the day a Hebrew slave really goes free."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;700;900&display=swap" />
+
+  <style is:global>
+    :root { --night:#0d0b0a; --card:#18140f; --line:#3b3226; --ink:#efe6d4; --mist:#a89c87; --gold:#e2b44f; --red:#d0473a; --sage:#93c98a; --paper:#f3ead6; --paperInk:#2a2118; }
+    .frank { font-family: 'Frank Ruhl Libre', serif; }
+    .t-ink { color: var(--ink) !important; } .t-mist { color: var(--mist) !important; } .t-gold { color: var(--gold) !important; }
+    .t-red { color: var(--red) !important; } .t-sage { color: var(--sage) !important; }
+    a.ref { color: var(--gold) !important; text-decoration: underline; text-underline-offset: 2px; }
+    .stn { border-top: 1px solid var(--line); padding: 2.25rem 0; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; }
+    .btn { border: 1px solid var(--line); border-radius: .4rem; padding: .5rem .8rem; font-size: .95rem; line-height: 1.4; background: transparent; color: var(--ink) !important; cursor: pointer; text-align: start; }
+    .btn:hover:not(:disabled) { background: #261f15; }
+    .btn:disabled { cursor: default; opacity: .5; }
+    .btn.ok { border-color: var(--sage); background: #172618; opacity: 1; } .btn.no { border-color: var(--red); background: #351a17; opacity: 1; }
+    .btn.primary { border-color: var(--gold); color: var(--gold) !important; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .note { border-inline-start: 3px solid var(--line); padding: .3rem .8rem; font-size: .93rem; line-height: 1.65; margin-top: .75rem; color: var(--ink) !important; }
+    .note * { color: inherit; }
+    .note.ok { border-color: var(--sage); } .note.no { border-color: var(--red); } .note.warn { border-color: var(--gold); }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .lamp { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line); border-radius: 999px; padding: .2rem .7rem; font-size: .85rem; color: var(--ink) !important; }
+    .lamp i { width: .6rem; height: .6rem; border-radius: 50%; background: #403829; display: inline-block; }
+    .lamp.ok i { background: var(--sage); box-shadow: 0 0 8px var(--sage); }
+    .lamp.bad i { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    .kicker { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--mist) !important; }
+    .he { font-family: 'Frank Ruhl Libre', serif; direction: rtl; unicode-bidi: isolate; }
+
+    /* tear-off calendar */
+    .pad { position: relative; width: min(19rem, 100%); margin: 0 auto; perspective: 900px; }
+    .pad .bind { height: 1.4rem; background: linear-gradient(#8a2a22, #5e1b16); border-radius: .4rem .4rem 0 0; display: flex; justify-content: space-around; align-items: center; }
+    .pad .bind span { width: .5rem; height: .5rem; border-radius: 50%; background: #2a0e0b; }
+    .page { background: var(--paper); border-radius: 0 0 .4rem .4rem; padding: 1rem 1rem 1.2rem; text-align: center; box-shadow: 0 6px 0 -2px #d9ccb0, 0 12px 0 -4px #c4b592, 0 14px 24px #0008; transform-origin: top center; }
+    .page * { color: var(--paperInk) !important; }
+    .page .big { font-family: 'Frank Ruhl Libre', serif; font-weight: 900; font-size: 4.2rem; line-height: 1; color: var(--red) !important; }
+    .page .unit { font-size: .85rem; letter-spacing: .12em; text-transform: uppercase; }
+    .page .plus { font-family: 'Frank Ruhl Libre', serif; font-size: 1.5rem; font-weight: 700; margin-top: .2rem; }
+    .page .sub { font-size: .82rem; opacity: .75; margin-top: .35rem; min-height: 1.2em; }
+    .ghost { position: absolute; left: 0; right: 0; top: 1.4rem; pointer-events: none; }
+    @keyframes tear { 0% { transform: rotateX(0) translateY(0); opacity: 1 } 100% { transform: rotateX(-75deg) translateY(-30px) rotate(6deg); opacity: 0 } }
+    .ghost .page { animation: tear .35s ease-in forwards; box-shadow: none; }
+    .flip { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .75rem; }
+    .flip div { border: 1px solid var(--line); border-radius: .4rem; padding: .5rem; text-align: center; font-size: .85rem; color: var(--ink) !important; }
+    .flip b { display: block; font-size: 1.3rem; color: var(--gold) !important; }
+    .dots { display: flex; gap: .35rem; } .dots span { width: .55rem; height: .55rem; border-radius: 50%; background: #403829; display: inline-block; }
+    .dots span.done { background: var(--sage); } .dots span.cur { background: var(--gold); }
+
+    /* coin desk */
+    .coin { width: 3.1rem; height: 3.1rem; border-radius: 50%; border: 2px solid #9c7a2c; background: radial-gradient(circle at 35% 30%, #f6d98a, #b88a2a 70%); color: #3a2a0a !important; font-weight: 900; font-family: 'Frank Ruhl Libre', serif; font-size: 1.1rem; cursor: pointer; }
+    .coin:hover:not(:disabled) { transform: translateY(-2px); }
+    .coin.no { filter: grayscale(.8); border-color: var(--red); }
+    .coin.ok { box-shadow: 0 0 0 3px var(--sage); }
+    .slip { border: 1px dashed var(--line); border-radius: .5rem; padding: .8rem; background: #1c170f; line-height: 1.6; color: var(--ink) !important; }
+
+    /* brackets */
+    .brk { display: inline-flex; align-items: center; gap: .25rem; border: 1px solid var(--line); border-radius: .35rem; padding: .25rem .55rem; cursor: pointer; background: #1d1810; color: var(--ink) !important; font-size: .9rem; }
+    .brk b { font-family: monospace; font-size: 1.2rem; color: var(--gold) !important; }
+    .brk[aria-pressed="false"] b { color: var(--mist) !important; }
+
+    /* month grid */
+    .mgrid { display: grid; grid-template-columns: 3.2rem repeat(12, 1fr); gap: 2px; font-size: .7rem; }
+    .mgrid .hd { text-align: center; color: var(--mist) !important; padding: .2rem 0; }
+    .mgrid .yr { color: var(--mist) !important; display: flex; align-items: center; font-size: .72rem; }
+    .mcell { aspect-ratio: 1 / 1; min-height: 1.6rem; border: 1px solid var(--line); border-radius: .2rem; background: #1b160f; cursor: pointer; color: var(--ink) !important; font-size: .9rem; padding: 0; }
+    .mcell:hover:not(:disabled) { border-color: var(--gold); }
+    .mcell.tishrei { border-inline-start: 2px solid #7c6a46; }
+    .mcell.sale { background: #5e1b16; border-color: var(--red); }
+    .mcell.served { background: #2a2416; }
+    .mcell.ok { background: #1f3a20; border-color: var(--sage); }
+    .mcell.no { background: #3a1916; border-color: var(--red); }
+    @media (max-width: 560px) { .mgrid { grid-template-columns: 2.4rem repeat(12, 1fr); font-size: .6rem; } .mcell { min-height: 1.3rem; font-size: .7rem; } }
+
+    @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
+    .shake { animation: shake .3s ease 2; }
+    @media (prefers-reduced-motion: reduce) { .shake, .ghost .page { animation: none; opacity: 0; } .coin:hover { transform: none; } }
+  </style>
+
+  <main class="min-h-screen" style="background: radial-gradient(ellipse at top, #2b1a12 0%, var(--night) 55%);">
+    <div class="max-w-3xl mx-auto px-4 py-10">
+      <p class="kicker"><a class="ref" href="/daf/">Daf Yomi Arcade</a> · Arakhin 18 · ערכין י״ח</p>
+      <h1 class="frank text-4xl md:text-5xl font-black mt-2 t-ink">One Month and One Day</h1>
+      <p class="t-mist mt-3 leading-relaxed">
+        The Torah prices a person by age: five shekels for a baby boy, twenty for a boy from five, fifty for a man from twenty, fifteen once he passes sixty
+        (<a class="ref" href="https://www.sefaria.org/Leviticus.27.1-8" target="_blank" rel="noopener">Leviticus 27</a>).
+        But on which <em>day</em> does a five-year-old become a twenty-shekel boy? This daf is about edges: the last day of a bracket, the first day of the next,
+        whether “until” includes the endpoint, and whether a “year” ends on your anniversary or on the world's New Year.
+        Five stations. Bring a sharp eye for off-by-one errors.
+      </p>
+      <div id="score" class="row mt-5" aria-live="polite"></div>
+
+      <!-- Station 1 -->
+      <section class="stn" aria-labelledby="h1s">
+        <p class="kicker">Station 1 · 18a:13–15, 18b:5–6</p>
+        <h2 id="h1s" class="text-2xl font-bold t-ink mt-1">Tear to the day</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          <span class="he t-gold">יוֹם שְׁלֹשִׁים כִּלְמַטָּה הֵימֶנּוּ, שְׁנַת חָמֵשׁ וּשְׁנַת עֶשְׂרִים כִּלְמַטָּה מֵהֶם</span>.
+          The thirtieth day counts with the days before it, and the fifth and twentieth years count with the years before them.
+          The Rabbis learn it from <span class="he t-gold">שָׁנָה</span>, “year,” at sixty, where the Torah writes “and upward.” <b class="t-ink">Rabbi Eliezer</b> says the old bracket lasts until a month and a day past the birthday.
+          Tear pages off the calendar and stamp the <b class="t-ink">first day the price changes</b>. Every vow here is for a boy or a man.
+        </p>
+        <div class="card mt-4">
+          <div class="row justify-between"><span class="kicker" id="tearTitle"></span><div class="dots" id="tearDots"></div></div>
+          <p id="tearAsk" class="t-ink mt-2 leading-relaxed"></p>
+          <div class="pad mt-4" id="pad"></div>
+          <div class="row justify-center mt-5" role="group" aria-label="Calendar controls">
+            <button class="btn" id="tBack" title="Glue a page back (Left arrow)">◀ glue back a day</button>
+            <button class="btn" id="tDay" title="Tear one page (Right arrow)">tear a day ▶</button>
+            <button class="btn" id="tWeek">tear a week ▶▶</button>
+            <button class="btn" id="tMonth">tear 30 days ▶▶▶</button>
+          </div>
+          <div class="row justify-center mt-3"><button class="btn primary" id="tStamp">Stamp: the price changes today</button></div>
+          <p class="t-mist text-xs text-center mt-2">Keyboard: ← and → move a day, Enter stamps.</p>
+          <div id="tearFb" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Station 2 -->
+      <section class="stn" aria-labelledby="h2s">
+        <p class="kicker">Station 2 · 18a:9–12</p>
+        <h2 id="h2s" class="text-2xl font-bold t-ink mt-1">The treasurer's coins</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          <span class="he t-gold">הַשָּׁנִים בַּנִּידָּר</span> and <span class="he t-gold">הָעֲרָכִין בַּנֶּעֱרָךְ</span>: age and sex go by the person <em>valuated</em>, not the one who vows.
+          And the age is fixed <span class="he t-gold">בִּזְמַן הָעֵרֶךְ</span>, at the moment of the vow, even if a birthday passes before payment.
+          Read each slip and drop the right coin.
+        </p>
+        <div class="card mt-4">
+          <div class="row justify-between"><span class="kicker" id="slipCount"></span>
+            <details class="text-sm t-mist"><summary class="cursor-pointer t-mist">Price table (Lev. 27:3–7)</summary>
+              <table class="mt-2 text-sm t-ink"><tbody>
+                <tr><td class="pe-3 t-mist">1 month–5</td><td class="pe-3">boy 5</td><td>girl 3</td></tr>
+                <tr><td class="pe-3 t-mist">5–20</td><td class="pe-3">20</td><td>10</td></tr>
+                <tr><td class="pe-3 t-mist">20–60</td><td class="pe-3">50</td><td>30</td></tr>
+                <tr><td class="pe-3 t-mist">60 and up</td><td class="pe-3">15</td><td>10</td></tr>
+              </tbody></table>
+            </details>
+          </div>
+          <div id="slipBox" class="mt-3" aria-live="polite"></div>
+          <div class="row mt-4" id="coins" role="group" aria-label="Shekel coins"></div>
+          <div id="slipFb" aria-live="polite"></div>
+        </div>
+        <div id="assess" class="mt-4"></div>
+      </section>
+
+      <!-- Station 3 -->
+      <section class="stn" aria-labelledby="h3s">
+        <p class="kicker">Station 3 · 18a:16–18b:4</p>
+        <h2 id="h3s" class="text-2xl font-bold t-ink mt-1">Square bracket or round?</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          Does “from A until B” include A and B? <b class="t-ink">Rabbi Yehuda HaNasi</b> (Rebbi) holds that “until” includes the endpoint (Rashi: <span class="he t-gold">עַד וְעַד בִּכְלָל</span>).
+          A leper's verse, read by the baraita, excludes both ends. Set each endpoint: <b class="t-gold">[ ]</b> includes it, <b class="t-mist">( )</b> leaves it out.
+        </p>
+        <div id="brackets" class="space-y-4 mt-4"></div>
+      </section>
+
+      <!-- Station 4 -->
+      <section class="stn" aria-labelledby="h4s">
+        <p class="kicker">Station 4 · 18b:7–11</p>
+        <h2 id="h4s" class="text-2xl font-bold t-ink mt-1">Whose year is it?</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          The baraita: the lamb's one year, the walled-city house's one year, the ancestral field's two years and the Hebrew slave's six are all
+          <span class="he t-gold">מֵעֵת לְעֵת</span>, from moment to moment. They run on the person's (or the lamb's) own clock, not the world's calendar that turns over in Tishrei.
+          Each row is a calendar year starting in Tishrei. The red cell is the sale. Tap the month the question asks for.
+        </p>
+        <div class="card mt-4">
+          <div class="row justify-between"><span class="kicker" id="calTitle"></span><div class="dots" id="calDots"></div></div>
+          <p id="calAsk" class="t-ink mt-2 leading-relaxed"></p>
+          <div id="calGrid" class="mt-3 overflow-x-auto"></div>
+          <div id="calFb" aria-live="polite"></div>
+        </div>
+        <div id="lamb" class="mt-4"></div>
+      </section>
+
+      <!-- Station 5 -->
+      <section class="stn" aria-labelledby="h5s">
+        <p class="kicker">Station 5 · 18b:12–15</p>
+        <h2 id="h5s" class="text-2xl font-bold t-ink mt-1">“A son and a daughter”</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          The baraita's list ends with <span class="he t-gold">וְכֵן בְּבֵן וְכֵן בְּבַת</span>: the years of a son and of a daughter are also counted moment to moment. Which years? Rav and Rav Yosef answer differently.
+        </p>
+        <div id="sonq" class="card mt-4 space-y-4"></div>
+      </section>
+
+      <section class="stn" aria-labelledby="hl">
+        <h2 id="hl" class="text-xl font-bold t-ink">Learn the real daf</h2>
+        <ul class="mt-3 space-y-2 t-ink list-disc ps-5">
+          <li><a class="ref" href="https://www.sefaria.org/Arakhin.18a" target="_blank" rel="noopener">Arakhin 18a</a> and <a class="ref" href="https://www.sefaria.org/Arakhin.18b" target="_blank" rel="noopener">18b</a> on Sefaria</li>
+          <li>Commentaries on this daf:
+            {top.map((l, i) => (
+              <>{i > 0 && ' · '}<a class="ref" href={`https://www.sefaria.org/${(l.refs[0]?.ref || l.work).split(':')[0].replace(/ (\d+[ab])$/, '.$1').replace(/ /g, '_')}`} target="_blank" rel="noopener">{l.work}</a> <span class="t-mist">({l.count})</span></>
+            ))}
+          </li>
+          <li>The verses: <a class="ref" href="https://www.sefaria.org/Leviticus.27.3-7" target="_blank" rel="noopener">Leviticus 27:3–7</a> (the brackets), <a class="ref" href="https://www.sefaria.org/Numbers.3.15" target="_blank" rel="noopener">Numbers 3:15</a> (the Levite census), <a class="ref" href="https://www.sefaria.org/Leviticus.13.12" target="_blank" rel="noopener">Leviticus 13:12</a>, <a class="ref" href="https://www.sefaria.org/Exodus.12.15-18" target="_blank" rel="noopener">Exodus 12:15–18</a>, <a class="ref" href="https://www.sefaria.org/Leviticus.25.15" target="_blank" rel="noopener">Leviticus 25:15</a>, <a class="ref" href="https://www.sefaria.org/Leviticus.25.29" target="_blank" rel="noopener">25:29</a>, <a class="ref" href="https://www.sefaria.org/Exodus.21.2" target="_blank" rel="noopener">Exodus 21:2</a></li>
+          <li>Where the ages of sons and daughters are counted: <a class="ref" href="https://www.sefaria.org/Mishnah_Niddah.5" target="_blank" rel="noopener">Mishna Nidda chapter 5</a></li>
+        </ul>
+        <p class="t-mist mt-4 text-sm leading-relaxed">
+          Also on this daf, not in the game: a witness who is fit at the start and the end is fit even if he was not in between (18a:1–4), and the poor leper whose father is dying and leaving him ten thousand dinars (18a:5–8).
+          Translations follow the William Davidson Talmud (Koren–Steinsaltz) on Sefaria.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const sref = (r, label) => `<a class="ref" href="https://www.sefaria.org/Arakhin.${r}" target="_blank" rel="noopener">${label}</a>`;
+    const note = (k, h) => `<div class="note ${k}">${h}</div>`;
+    const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const shake = (el) => { if (reduce) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); };
+
+    let ac;
+    function audio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch { ac = null; } return ac; }
+    function rip() {
+      const a = audio(); if (!a) return;
+      const n = a.sampleRate * 0.12, buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) * 0.35;
+      const s = a.createBufferSource(), f = a.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1800;
+      s.buffer = buf; s.connect(f).connect(a.destination); s.start();
+    }
+    function clink(freq = 1300) {
+      const a = audio(); if (!a) return;
+      const o = a.createOscillator(), g = a.createGain(); o.frequency.value = freq; o.type = 'triangle';
+      g.gain.setValueAtTime(0.18, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.5);
+      o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 0.5);
+    }
+
+    // ---------- score ----------
+    const ST = { s1: 'Tear to the day', s2: 'Coins', s3: 'Brackets', s4: 'Whose year', s5: 'Son & daughter' };
+    const done = {}; let slips = 0;
+    function renderScore() {
+      $('score').innerHTML = Object.entries(ST).map(([k, v]) => `<span class="lamp ${done[k] ? 'ok' : ''}"><i></i>${v}</span>`).join('') +
+        `<span class="lamp"><i style="background:${slips ? 'var(--red)' : '#403829'}"></i>${slips} slip${slips === 1 ? '' : 's'}</span>` +
+        (Object.keys(done).length === 5 ? `<span class="lamp ok"><i></i>Daf complete</span>` : '');
+    }
+    const mark = (k) => { done[k] = true; renderScore(); };
+    const miss = () => { slips++; renderScore(); };
+    renderScore();
+
+    // ---------- Station 1: tear-off calendar ----------
+    const YEAR = 365;
+    const cmp = (a, b) => (a.y - b.y) * 1000 + (a.d - b.d);
+    function ageText(a) {
+      if (a.y === 0) return { big: a.d, unit: a.d === 1 ? 'day old' : 'days old', plus: '', sub: a.d === 30 ? 'one full month' : a.d === 31 ? 'one month and one day' : '' };
+      const toNext = YEAR - a.d;
+      let sub = '';
+      if (a.d === 0) sub = `his ${ord(a.y)} birthday: the ${ord(a.y)} year is complete`;
+      else if (a.d === 1) sub = 'one day past the birthday';
+      else if (a.d === 30) sub = 'a full month past the birthday';
+      else if (a.d === 31) sub = 'a month and a day past the birthday';
+      else if (toNext <= 20) sub = `${toNext} day${toNext === 1 ? '' : 's'} before his ${ord(a.y + 1)} birthday`;
+      return { big: a.y, unit: 'years old', plus: a.d ? `+ ${a.d} day${a.d === 1 ? '' : 's'}` : '+ 0 days', sub };
+    }
+    function ord(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+    function fmt(a) { return a.y === 0 ? `${a.d} days old` : `${a.y} years + ${a.d} day${a.d === 1 ? '' : 's'}`; }
+
+    const ROUNDS = [
+      { title: 'An infant · everyone agrees', start: { y: 0, d: 24 }, target: { y: 0, d: 31 }, before: 'nothing', after: '5 shekels',
+        ask: 'Someone vows “the valuation of this baby boy is upon me.” Under a month old, there is no valuation at all. Tear to the first day the vow is worth something.',
+        early: (a) => a.d === 30 ? '<span class="he">יוֹם שְׁלֹשִׁים כִּלְמַטָּה הֵימֶנּוּ</span>: on the thirtieth day he is still “below,” and the vow says nothing (Rashi).' : null,
+        ok: 'One month and a day: <b>5 shekels</b>. The thirtieth day counts with the days below it; the valuation starts the day after. ' + sref('18a.13', '18a:13') },
+      { title: 'Five years · the Rabbis', start: { y: 4, d: 352 }, target: { y: 5, d: 1 }, before: '5 shekels', after: '20 shekels',
+        ask: 'A vow for a boy near his fifth birthday. By the Rabbis, on which day does his price rise from 5 to 20 shekels?',
+        early: (a) => a.y === 5 && a.d === 0 ? 'His fifth birthday is the day the fifth year is completed, and <span class="he">שְׁנַת חָמֵשׁ כִּלְמַטָּה</span>: the whole fifth year counts with the bracket below. Rashi: once the year is complete, add <span class="he">חַד יוֹמָא</span>, one day.' : null,
+        ok: 'Five years and one day: <b>20 shekels</b>. Why “and one day”? The Gemara: even without any verbal analogy, “and upward” already means the new bracket starts the day after the year is complete. ' + sref('18a.13', '18a:13') + ', ' + sref('18b.6', '18b:6') },
+      { title: 'Twenty years · Rabbi Eliezer', start: { y: 19, d: 350 }, target: { y: 20, d: 31 }, before: '20 shekels', after: '50 shekels',
+        ask: 'Same question for a young man turning twenty, but now ask <b>Rabbi Eliezer</b>. When does 20 become 50?',
+        early: (a) => (a.y === 20 && a.d <= 1) ? 'That is the Rabbis’ answer. Rabbi Eliezer stretches the old bracket further: <span class="he">עַד שֶׁיְּהוּ יְתֵירוֹת עַל הַשָּׁנִים חֹדֶשׁ וְיוֹם אֶחָד</span>.' : (a.y === 20 && a.d === 30) ? 'A full month past the birthday, but the census is “from one month and upward,” which means a month <em>and a day</em>.' : null,
+        ok: 'A month and a day past the birthday: <b>50 shekels</b>. Rabbi Eliezer links <span class="he">וָמַעְלָה</span> (“and upward,” Lev. 27:7) to the Levite census, <span class="he">מִבֶּן חֹדֶשׁ וָמַעְלָה</span> (Num. 3:15), which starts at one month and one day. ' + sref('18a.15', '18a:15') + ', ' + sref('18b.5', '18b:5') },
+      { title: 'Sixty years · the Rabbis', start: { y: 59, d: 355 }, target: { y: 60, d: 1 }, before: '50 shekels', after: '15 shekels',
+        ask: 'Now the price goes <em>down</em>. By the Rabbis, on which day does a man’s valuation drop from 50 to 15?',
+        early: (a) => a.y === 60 && a.d === 0 ? 'The sixtieth year is just completing. “From sixty years <span class="he">וָמַעְלָה</span>, and upward”: only above it does he fall to fifteen (Rashi).' : null,
+        ok: 'Sixty and a day: <b>15 shekels</b>. Here “like the years below” is a stringency (he still costs 50 in his sixtieth year). The mishna objects: can a stringency teach a leniency for years five and twenty? So it uses <span class="he">שָׁנָה / שָׁנָה</span>, a verbal analogy that works both ways. ' + sref('18a.14-15', '18a:14–15') },
+      { title: 'Sixty years · Rabbi Eliezer', start: { y: 60, d: 20 }, target: { y: 60, d: 31 }, before: '50 shekels', after: '15 shekels',
+        ask: 'Last one. By <b>Rabbi Eliezer</b>, when does the sixty-year-old drop to 15? (The calendar starts just past his birthday. Glue pages back if you need to.)',
+        early: (a) => (a.y === 60 && a.d === 30) ? 'A month exactly is not enough. One more day.' : (a.y === 60 && a.d <= 1) ? 'That is the Rabbis. Rabbi Eliezer’s bracket runs a month and a day past every birthday: five, twenty and sixty.' : null,
+        ok: 'A month and a day: <b>15 shekels</b>. Why not just one extra day, like the census adds to its thirty days? Because then the verbal analogy would teach nothing: “and upward” alone already gives one day. ' + sref('18b.6', '18b:6') },
+    ];
+    let ri = 0, age = null, tried = false;
+    function priceAt(r, a) { return cmp(a, r.target) >= 0 ? r.after : r.before; }
+    function renderPad(animateFrom) {
+      const t = ageText(age);
+      const html = (tt) => `<div class="page"><div class="big">${tt.big}</div><div class="unit">${tt.unit}</div><div class="plus">${tt.plus}</div><div class="sub">${tt.sub}</div></div>`;
+      $('pad').innerHTML = `<div class="bind" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div role="status" aria-live="polite" aria-label="Age on the calendar: ${fmt(age)}">${html(t)}</div>
+        ${animateFrom && !reduce ? `<div class="ghost" aria-hidden="true">${html(ageText(animateFrom))}</div>` : ''}`;
+    }
+    function startRound() {
+      const r = ROUNDS[ri]; age = { ...r.start }; tried = false;
+      $('tearTitle').textContent = `Calendar ${ri + 1} of ${ROUNDS.length} · ${r.title}`;
+      $('tearDots').innerHTML = ROUNDS.map((_, i) => `<span class="${i < ri ? 'done' : i === ri ? 'cur' : ''}"></span>`).join('');
+      $('tearAsk').innerHTML = r.ask;
+      $('tearFb').innerHTML = '';
+      ['tBack', 'tDay', 'tWeek', 'tMonth', 'tStamp'].forEach((id) => ($(id).disabled = false));
+      renderPad();
+    }
+    function move(n) {
+      const prev = { ...age };
+      let total = age.y * YEAR + age.d + n;
+      const r = ROUNDS[ri];
+      const min = r.start.y * YEAR + r.start.d - (ri === 4 ? 20 : 0);
+      if (total < min) total = min;
+      age = { y: Math.floor(total / YEAR), d: total % YEAR };
+      if (cmp(prev, age) === 0) return;
+      if (n > 0) rip();
+      renderPad(n > 0 ? prev : null);
+    }
+    function stamp() {
+      const r = ROUNDS[ri], c = cmp(age, r.target);
+      if (c === 0) {
+        clink(1250);
+        ['tBack', 'tDay', 'tWeek', 'tMonth', 'tStamp'].forEach((id) => ($(id).disabled = true));
+        const prev = { y: r.target.d === 0 ? r.target.y - 1 : r.target.y, d: r.target.d === 0 ? YEAR - 1 : r.target.d - 1 };
+        $('tearFb').innerHTML = `<div class="flip"><div>${fmt(prev)}<b>${r.before}</b></div><div>${fmt(age)}<b>${r.after}</b></div></div>` + note('ok', r.ok) +
+          `<div class="row mt-3"><button class="btn primary" id="tNext">${ri < ROUNDS.length - 1 ? 'Next calendar →' : 'Done'}</button></div>`;
+        $('tNext').addEventListener('click', () => { if (ri < ROUNDS.length - 1) { ri++; startRound(); $('tearAsk').focus?.(); } else { $('tNext').disabled = true; } });
+        $('tNext').focus();
+        if (ri === ROUNDS.length - 1) mark('s1');
+        return;
+      }
+      miss(); shake($('pad'));
+      const special = c < 0 ? r.early(age) : null;
+      const msg = c < 0
+        ? (special || `Too early: at ${fmt(age)} he still costs <b>${priceAt(r, age)}</b>.`)
+        : `Too late: by ${fmt(age)} the price had already changed. Glue some pages back.`;
+      $('tearFb').innerHTML = note('no', msg);
+    }
+    $('tBack').addEventListener('click', () => move(-1));
+    $('tDay').addEventListener('click', () => move(1));
+    $('tWeek').addEventListener('click', () => move(7));
+    $('tMonth').addEventListener('click', () => move(30));
+    $('tStamp').addEventListener('click', stamp);
+    $('pad').closest('.card').addEventListener('keydown', (e) => {
+      if (e.target.closest('a')) return;
+      if ($('tStamp').disabled) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); move(1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); }
+    });
+    $('pad').tabIndex = 0;
+    $('pad').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !$('tStamp').disabled) stamp(); });
+    startRound();
+
+    // ---------- Station 2: coins ----------
+    const COINS = [3, 5, 10, 15, 20, 30, 50];
+    const SLIPS = [
+      { t: 'A boy of fifteen says: “The valuation of my grandfather, who is seventy-two, is upon me.”', a: 15,
+        ok: '<span class="he">יֶלֶד שֶׁהֶעֱרִיךְ זָקֵן נוֹתֵן עֵרֶךְ זָקֵן</span>. A youth who valuates an elder pays an elder’s price: 15. ' + sref('18a.9', '18a:9') },
+      { t: 'An old man of seventy-five says: “The valuation of this boy of twelve is upon me.”', a: 20,
+        ok: 'An elder who valuates a youth pays a youth’s price: 20. The age of the one who speaks does not matter. ' + sref('18a.9', '18a:9') },
+      { t: 'A woman of forty says: “The valuation of my husband, who is forty-five, is upon me.”', a: 50,
+        ok: '<span class="he">אִשָּׁה שֶׁהֶעֱרִיכָה אִישׁ נוֹתֶנֶת עֵרֶךְ אִישׁ</span>: 50. The sex that counts is the one valuated. ' + sref('18a.9', '18a:9') },
+      { t: 'A man vows the valuation of a woman of thirty.', a: 30,
+        ok: 'A man who valuates a woman pays a woman’s price: 30. ' + sref('18a.9', '18a:9') },
+      { t: 'A vow for a boy who is four. The treasurer only collects after the boy has turned six.', a: 5,
+        ok: '<span class="he">נוֹתֵן בִּזְמַן הָעֵרֶךְ</span>: he pays by the age at the moment of the vow. Still 5, not 20. ' + sref('18a.10', '18a:10') },
+      { t: 'A vow for a girl of nineteen. By the time it is paid, she is twenty-one.', a: 10,
+        ok: 'Still the price of a girl under twenty at the time of the vow: 10, not 30. “According to your valuation <span class="he">יָקוּם</span>, it shall stand” (Lev. 27:17). ' + sref('18a.12', '18a:12') },
+    ];
+    let si = 0; const order = shuffle(SLIPS.map((_, i) => i));
+    $('coins').innerHTML = COINS.map((c) => `<button class="coin" data-v="${c}" aria-label="${c} shekels">${c}</button>`).join('');
+    function showSlip() {
+      const s = SLIPS[order[si]];
+      $('slipCount').textContent = `Slip ${si + 1} of ${SLIPS.length}`;
+      $('slipBox').innerHTML = `<div class="slip">${s.t}</div>`;
+      $('slipFb').innerHTML = '';
+      $('coins').querySelectorAll('.coin').forEach((b) => { b.disabled = false; b.classList.remove('ok', 'no'); });
+    }
+    $('coins').addEventListener('click', (e) => {
+      const b = e.target.closest('.coin'); if (!b || b.disabled) return;
+      const s = SLIPS[order[si]], v = +b.dataset.v;
+      if (v === s.a) {
+        b.classList.add('ok'); clink(1500);
+        $('coins').querySelectorAll('.coin').forEach((x) => (x.disabled = true));
+        $('slipFb').innerHTML = note('ok', s.ok) + `<div class="row mt-3"><button class="btn primary" id="slipNext">${si < SLIPS.length - 1 ? 'Next slip →' : 'Finish'}</button></div>`;
+        $('slipNext').addEventListener('click', () => { if (si < SLIPS.length - 1) { si++; showSlip(); } else { $('slipNext').disabled = true; assessQ(); } });
+        $('slipNext').focus();
+      } else {
+        b.classList.add('no'); b.disabled = true; miss(); shake(b);
+        $('slipFb').innerHTML = note('no', 'Not that coin. Whose age and sex set the price, and at which moment?');
+      }
+    });
+    showSlip();
+
+    function pickQ(host, q, onDone) {
+      const id = 'q' + Math.random().toString(36).slice(2, 8);
+      host.insertAdjacentHTML('beforeend', `<div id="${id}"><p class="t-ink leading-relaxed">${q.q}</p>
+        <div class="row mt-2">${shuffle(q.opts.map((o, i) => ({ o, i }))).map(({ o, i }) => `<button class="btn text-sm" data-i="${i}">${o}</button>`).join('')}</div><div class="fb" aria-live="polite"></div></div>`);
+      const box = $(id);
+      box.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+        if (+b.dataset.i === q.a) {
+          b.classList.add('ok'); clink(1200);
+          box.querySelectorAll('button').forEach((x) => (x.disabled = true));
+          box.querySelector('.fb').innerHTML = note('ok', q.ok);
+          onDone && onDone();
+        } else { b.classList.add('no'); b.disabled = true; miss(); shake(b); if (q.no) box.querySelector('.fb').innerHTML = note('no', q.no[+b.dataset.i] || 'Not quite.'); }
+      }));
+    }
+    function assessQ() {
+      $('assess').innerHTML = '<div class="card" id="assessCard"></div>';
+      pickQ($('assessCard'), {
+        q: 'One more slip, of a different kind. Someone says “<b>my worth</b> is upon me” (<span class="he t-gold">דָּמַי עָלַי</span>, an <em>assessment</em>, what he would fetch on the market). He was cheap when he vowed and worth more by the time he pays. The baraita compares valuations to assessments. Does the comparison extend to <em>which moment</em> sets the price?',
+        opts: ['No. An assessment is paid by his worth at the time of giving; a valuation is fixed at the vow, because “it shall stand”', 'Yes. Both are fixed at the moment of the vow', 'Yes. Both are paid by the value at the time of payment'],
+        a: 0,
+        ok: 'The comparison holds for other things (the price of a pearl is set where it lies, in a village of poor people; a vital limb is valued like the whole person), but not here. <span class="he">כְּעֶרְכְּךָ יָקוּם</span>: the valuation stands as it was when spoken. ' + sref('18a.11-12', '18a:11–12'),
+      }, () => mark('s2'));
+    }
+
+    // ---------- Station 3: brackets ----------
+    const BR = [
+      { id: 'lep', who: 'The baraita, on a leper (Lev. 13:12)', he: 'מֵרֹאשׁוֹ וְעַד רַגְלָיו', en: 'from his head … to his feet', l: 'his head', r: 'his feet', a: [false, false],
+        ok: '<span class="he">רֹאשׁוֹ וְלֹא רֹאשׁוֹ בַּכְּלָל, רַגְלָיו וְלֹא רַגְלָיו בַּכְּלָל</span>: from his head but not his head, to his feet but not his feet. ' + sref('18b.1', '18b:1'),
+        follow: { q: 'How does the Gemara know the head and feet are left out?', opts: ['Either way: by logic (marks on the head are judged by different hair signs), or from “as far as the priest can see,” since hair hides the head and the toes hide what is between them', 'Only from logic', 'Only from “as far as the priest can see”'], a: 0,
+          ok: '<span class="he">אִיבָּעֵית אֵימָא… אִיבָּעֵית אֵימָא</span>: “if you wish, say… and if you wish, say…” The Gemara offers both. ' + sref('18b.4', '18b:4') } },
+      { id: 'pes', who: 'Rebbi, on leaven (Ex. 12:15)', he: 'מִיּוֹם הָרִאשֹׁן עַד יוֹם הַשְּׁבִעִי', en: 'from the first day until the seventh day', l: 'day 1', r: 'day 7', a: [true, true],
+        ok: 'For Rebbi, <span class="he">רִאשׁוֹן וְרִאשׁוֹן בַּכְּלָל, שְׁבִיעִי וּשְׁבִיעִי בַּכְּלָל</span>: both days are in. ' + sref('18b.2', '18b:2'),
+        follow: { q: 'The first voice in the baraita does not read “until” as inclusive. What proves leaven is forbidden on the seventh day for it?', opts: ['“Until the twenty-first day of the month in the evening” (Ex. 12:18)', '“Seven days you shall eat unleavened bread” (Ex. 12:15)', 'A verbal analogy from the leper'], a: 0,
+          ok: '<span class="he">עַד יוֹם הָאֶחָד וְעֶשְׂרִים</span>: the twenty-first of Nisan is the seventh day, so it is included. ' + sref('18b.2', '18b:2') } },
+    ];
+    function bracketCard(b, host, onDone) {
+      const st = [true, true];
+      const ch = (v) => (v ? '[' : '('), chR = (v) => (v ? ']' : ')');
+      host.insertAdjacentHTML('beforeend', `<div class="card" id="bc-${b.id}">
+        <p class="kicker">${b.who}</p>
+        <p class="he text-xl t-gold mt-1">${b.he}</p>
+        <div class="row mt-3" style="direction:ltr">
+          <button class="brk" aria-pressed="true" data-k="0"><b>[</b>${b.l}</button>
+          <span class="t-mist text-sm">${b.en}</span>
+          <button class="brk" aria-pressed="true" data-k="1">${b.r}<b>]</b></button>
+          <button class="btn primary text-sm" data-go>Check</button>
+        </div>
+        <p class="t-mist text-xs mt-1">Tap an endpoint to switch it between included and excluded.</p>
+        <div class="fb" aria-live="polite"></div><div class="fq mt-3"></div></div>`);
+      const el = $('bc-' + b.id);
+      el.querySelectorAll('.brk').forEach((btn) => btn.addEventListener('click', () => {
+        const k = +btn.dataset.k; st[k] = !st[k]; btn.setAttribute('aria-pressed', String(st[k]));
+        btn.querySelector('b').textContent = k ? chR(st[k]) : ch(st[k]);
+        btn.setAttribute('aria-label', `${k ? b.r : b.l}: ${st[k] ? 'included' : 'excluded'}`);
+      }));
+      el.querySelector('[data-go]').addEventListener('click', (e) => {
+        if (st[0] === b.a[0] && st[1] === b.a[1]) {
+          clink(1200); e.target.disabled = true; el.querySelectorAll('.brk').forEach((x) => (x.disabled = true));
+          el.querySelector('.fb').innerHTML = note('ok', b.ok);
+          pickQ(el.querySelector('.fq'), b.follow, onDone);
+        } else { miss(); shake(el); el.querySelector('.fb').innerHTML = note('no', `Not by ${b.who.split(',')[0]}. Try the endpoints again.`); }
+      });
+    }
+    let brDone = 0;
+    BR.forEach((b) => bracketCard(b, $('brackets'), () => { if (++brDone === 2) valBrackets(); }));
+
+    function valBrackets() {
+      $('brackets').insertAdjacentHTML('beforeend', `<div class="card" id="vb">
+        <p class="kicker">Rebbi, on valuations (Lev. 27:5–6)</p>
+        <p class="t-ink mt-1 leading-relaxed">Now the hard one. The mishna needed a verbal analogy to put the fifth year in the lower bracket. But Rebbi reads every “until” as inclusive. Doesn't he get that for free?
+          Set both verses the way <b>Rebbi</b> reads <span class="he t-gold">מִ…עַד</span> (“from … until”) and watch year five.</p>
+        <div class="space-y-2 mt-3" style="direction:ltr">
+          <div class="row"><span class="t-mist text-sm" style="min-width:5.5rem">Lev. 27:6</span><button class="brk" aria-pressed="false" data-v="a0"><b>(</b>1 month</button><span class="he t-gold">מִבֶּן חֹדֶשׁ וְעַד בֶּן חָמֵשׁ שָׁנִים</span><button class="brk" aria-pressed="false" data-v="a1">5 years<b>)</b></button></div>
+          <div class="row"><span class="t-mist text-sm" style="min-width:5.5rem">Lev. 27:5</span><button class="brk" aria-pressed="false" data-v="b0"><b>(</b>5 years</button><span class="he t-gold">מִבֶּן חָמֵשׁ שָׁנִים וְעַד בֶּן עֶשְׂרִים</span><button class="brk" aria-pressed="false" data-v="b1">20 years<b>)</b></button></div>
+        </div>
+        <svg id="vbSvg" viewBox="0 0 400 90" class="w-full mt-3" role="img" aria-label="Number line of the two age brackets"></svg>
+        <div class="row mt-2"><span class="lamp" id="lamp5"><i></i>Year five</span><button class="btn primary text-sm" id="vbGo">Check Rebbi's reading</button></div>
+        <div class="fb" aria-live="polite"></div><div class="fq mt-3"></div></div>`);
+      const st = { a0: false, a1: false, b0: false, b1: false };
+      const vb = $('vb');
+      const X = (yr) => 30 + (yr / 20) * 340;
+      function draw() {
+        const bar = (y, from, to, inA, inB, col) => `<line x1="${X(from)}" y1="${y}" x2="${X(to)}" y2="${y}" stroke="${col}" stroke-width="5" stroke-linecap="butt"/>
+          <circle cx="${X(from)}" cy="${y}" r="6" fill="${inA ? col : '#18140f'}" stroke="${col}" stroke-width="2"/>
+          <circle cx="${X(to)}" cy="${y}" r="6" fill="${inB ? col : '#18140f'}" stroke="${col}" stroke-width="2"/>`;
+        const both = st.a1 && st.b0, none = !st.a1 && !st.b0;
+        $('vbSvg').innerHTML = `<line x1="20" y1="72" x2="380" y2="72" stroke="#5a4e3a"/>
+          ${[[1 / 12, '1 mo'], [5, '5'], [20, '20']].map(([v, l]) => `<line x1="${X(v)}" y1="66" x2="${X(v)}" y2="78" stroke="#a89c87"/><text x="${X(v)}" y="89" fill="#a89c87" font-size="10" text-anchor="middle">${l}</text>`).join('')}
+          ${both ? `<rect x="${X(5) - 12}" y="8" width="24" height="56" rx="4" fill="#d0473a33" stroke="#d0473a"/>` : ''}
+          ${none ? `<rect x="${X(5) - 12}" y="8" width="24" height="56" rx="4" fill="none" stroke="#a89c87" stroke-dasharray="3 3"/>` : ''}
+          ${bar(24, 1 / 12, 5, st.a0, st.a1, '#e2b44f')}${bar(48, 5, 20, st.b0, st.b1, '#93c98a')}`;
+        const l = $('lamp5');
+        l.className = 'lamp ' + (both ? 'bad' : (st.a1 !== st.b0) ? 'ok' : '');
+        l.innerHTML = `<i></i>Year five: ${both ? 'claimed by both verses' : none ? 'in neither bracket' : st.a1 ? 'with the lower bracket' : 'with the upper bracket'}`;
+      }
+      vb.querySelectorAll('.brk').forEach((btn) => btn.addEventListener('click', () => {
+        const k = btn.dataset.v; st[k] = !st[k]; btn.setAttribute('aria-pressed', String(st[k]));
+        btn.querySelector('b').textContent = k.endsWith('0') ? (st[k] ? '[' : '(') : (st[k] ? ']' : ')');
+        draw();
+      }));
+      draw();
+      $('vbGo').addEventListener('click', () => {
+        if (Object.values(st).every(Boolean)) {
+          clink(900); $('vbGo').disabled = true; vb.querySelectorAll('.brk').forEach((x) => (x.disabled = true));
+          vb.querySelector('.fb').innerHTML = note('warn', '<span class="he">שַׁקּוֹלֵי מְשַׁקְּלִי קְרָאֵי</span>: the verses offset each other. Read with Rebbi’s rule, “until five” pulls year five down, and “from five” (which the Torah did not need to write) pulls it up. Without help, nobody knows where year five belongs. ' + sref('18b.3', '18b:3'));
+          pickQ(vb.querySelector('.fq'), {
+            q: 'So what decides it, even for Rebbi?',
+            opts: ['The verbal analogy <span class="he">שָׁנָה / שָׁנָה</span> from the sixtieth year', 'Rabbi Eliezer’s analogy from the Levite census', 'Go with the later verse'],
+            a: 0,
+            ok: 'The mishna’s analogy is needed even for Rebbi: year five goes with the bracket below, just like year sixty. ' + sref('18b.3', '18b:3'),
+          }, () => pickQ(vb.querySelector('.fq'), {
+            q: 'The Gemara notes this analogy is <span class="he t-gold">מוּפְנֶה</span>, “free”: the word “year” is extra in both places. Why does that matter?',
+            opts: ['A free analogy cannot be knocked down by logic, so the mishna’s own objection (a stringency cannot teach a leniency) does not refute it', 'A free analogy only works for stringencies', 'It means Rabbi Eliezer must agree'],
+            a: 0,
+            ok: 'An analogy whose words are not free can be refuted by reasoning, exactly the way the mishna first refuted the comparison. Since both words are extra, it stands. ' + sref('18a.16', '18a:16'),
+          }, () => mark('s3')));
+        } else {
+          miss(); shake(vb);
+          vb.querySelector('.fb').innerHTML = note('no', 'Rebbi reads “from” as including its start and “until” as including its end, in both verses. Turn all four into square brackets.');
+        }
+      });
+    }
+
+    // ---------- Station 4: month grid ----------
+    const MONTHS = ['Tishrei', 'Ḥeshvan', 'Kislev', 'Tevet', 'Shevat', 'Adar', 'Nisan', 'Iyar', 'Sivan', 'Tammuz', 'Av', 'Elul'];
+    const CAL = [
+      { title: 'The Hebrew slave · Exodus 21:2', rows: 7, sale: [0, 6], ans: [6, 6], trap: [6, 0], served: true,
+        ask: 'A Hebrew slave is sold in <b>Nisan</b> of year 1. “Six years he shall work, <span class="he t-gold">וּבַשְּׁבִעִת</span>, and in the seventh he goes free.” Tap the month he walks out.',
+        trapMsg: 'Tishrei begins the world’s seventh year, but he has served only five and a half. The <span class="he">וּ</span>, “<em>and</em> in the seventh,” teaches that sometimes he also works in the seventh calendar year.',
+        ok: 'Nisan of year 7: six full years from the day he was sold. ' + sref('18b.11', '18b:11') },
+      { title: 'A house in a walled city · Leviticus 25:29', rows: 2, sale: [0, 5], ans: [1, 5], trap: [0, 11],
+        ask: 'A house in a walled city is sold in <b>Adar</b> of year 1. The seller may redeem it “within <span class="he t-gold">יָמִים</span>, a full year, after it is sold.” Tap the <b>last</b> month he can still redeem it.',
+        trapMsg: 'Elul is the end of the world’s year. But “a full year after <em>its sale</em>” runs on the house’s own clock.',
+        ok: 'Adar of year 2, up to the anniversary of the sale. After that the house is the buyer’s for good. ' + sref('18b.9', '18b:9') },
+      { title: 'An ancestral field · Leviticus 25:15', rows: 3, sale: [0, 6], ans: [2, 6], trap: [2, 0], crops: true,
+        ask: 'An ancestral field is sold in <b>Nisan</b> of year 1, full of standing grain. The seller may not redeem it for two years: “according to the number of <span class="he t-gold">שְׁנֵי תְבוּאֹת</span>, years of crops.” Tap the <b>first</b> month he may redeem.',
+        trapMsg: 'Counting by the world’s calendar, two years would be over at Tishrei of year 3, and the buyer would have eaten only two harvests. The plural “crops” says otherwise.',
+        ok: 'Nisan of year 3, on the day of the sale. Rashi: if the buyer reaps early that very day, he has eaten <b>three</b> harvests in two years. The number of years and the number of crops need not match. ' + sref('18b.10', '18b:10') },
+    ];
+    let ci = 0;
+    function renderCal() {
+      const c = CAL[ci];
+      $('calTitle').textContent = `Case ${ci + 1} of ${CAL.length} · ${c.title}`;
+      $('calDots').innerHTML = CAL.map((_, i) => `<span class="${i < ci ? 'done' : i === ci ? 'cur' : ''}"></span>`).join('');
+      $('calAsk').innerHTML = c.ask;
+      $('calFb').innerHTML = '';
+      let h = `<div class="mgrid" style="min-width:20rem"><div></div>${MONTHS.map((m) => `<div class="hd" title="${m}">${m.slice(0, 3)}</div>`).join('')}`;
+      for (let y = 0; y < c.rows; y++) {
+        h += `<div class="yr">Year ${y + 1}</div>`;
+        for (let m = 0; m < 12; m++) {
+          const sale = y === c.sale[0] && m === c.sale[1];
+          h += `<button class="mcell ${m === 0 ? 'tishrei' : ''} ${sale ? 'sale' : ''}" data-y="${y}" data-m="${m}" aria-label="${MONTHS[m]}, year ${y + 1}${sale ? ' (sale)' : ''}">${sale ? '✎' : ''}</button>`;
+        }
+      }
+      $('calGrid').innerHTML = h + '</div>';
+    }
+    $('calGrid').addEventListener('click', (e) => {
+      const b = e.target.closest('.mcell'); if (!b || b.disabled) return;
+      const c = CAL[ci], y = +b.dataset.y, m = +b.dataset.m;
+      if (y === c.sale[0] && m === c.sale[1]) return;
+      if (y === c.ans[0] && m === c.ans[1]) {
+        clink(1300);
+        const idx = (yy, mm) => yy * 12 + mm;
+        $('calGrid').querySelectorAll('.mcell').forEach((x) => {
+          x.disabled = true;
+          const k = idx(+x.dataset.y, +x.dataset.m);
+          if (c.served && k > idx(...c.sale) && k < idx(...c.ans)) x.classList.add('served');
+          if (c.crops && +x.dataset.m === 6) x.textContent = '🌾';
+        });
+        b.classList.add('ok'); if (!c.crops) b.textContent = '✓';
+        $('calFb').innerHTML = note('ok', c.ok) + `<div class="row mt-3"><button class="btn primary" id="calNext">${ci < CAL.length - 1 ? 'Next case →' : 'One more: the lamb'}</button></div>`;
+        $('calNext').addEventListener('click', () => { if (ci < CAL.length - 1) { ci++; renderCal(); } else { $('calNext').disabled = true; lambQ(); } });
+        $('calNext').focus();
+      } else {
+        miss(); b.classList.add('no'); shake(b);
+        const isTrap = y === c.trap[0] && m === c.trap[1];
+        $('calFb').innerHTML = note('no', isTrap ? c.trapMsg : `Not ${MONTHS[m]} of year ${y + 1}. Count from the sale, not from Tishrei.`);
+        setTimeout(() => b.classList.remove('no'), 900);
+      }
+    });
+    renderCal();
+
+    function lambQ() {
+      $('lamb').innerHTML = '<div class="card space-y-4" id="lambCard"></div>';
+      pickQ($('lambCard'), {
+        q: 'A lamb is born in <b>Av</b>. Two months later Tishrei arrives and the world starts a new year. Is it still “<span class="he t-gold">כֶּבֶשׂ בֶּן שְׁנָתוֹ</span>, a lamb in its first year”?',
+        opts: ['Yes. Its year is counted from its own birth', 'No. A new year has begun, so it is in its second year'],
+        a: 0,
+        ok: 'Rav Aḥa bar Ya’akov: the verse says <span class="he">בֶּן שְׁנָתוֹ</span>, “in <em>its</em> year,” not <span class="he">בֶּן הַשָּׁנָה</span>, “in <em>the</em> year.” Its own year, not the world’s. ' + sref('18b.8', '18b:8'),
+      }, () => pickQ($('lambCard'), {
+        q: 'The same lamb, a year later: it is a few days past its first birthday, in Av again. Is it still a lamb in its first year?',
+        opts: ['No. Its own year is over, even though the world’s year has not ended', 'Yes, until the next Tishrei'],
+        a: 0,
+        ok: 'Moment to moment cuts both ways: it does not age early at Tishrei, and it does not get extra time until Tishrei either. ' + sref('18b.7', '18b:7'),
+      }, () => mark('s4')));
+    }
+
+    // ---------- Station 5 ----------
+    const SQ = [
+      { q: 'Rav Giddel in Rav’s name: the “son and daughter” in the baraita refers to…', opts: ['Valuations: a valuated boy’s or girl’s age is counted in full years from birth', 'The chapter Yotze Dofen in Nidda', 'The Hebrew maidservant'], a: 0,
+        ok: 'Rav: valuations. ' + sref('18b.12', '18b:12') },
+      { q: 'Rav Yosef says it refers to…', opts: ['The fifth chapter of Nidda, <i>Yotze Dofen</i>, where the ages of sons and daughters come up', 'Valuations', 'The ancestral field'], a: 0,
+        ok: 'Rav Yosef: when that chapter speaks of a boy’s or girl’s years, it means full years even where it does not say so. ' + sref('18b.12', '18b:12') },
+      { q: 'Abaye asks Rav Yosef: “Do you and Rav disagree?” What does Rav Yosef answer?', opts: ['“No. I said one thing and he said another”', '“Yes. Rav holds Yotze Dofen goes by calendar years”', '“Yes. I hold valuations go by calendar years”'], a: 0,
+        ok: '<span class="he">אֲנָא אֲמַרִי חֲדָא, וְהוּא אֲמַר חֲדָא</span>. And it stands to reason: Rav himself says elsewhere that all of Yotze Dofen counts moment to moment. ' + sref('18b.13', '18b:13') },
+      { q: 'Then why did Rav pick valuations for the baraita, and not Yotze Dofen?', opts: ['Every other item on the list has its years written in the Torah, and so do valuations; the ages in Yotze Dofen are not in the Torah', 'Because Yotze Dofen is in a different tractate', 'Because valuations are more common'], a: 0,
+        ok: 'Like the lamb, the house, the field and the slave, the “son and daughter” should be years the Torah writes. Rav Yosef answers: if the baraita meant valuations, the words “a son and a daughter” would not fit it. ' + sref('18b.14-15', '18b:14–15') },
+    ];
+    (function chain(i) { if (i >= SQ.length) return mark('s5'); pickQ($('sonq'), SQ[i], () => chain(i + 1)); })(0);
+  </script>
+</Layout>
