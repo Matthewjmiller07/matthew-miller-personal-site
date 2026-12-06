@@ -1,0 +1,465 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  title="The Fortune Line — Daf Yomi Game: Arakhin 17"
+  description="Arakhin 17: decide which king settled God's mind, stamp each pledge with a rich or a poor price, then draw a man's fortune across time so that the Sages split exactly where the daf says they do: on valuations, and on the leper's three offerings."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;700;900&display=swap" />
+
+  <style is:global>
+    :root { --night:#0c0b09; --card:#17150f; --line:#3a3424; --ink:#ece5d3; --mist:#a59d88; --gold:#e3b649; --ash:#8a93a6; --sage:#93c98a; --coal:#d8584a; }
+    .frank { font-family: 'Frank Ruhl Libre', serif; }
+    .t-ink { color: var(--ink) !important; } .t-mist { color: var(--mist) !important; } .t-gold { color: var(--gold) !important; }
+    .t-ash { color: var(--ash) !important; } .t-sage { color: var(--sage) !important; } .t-coal { color: var(--coal) !important; }
+    a.ref { color: var(--gold) !important; text-decoration: underline; text-underline-offset: 2px; }
+    .stn { border-top: 1px solid var(--line); padding: 2.25rem 0; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; }
+    .btn { border: 1px solid var(--line); border-radius: .4rem; padding: .5rem .8rem; font-size: .95rem; line-height: 1.4; background: transparent; color: var(--ink) !important; cursor: pointer; text-align: start; }
+    .btn:hover:not(:disabled) { background: #241f14; }
+    .btn:disabled { cursor: default; opacity: .5; }
+    .btn.ok { border-color: var(--sage); background: #172618; opacity: 1; } .btn.no { border-color: var(--coal); background: #351a1a; opacity: 1; }
+    .btn.primary { border-color: var(--gold); color: var(--gold) !important; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .note { border-inline-start: 3px solid var(--line); padding: .3rem .8rem; font-size: .93rem; line-height: 1.65; margin-top: .75rem; color: var(--ink) !important; }
+    .note.ok { border-color: var(--sage); } .note.no { border-color: var(--coal); } .note.warn { border-color: var(--gold); }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .lamp { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line); border-radius: 999px; padding: .2rem .7rem; font-size: .85rem; color: var(--ink) !important; }
+    .lamp i { width: .6rem; height: .6rem; border-radius: 50%; background: #403a2c; display: inline-block; }
+    .lamp.ok i { background: var(--sage); box-shadow: 0 0 8px var(--sage); }
+    .kicker { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--mist) !important; }
+    .he { font-family: 'Frank Ruhl Libre', serif; direction: rtl; }
+    .king { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+    .tile { border: 1px solid var(--line); border-radius: .5rem; padding: .7rem; background: #1d1a12; color: var(--ink) !important; cursor: pointer; text-align: start; }
+    .tile:hover:not(:disabled) { border-color: var(--gold); }
+    .tile.ok { border-color: var(--sage); background: #172618; } .tile.no { border-color: var(--coal); }
+    .tile .he { display: block; font-size: 1.15rem; color: var(--gold) !important; }
+    .bill { display: grid; grid-template-columns: 1fr auto; gap: .8rem; align-items: center; border: 1px dashed var(--line); border-radius: .5rem; padding: .8rem; background: #1b1810; }
+    .stamp { font-weight: 900; letter-spacing: .12em; text-transform: uppercase; border: 3px double currentColor; border-radius: .3rem; padding: .25rem .6rem; transform: rotate(-8deg); display: inline-block; }
+    .stamp.rich { color: var(--gold) !important; } .stamp.poor { color: var(--ash) !important; }
+    @keyframes thunk { 0% { transform: rotate(-8deg) scale(2.2); opacity: 0 } 70% { transform: rotate(-8deg) scale(.92); opacity: 1 } 100% { transform: rotate(-8deg) scale(1) } }
+    .stamp.new { animation: thunk .35s ease-out; }
+    .chart { touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: .4rem; overflow: hidden; }
+    .seg button { padding: .3rem .65rem; font-size: .85rem; background: transparent; color: var(--mist) !important; cursor: pointer; border: 0; }
+    .seg button[aria-pressed="true"].r { background: #2b2410; color: var(--gold) !important; }
+    .seg button[aria-pressed="true"].p { background: #1e2230; color: var(--ash) !important; }
+    .region { display: flex; flex-direction: column; gap: .25rem; font-size: .8rem; color: var(--mist) !important; }
+    .chip { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .15rem .65rem; font-size: .85rem; border: 1px solid var(--line); color: var(--ink) !important; }
+    .chip.rich { border-color: var(--gold); } .chip.poor { border-color: var(--ash); }
+    .chal { font-size: 1.05rem; line-height: 1.6; color: var(--ink) !important; }
+    .dots { display: flex; gap: .35rem; } .dots span { width: .55rem; height: .55rem; border-radius: 50%; background: #403a2c; display: inline-block; }
+    .dots span.done { background: var(--sage); } .dots span.cur { background: var(--gold); }
+    @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
+    .shake { animation: shake .3s ease 2; }
+    @media (prefers-reduced-motion: reduce) { .shake, .stamp.new { animation: none; } }
+    @media (max-width: 560px) { .king { grid-template-columns: 1fr; } .bill { grid-template-columns: 1fr; } }
+  </style>
+
+  <main class="min-h-screen" style="background: radial-gradient(ellipse at top, #2a2212 0%, var(--night) 55%);">
+    <div class="max-w-3xl mx-auto px-4 py-10">
+      <p class="kicker"><a class="ref" href="/daf/">Daf Yomi Arcade</a> · Arakhin 17 · ערכין י״ז</p>
+      <h1 class="frank text-4xl md:text-5xl font-black mt-2 t-ink">The Fortune Line</h1>
+      <p class="t-mist mt-3 leading-relaxed">
+        Rabbi Eliezer the Great opens the daf: had God judged even Abraham, Isaac and Jacob by the strict letter of the law, they could not have stood.
+        Then the daf asks about money. A man pledges a valuation, or the offerings of a leper, while he is poor. Then he gets rich, or he goes broke.
+        Whose wallet sets the price, and at what moment? Four stations. In the last two you draw a man's fortune across time and watch the Sages rule on it.
+      </p>
+      <div id="score" class="row mt-5" aria-live="polite"></div>
+
+      <!-- Station 1 -->
+      <section class="stn" aria-labelledby="h1s">
+        <p class="kicker">Station 1 · 17a:3–7</p>
+        <h2 id="h1s" class="text-2xl font-bold t-ink mt-1">Two kings “in the beginning”</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          <span class="he t-gold">דּוֹר לְפִי פַּרְנָס, וְחַד אָמַר: פַּרְנָס לְפִי דוֹרוֹ</span>: one Sage says the generation follows its leader, and the other says the leader follows his generation.
+          Jeremiah uses <span class="he t-gold">בְּרֵאשִׁית</span>, “in the beginning,” for only two reigns. Rabbi Yoḥanan, citing Rabbi Shimon ben Yoḥai, reads it as God wanting to send the world back to the chaos before Creation.
+          For each king, who settled God's mind?
+        </p>
+        <div class="card mt-4 space-y-4" id="kings"></div>
+        <div id="s1q" class="mt-4"></div>
+      </section>
+
+      <!-- Station 2 -->
+      <section class="stn" aria-labelledby="h2s">
+        <p class="kicker">Station 2 · 17a:9–17b:5</p>
+        <h2 id="h2s" class="text-2xl font-bold t-ink mt-1">Stamp the pledge</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          <span class="he t-gold">הֶשֵּׂג יָד בַּנּוֹדֵר</span>: for valuations, affordability goes by <em>the one who vows</em> (“according to the means of him who vowed,” <a class="ref" href="https://www.sefaria.org/Leviticus.27.8" target="_blank" rel="noopener">Leviticus 27:8</a>).
+          <span class="he t-gold">אֲבָל בַּקׇּרְבָּנוֹת אֵינוֹ כֵּן</span>: with a leper's offerings it is different. Each bill below names who pledged and for whom. Stamp it with the price the Temple treasurer collects.
+        </p>
+        <div class="card mt-4">
+          <div class="row justify-between"><span class="kicker" id="billCount"></span></div>
+          <div id="billBox" class="mt-3" aria-live="polite"></div>
+          <div class="row mt-3">
+            <button class="btn" id="stRich"><span class="stamp rich">Rich</span></button>
+            <button class="btn" id="stPoor"><span class="stamp poor">Poor</span></button>
+          </div>
+          <div id="s2fb" aria-live="polite"></div>
+          <div id="ledger" class="mt-4 space-y-1 text-sm"></div>
+        </div>
+      </section>
+
+      <!-- Station 3 -->
+      <section class="stn" aria-labelledby="h3s">
+        <p class="kicker">Station 3 · 17b:6–9</p>
+        <h2 id="h3s" class="text-2xl font-bold t-ink mt-1">Draw the fortune: a valuation</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          The mishna: poor at the vow and then rich, or rich at the vow and then poor, he pays a rich man's valuation.
+          Being rich at payment counts because he now has the means, and being rich at the vow counts because <span class="he t-gold">עַל פִּי</span> points to the moment his mouth (<span class="he">פֶּה</span>) spoke.
+          Rabbi Yehuda goes further: <span class="he t-gold">וְאִם מָךְ הוּא</span>, “if <em>he</em> is poor,” so he is poor only if he stays poor from beginning to end.
+          Draw on the chart (above the line is rich, below is poor), or set each stretch with the buttons. Then take him to the treasurer.
+        </p>
+        <div class="card mt-4" id="valGame"></div>
+      </section>
+
+      <!-- Station 4 -->
+      <section class="stn" aria-labelledby="h4s">
+        <p class="kicker">Station 4 · 17b:7, 10–14</p>
+        <h2 id="h4s" class="text-2xl font-bold t-ink mt-1">Draw the fortune: a leper's purification</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          A recovered leper brings birds on his first day. On the eighth day he brings a guilt offering (<span class="he">אָשָׁם</span>), then a sin offering (<span class="he">חַטָּאת</span>), then a burnt offering (<span class="he">עוֹלָה</span>).
+          If he is rich, the sin and burnt offerings are lambs. If he is poor, they are a pair of birds (<a class="ref" href="https://www.sefaria.org/Leviticus.14.10-22" target="_blank" rel="noopener">Leviticus 14</a>).
+          What if his fortune changes partway through? Mishna Nega'im (cited on <a class="ref" href="https://www.sefaria.org/Arakhin.17b.11-12" target="_blank" rel="noopener">17b:11–12</a>) records three answers: <b class="t-ink">everything follows</b> the sin offering (Rabbi Shimon),
+          the guilt offering (Rabbi Yehuda), or the birds (Rabbi Eliezer ben Ya'akov). Draw his fortune so the Sages split the way each challenge asks.
+        </p>
+        <div class="card mt-4" id="lepGame"></div>
+        <div id="why" class="mt-4"></div>
+      </section>
+
+      <section class="stn" aria-labelledby="hl">
+        <h2 id="hl" class="text-xl font-bold t-ink">Learn the real daf</h2>
+        <ul class="mt-3 space-y-2 t-ink list-disc ps-5">
+          <li><a class="ref" href="https://www.sefaria.org/Arakhin.17a" target="_blank" rel="noopener">Arakhin 17a</a> and <a class="ref" href="https://www.sefaria.org/Arakhin.17b" target="_blank" rel="noopener">17b</a> on Sefaria</li>
+          <li><a class="ref" href="https://www.sefaria.org/Rabbeinu_Gershom_on_Arakhin.17a" target="_blank" rel="noopener">Rabbeinu Gershom</a> (48 comments on the daf) · <a class="ref" href="https://www.sefaria.org/Rashi_on_Arakhin.17a" target="_blank" rel="noopener">Rashi on 17a</a> · <a class="ref" href="https://www.sefaria.org/Rashi_on_Arakhin.17b" target="_blank" rel="noopener">17b</a> (38) · <a class="ref" href="https://www.sefaria.org/Steinsaltz_on_Arakhin.17a" target="_blank" rel="noopener">Steinsaltz</a> (36) · <a class="ref" href="https://www.sefaria.org/Tosafot_on_Arakhin.17a" target="_blank" rel="noopener">Tosafot</a></li>
+          <li>The verses: <a class="ref" href="https://www.sefaria.org/Leviticus.27.8" target="_blank" rel="noopener">Leviticus 27:8</a> (valuations), <a class="ref" href="https://www.sefaria.org/Leviticus.14.21" target="_blank" rel="noopener">14:21</a> and <a class="ref" href="https://www.sefaria.org/Leviticus.14.32" target="_blank" rel="noopener">14:32</a> (the poor leper), <a class="ref" href="https://www.sefaria.org/Jeremiah.26.1" target="_blank" rel="noopener">Jeremiah 26:1</a> and <a class="ref" href="https://www.sefaria.org/Jeremiah.28.1" target="_blank" rel="noopener">28:1</a></li>
+          <li>The three-way dispute at its source: <a class="ref" href="https://www.sefaria.org/Mishnah_Negaim.14.11" target="_blank" rel="noopener">Mishna Nega'im 14:11</a></li>
+        </ul>
+        <p class="t-mist mt-4 text-sm leading-relaxed">
+          Not in the game: why the mishna says “vow” when it means “valuation” (it borrows the verse's word, <a class="ref" href="https://www.sefaria.org/Arakhin.17a.13-14" target="_blank" rel="noopener">17a:13–14</a>);
+          and the Gemara's final challenge to Rabbi Yehuda from <a class="ref" href="https://www.sefaria.org/Leviticus.5.1" target="_blank" rel="noopener">Leviticus 5:1</a>, about a witness who became the litigant's son-in-law, or went deaf or blind, between seeing and testifying (<a class="ref" href="https://www.sefaria.org/Arakhin.17b.16-17" target="_blank" rel="noopener">17b:16–17</a>). Its answer continues on tomorrow's daf.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <script is:inline>
+    const $ = (id) => document.getElementById(id);
+    const sref = (r, label) => `<a class="ref" href="https://www.sefaria.org/Arakhin.${r}" target="_blank" rel="noopener">${label || r.replace('.', ':')}</a>`;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const score = {};
+    const STN = { s1: 'Kings', s2: 'Stamps', s3: 'Valuation', s4: 'Purification' };
+    function mark(k) { score[k] = true; renderScore(); }
+    function renderScore() {
+      $('score').innerHTML = Object.entries(STN).map(([k, n]) => `<span class="lamp ${score[k] ? 'ok' : ''}"><i></i>${n}</span>`).join('')
+        + (Object.keys(score).length === 4 ? '<span class="lamp ok"><i></i><b class="t-sage">Daf complete</b></span>' : '');
+    }
+    renderScore();
+    const note = (cls, html) => `<p class="note ${cls}">${html}</p>`;
+    const shake = (el) => { if (reduce) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); };
+    const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    let actx;
+    function clink(f = 1320, t = 0) {
+      if (reduce) return;
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        const now = actx.currentTime + t, o = actx.createOscillator(), g = actx.createGain();
+        o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.12, now + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+        o.connect(g).connect(actx.destination); o.start(now); o.stop(now + 0.4);
+      } catch (e) {}
+    }
+
+    // ---------- Station 1: kings ----------
+    const KINGS = [
+      { name: 'Jehoiakim', he: 'יְהוֹיָקִים', verse: 'Jeremiah.26.1', vlabel: 'Jeremiah 26:1', king: 'did evil in the eyes of God', gen: 'a good generation', ans: 'gen',
+        why: 'On account of Jehoiakim God sought to return the world to chaos. Then He looked at the people of his generation, and His mind was settled.' },
+      { name: 'Zedekiah', he: 'צִדְקִיָּהוּ', verse: 'Jeremiah.28.1', vlabel: 'Jeremiah 28:1', king: 'a good king', gen: 'a generation that was not good', ans: 'king',
+        why: 'On account of Zedekiah’s generation God sought to return the world to chaos. Then He looked at Zedekiah, and His mind was settled.' },
+    ];
+    const kingDone = {};
+    $('kings').innerHTML = KINGS.map((k, i) => `
+      <div>
+        <p class="t-ink"><b class="he t-gold text-lg">${k.he}</b> · ${k.name}, “in the beginning of the reign…” (<a class="ref" href="https://www.sefaria.org/${k.verse}" target="_blank" rel="noopener">${k.vlabel}</a>)</p>
+        <div class="king mt-2">
+          <button class="tile" data-k="${i}" data-a="king"><span class="he">הַמֶּלֶךְ</span>The king: ${k.king}</button>
+          <button class="tile" data-k="${i}" data-a="gen"><span class="he">הַדּוֹר</span>His generation: ${k.gen}</button>
+        </div>
+        <div id="kfb${i}" aria-live="polite"></div>
+      </div>`).join('');
+    document.querySelectorAll('#kings .tile').forEach((b) => b.addEventListener('click', () => {
+      const i = +b.dataset.k, k = KINGS[i];
+      if (kingDone[i]) return;
+      if (b.dataset.a === k.ans) {
+        kingDone[i] = true; b.classList.add('ok');
+        b.parentElement.querySelectorAll('.tile').forEach((t) => (t.disabled = true));
+        $('kfb' + i).innerHTML = note('ok', `${k.why} (${sref('17a.6', '17a:6')})`);
+        clink(1100);
+        if (kingDone[0] && kingDone[1]) askHarsh();
+      } else {
+        b.classList.add('no'); shake(b);
+        $('kfb' + i).innerHTML = note('no', 'Look again at who was good in this pair, the king or the people.');
+      }
+    }));
+    function askHarsh() {
+      const opts = shuffle([
+        { t: 'Righteousness: a good leader means a good generation', ok: false, f: 'The two kings just disproved that: Zedekiah was good and his generation was not, and with Jehoiakim it was the other way around (17a:4).' },
+        { t: 'Harshness and gentleness: a harsh leader goes with a harsh generation, a gentle one with a gentle one', ok: true, f: '<span class="he t-gold">אֶלָּא לְעִנְיַן תּוּקְפָּא וְנִיחוּתָא קָאָמְרִינַן</span>. Rather, the dispute is about harshness and gentleness. One Sage says the leader sets the tone, the other says the generation gets the leader it deserves.' },
+        { t: 'Wealth: a rich king goes with a rich generation', ok: false, f: 'That would suit the rest of today’s daf, but the Gemara does not say it.' },
+      ]);
+      $('s1q').innerHTML = `<div class="card"><p class="t-ink">Then the two Sages cannot be arguing about righteousness. What does the Gemara say they are arguing about (${sref('17a.7', '17a:7')})?</p>
+        <div class="grid gap-2 mt-3">${opts.map((o, j) => `<button class="btn" data-j="${j}">${o.t}</button>`).join('')}</div><div id="s1fb" aria-live="polite"></div></div>`;
+      $('s1q').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+        const o = opts[+b.dataset.j];
+        b.classList.add(o.ok ? 'ok' : 'no');
+        $('s1fb').innerHTML = note(o.ok ? 'ok' : 'no', o.f);
+        if (o.ok) { $('s1q').querySelectorAll('button').forEach((x) => (x.disabled = true)); mark('s1'); } else shake(b);
+      }));
+    }
+
+    // ---------- Station 2: stamps ----------
+    const BILLS = [
+      { who: 'A poor man', what: 'vows the <b>valuation</b> of a rich man', ans: 'poor', seg: '17a.10',
+        f: 'Affordability goes by the one who vows. The rich man owes nothing, so the poor man pays whatever the priest assesses he can afford.' },
+      { who: 'A rich man', what: 'vows the <b>valuation</b> of a poor man', ans: 'rich', seg: '17a.10',
+        f: 'The vower is rich, so he pays the full sum the Torah fixes for that age and sex.' },
+      { who: 'A rich man', what: 'says “my valuation is upon me.” A poor man hears and says “what he said is upon me.” <i>According to Rabbi Yehuda HaNasi</i>, what does the poor man pay?', ans: 'rich', seg: '17a.12',
+        f: 'Rebbi: <span class="he t-gold">אַף בָּעֲרָכִין כֵּן</span>. Here the rich man himself owes his valuation, and the poor man took on that same debt, so he pays a rich man’s valuation. It works like the leper’s offering.' },
+      { who: 'A poor man', what: 'vows to bring the <b>offerings of a poor leper</b>', ans: 'poor', seg: '17a.17-18',
+        f: 'Rabbi Yitzḥak explains the mishna as a poor man vowing. Rav Adda bar Ahava finds him in the verse: “and his means do not suffice” (Lev. 14:21) includes the poor vower too.' },
+      { who: 'A poor man', what: 'vows to bring the <b>offerings of a rich leper</b>', ans: 'rich', seg: '17b.1-3',
+        f: 'This is what the mishna means by “with offerings it is not so.” The vower is poor, but the leper is rich, so he brings a rich man’s offering. The baraita derives it from “and if <i>he</i> is poor”: the poor offering is only for a leper who is himself poor.' },
+      { who: 'A rich man', what: 'vows to bring the <b>offerings of a poor leper</b>', ans: 'rich', seg: '17a.19',
+        f: 'A rich vower brings a rich man’s offering (17a:19). According to Rebbi, that is exactly what “and if he is poor” comes to teach (17b:5).' },
+    ];
+    const billOrder = shuffle(BILLS.map((_, i) => i));
+    let billIx = 0, billMiss = 0;
+    function showBill() {
+      if (billIx >= billOrder.length) {
+        $('billBox').innerHTML = note('ok', '<b>All six bills are stamped.</b> For valuations, the price follows the one who vows, unless, per Rebbi, he took on someone else’s existing debt. For a leper’s offerings, the poor price applies only when both the leper and the vower are poor.');
+        $('stRich').disabled = $('stPoor').disabled = true; $('billCount').textContent = 'Done';
+        mark('s2'); return;
+      }
+      const b = BILLS[billOrder[billIx]];
+      $('billCount').textContent = `Bill ${billIx + 1} of ${BILLS.length}`;
+      $('billBox').innerHTML = `<div class="bill"><p class="t-ink leading-relaxed"><b>${b.who}</b> ${b.what}</p><span id="slot" class="t-mist text-sm">unstamped</span></div>`;
+    }
+    function stamp(kind) {
+      if (billIx >= billOrder.length) return;
+      const b = BILLS[billOrder[billIx]];
+      if (kind === b.ans) {
+        $('slot').innerHTML = `<span class="stamp ${kind} new">${kind}</span>`;
+        clink(kind === 'rich' ? 1480 : 990);
+        $('s2fb').innerHTML = note('ok', `${b.f} (${sref(b.seg, b.seg.replace('.', ':'))})`);
+        $('ledger').insertAdjacentHTML('afterbegin', `<p class="t-mist">${billIx + 1}. ${b.who} — ${b.what.replace(/<[^>]+>/g, '').slice(0, 60)}${b.what.length > 60 ? '…' : ''} → <b class="${kind === 'rich' ? 't-gold' : 't-ash'}">${kind}</b></p>`);
+        billIx++;
+        setTimeout(showBill, reduce ? 0 : 450);
+      } else {
+        billMiss++; shake($('billBox'));
+        $('s2fb').innerHTML = note('no', b.seg.startsWith('17a.1') && b.ans === 'poor'
+          ? 'Whose means does the verse name? “According to the means of <i>him who vowed</i>.”'
+          : 'Not that stamp. Ask who actually owes the debt, and whose poverty the verse is talking about.');
+      }
+    }
+    $('stRich').addEventListener('click', () => stamp('rich'));
+    $('stPoor').addEventListener('click', () => stamp('poor'));
+    showBill();
+
+    // ---------- Fortune chart engine ----------
+    const N = 60, X0 = 30, X1 = 590, TH = 120;
+    const xOf = (i) => X0 + (i * (X1 - X0)) / (N - 1);
+    function makeChart(host, cfg) {
+      const st = { ys: new Array(N).fill(165), onChange: null };
+      host.innerHTML = `
+        <svg class="chart w-full h-auto" viewBox="0 0 620 250" role="img" aria-label="${cfg.label}">
+          <rect x="${X0}" y="20" width="${X1 - X0}" height="${TH - 20}" fill="#2a2210" opacity=".55"/>
+          <rect x="${X0}" y="${TH}" width="${X1 - X0}" height="${200 - TH}" fill="#1a1e28" opacity=".7"/>
+          <text x="${X0 + 6}" y="36" font-size="12" fill="#e3b649">RICH</text>
+          <text x="${X0 + 6}" y="194" font-size="12" fill="#8a93a6">POOR</text>
+          <line x1="${X0}" x2="${X1}" y1="${TH}" y2="${TH}" stroke="#6b6046" stroke-dasharray="4 4"/>
+          ${cfg.marks.map((m) => `<line x1="${xOf(m.i)}" x2="${xOf(m.i)}" y1="16" y2="204" stroke="#6b6046" stroke-width="1"/>
+            <text x="${xOf(m.i)}" y="222" font-size="12" text-anchor="middle" fill="#ece5d3">${m.label}</text>
+            <text x="${xOf(m.i)}" y="238" font-size="11" text-anchor="middle" fill="#a59d88">${m.sub || ''}</text>`).join('')}
+          ${(cfg.decor || '')}
+          <path class="ln" d="" fill="none" stroke="#ece5d3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          ${cfg.marks.map((m, k) => `<circle class="md" data-k="${k}" cx="${xOf(m.i)}" cy="0" r="7" stroke="#0c0b09" stroke-width="2"/>`).join('')}
+        </svg>
+        <div class="row mt-3" style="gap:.9rem">${cfg.regions.map((r, k) => `<div class="region"><span>${r.label}</span>
+          <div class="seg" role="group" aria-label="${r.label}"><button class="r" data-r="${k}" data-v="rich" aria-pressed="false">Rich</button><button class="p" data-r="${k}" data-v="poor" aria-pressed="false">Poor</button></div></div>`).join('')}</div>`;
+      const svg = host.querySelector('svg'), path = host.querySelector('.ln');
+      const dots = host.querySelectorAll('.md');
+      function render() {
+        path.setAttribute('d', st.ys.map((y, i) => `${i ? 'L' : 'M'}${xOf(i).toFixed(1)} ${y.toFixed(1)}`).join(' '));
+        dots.forEach((d) => { const y = st.ys[cfg.marks[+d.dataset.k].i]; d.setAttribute('cy', y); d.setAttribute('fill', y < TH ? '#e3b649' : '#8a93a6'); });
+        host.querySelectorAll('.seg button').forEach((b) => {
+          const r = cfg.regions[+b.dataset.r], slice = st.ys.slice(r.a, r.b + 1);
+          const all = slice.every((y) => (b.dataset.v === 'rich' ? y < TH : y >= TH));
+          b.setAttribute('aria-pressed', all ? 'true' : 'false');
+        });
+        if (st.onChange) st.onChange();
+      }
+      function toLocal(ev) {
+        const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+        const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+        return { i: Math.round(((p.x - X0) / (X1 - X0)) * (N - 1)), y: Math.max(28, Math.min(196, p.y)) };
+      }
+      let last = null;
+      function paint(ev) {
+        const { i, y } = toLocal(ev);
+        const ci = Math.max(0, Math.min(N - 1, i));
+        if (last && last.i !== ci) {
+          const s = Math.sign(ci - last.i);
+          for (let j = last.i; j !== ci; j += s) st.ys[j] = last.y + ((y - last.y) * (j - last.i)) / (ci - last.i);
+        }
+        st.ys[ci] = y; last = { i: ci, y }; render();
+      }
+      svg.addEventListener('pointerdown', (ev) => { ev.preventDefault(); svg.setPointerCapture(ev.pointerId); last = null; paint(ev); });
+      svg.addEventListener('pointermove', (ev) => { if (svg.hasPointerCapture(ev.pointerId)) paint(ev); });
+      svg.addEventListener('pointerup', () => { last = null; });
+      host.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+        const r = cfg.regions[+b.dataset.r], y = b.dataset.v === 'rich' ? 62 : 165;
+        for (let j = r.a; j <= r.b; j++) st.ys[j] = y;
+        // soften the joins
+        render();
+      }));
+      st.set = (ys) => { st.ys = ys.slice(); render(); };
+      st.rich = (i) => st.ys[i] < TH;
+      st.anyRich = (a, b) => st.ys.slice(a, b + 1).some((y) => y < TH);
+      render();
+      return st;
+    }
+
+    function runChallenges(host, cfg, done) {
+      host.innerHTML = `<div class="row justify-between"><span class="kicker" id="${cfg.id}k"></span><div class="dots" id="${cfg.id}d"></div></div>
+        <p class="chal mt-2" id="${cfg.id}c"></p>
+        <div id="${cfg.id}chart" class="mt-3"></div>
+        <div class="row mt-3"><button class="btn primary" id="${cfg.id}go">${cfg.go}</button><button class="btn" id="${cfg.id}reset">Reset line</button></div>
+        <div id="${cfg.id}v" class="row mt-3" aria-live="polite"></div>
+        <div id="${cfg.id}fb" aria-live="polite"></div>`;
+      const chart = makeChart($(cfg.id + 'chart'), cfg.chart);
+      let ix = 0, solved = false;
+      const dots = () => { $(cfg.id + 'd').innerHTML = cfg.ch.map((_, k) => `<span class="${k < ix ? 'done' : k === ix ? 'cur' : ''}"></span>`).join(''); };
+      function load() {
+        solved = false;
+        if (ix >= cfg.ch.length) { $(cfg.id + 'c').innerHTML = cfg.finale; $(cfg.id + 'go').disabled = true; dots(); $(cfg.id + 'k').textContent = 'All challenges met'; done(); return; }
+        $(cfg.id + 'k').textContent = `Challenge ${ix + 1} of ${cfg.ch.length}`;
+        $(cfg.id + 'c').innerHTML = cfg.ch[ix].t;
+        $(cfg.id + 'go').textContent = cfg.go;
+        $(cfg.id + 'v').innerHTML = ''; $(cfg.id + 'fb').innerHTML = '';
+        chart.set(new Array(N).fill(165));
+        dots();
+      }
+      chart.onChange = () => { if (solved) return; $(cfg.id + 'v').innerHTML = ''; };
+      $(cfg.id + 'reset').addEventListener('click', () => { if (!solved) chart.set(new Array(N).fill(165)); });
+      $(cfg.id + 'go').addEventListener('click', () => {
+        if (solved) { ix++; load(); return; }
+        const verdicts = cfg.judge(chart);
+        $(cfg.id + 'v').innerHTML = verdicts.map((v) => `<span class="chip ${v.rich ? 'rich' : 'poor'}">${v.who}: <b class="${v.rich ? 't-gold' : 't-ash'}">${v.rich ? 'rich' : 'poor'}</b></span>`).join('');
+        const c = cfg.ch[ix], res = c.test(chart, verdicts);
+        if (res === true) {
+          solved = true; clink(1320); clink(1760, 0.12);
+          $(cfg.id + 'fb').innerHTML = note('ok', c.ok);
+          $(cfg.id + 'go').textContent = ix + 1 < cfg.ch.length ? 'Next challenge →' : 'Finish';
+        } else {
+          shake($(cfg.id + 'chart'));
+          $(cfg.id + 'fb').innerHTML = note('no', res);
+        }
+      });
+      load();
+    }
+
+    // ---------- Station 3: valuation ----------
+    const V = { vow: 5, pay: 54 };
+    runChallenges($('valGame'), {
+      id: 'v', go: 'Bring him to the treasurer',
+      chart: {
+        label: 'A man’s wealth from the moment of his vow to the moment he pays',
+        marks: [{ i: V.vow, label: 'The vow', sub: 'עַל פִּי' }, { i: V.pay, label: 'Payment', sub: 'הַשָּׂגַת יָד' }],
+        regions: [{ label: 'At the vow', a: 0, b: 10 }, { label: 'In between', a: 11, b: 48 }, { label: 'At payment', a: 49, b: 59 }],
+      },
+      judge: (c) => [
+        { who: 'Tanna Kamma', rich: c.rich(V.vow) || c.rich(V.pay) },
+        { who: 'Rabbi Yehuda', rich: c.anyRich(0, N - 1) },
+      ],
+      ch: [
+        { t: 'He made his vow as a <b>pauper</b>. Draw a fortune that makes <b>everyone</b> charge him a rich man’s valuation.',
+          test: (c, v) => c.rich(V.vow) ? 'He has to be poor at the moment of the vow.' : v.every((x) => x.rich) || 'The Tanna Kamma still sees a poor man. When else does his wealth count?',
+          ok: '<span class="he t-gold">הָיָה עָנִי וְהֶעֱשִׁיר — נוֹתֵן עֵרֶךְ עָשִׁיר</span>. When he comes to pay, “his hand reaches” (Lev. 27:8): he has the means now. ' + sref('17b.8', '17b:8') },
+        { t: 'He was <b>rich</b> when he vowed but is <b>broke</b> when the collector comes. Draw it and see who still charges the rich price.',
+          test: (c, v) => !c.rich(V.vow) ? 'Start him rich at the vow.' : c.rich(V.pay) ? 'Make him poor when he pays.' : v.every((x) => x.rich) || 'Hmm, someone ruled poor. Check the vow point.',
+          ok: '<span class="he t-gold">עָשִׁיר וְהֶעֱנִי — נוֹתֵן עֵרֶךְ עָשִׁיר</span>. <span class="he">עַל פִּי</span>, “by the mouth”: what counts is what he was worth when the words left his mouth. ' + sref('17b.8', '17b:8') },
+        { t: 'Now make the Sages <b>split</b>: the Tanna Kamma charges him the poor price and Rabbi Yehuda charges the rich one.',
+          test: (c, v) => (!v[0].rich && v[1].rich) || (v[0].rich ? 'The Tanna Kamma sees wealth at the vow or at payment. Keep both of those poor.' : 'Rabbi Yehuda sees a man who was poor the whole time. Give him a moment of wealth somewhere.'),
+          ok: '<span class="he t-gold">עָנִי וְהֶעֱשִׁיר וְחָזַר וְהֶעֱנִי — נוֹתֵן עֵרֶךְ עָשִׁיר</span>. For Rabbi Yehuda, “<i>if he</i> is poor” means poor “from his beginning to his end.” A stretch of wealth in the middle makes him rich. ' + sref('17b.9', '17b:9') },
+        { t: 'Finally, draw the one fortune that gets the <b>poor man’s</b> price from <b>everyone</b>.',
+          test: (c, v) => v.every((x) => !x.rich) || 'Someone still sees a rich man. Rabbi Yehuda looks at the whole line, not only the endpoints.',
+          ok: '<span class="he t-gold">עַד שֶׁיְּהֵא בְּמָכוּתוֹ מִתְּחִלָּתוֹ וְעַד סוֹפוֹ</span>. Only a man poor from start to finish is “poor” for everyone. The priest then assesses what he can afford. ' + sref('17b.9', '17b:9') },
+      ],
+      finale: 'The valuation is settled. One question remains: Rabbi Yehuda reads “<i>if he</i> is poor” as “from beginning to end” here. The leper’s verse says the same words, <span class="he t-gold">וְאִם דַּל הוּא</span>. Does he read it the same way there? See the next station.',
+    }, () => mark('s3'));
+
+    // ---------- Station 4: leper ----------
+    const L = { birds: 4, asham: 43, chatat: 49, olah: 55 };
+    const ship = `<g aria-hidden="true" opacity=".85"><path d="M150 205 l40 0 l-6 9 l-28 0 z" fill="#6b6046"/><line x1="170" y1="205" x2="170" y2="186" stroke="#6b6046"/><path d="M171 187 l12 15 l-12 0 z" fill="#a59d88"/></g>`;
+    runChallenges($('lepGame'), {
+      id: 'l', go: 'Bring the offerings',
+      chart: {
+        label: 'A leper’s wealth from the birds on day one to the three offerings on day eight',
+        marks: [{ i: L.birds, label: 'Birds', sub: 'day 1' }, { i: L.asham, label: 'Guilt', sub: 'day 8' }, { i: L.chatat, label: 'Sin', sub: '' }, { i: L.olah, label: 'Burnt', sub: '' }],
+        regions: [{ label: 'Birds (day 1)', a: 0, b: 9 }, { label: 'The week', a: 10, b: 39 }, { label: 'Guilt offering', a: 40, b: 46 }, { label: 'Sin offering', a: 47, b: 52 }, { label: 'Burnt offering', a: 53, b: 59 }],
+        decor: ship,
+      },
+      judge: (c) => [
+        { who: 'R. Shimon (sin)', rich: c.rich(L.chatat) },
+        { who: 'R. Yehuda (guilt)', rich: c.rich(L.asham) },
+        { who: 'R. Eliezer b. Ya’akov (birds)', rich: c.rich(L.birds) },
+      ],
+      ch: [
+        { t: 'Make <b>Rabbi Shimon</b> require lambs for the burnt offering while <b>Rabbi Yehuda</b> allows birds.',
+          test: (c, v) => (v[0].rich && !v[1].rich) || (!v[0].rich ? 'Rabbi Shimon only looks at the moment of the sin offering.' : 'Rabbi Yehuda looks at the guilt offering, which comes first that morning. Keep him poor there.'),
+          ok: 'Poor at the guilt offering, rich by the sin offering a moment later. <span class="he t-gold">הַכֹּל הוֹלֵךְ אַחַר חַטָּאת</span> for Rabbi Shimon, <span class="he t-gold">אַחַר אָשָׁם</span> for Rabbi Yehuda. ' + sref('17b.11-12', '17b:11–12') },
+        { t: 'Make <b>Rabbi Eliezer ben Ya’akov</b> the <b>only</b> one who requires the rich offerings.',
+          test: (c, v) => (v[2].rich && !v[0].rich && !v[1].rich) || (!v[2].rich ? 'He goes by the birds, all the way back on day one.' : 'The other two must see a poor man on day eight.'),
+          ok: '<span class="he t-gold">הַכֹּל הוֹלֵךְ אַחַר צִפֳּרִים</span>. He was rich when he brought the birds, so for Rabbi Eliezer ben Ya’akov the whole purification is a rich man’s. ' + sref('17b.12', '17b:12') },
+        { t: 'He is <b>poor</b> at the birds, the guilt offering and the sin offering, and <b>rich</b> by the time the burnt offering goes up. Make it happen, then see what he brings for it.',
+          test: (c, v) => (!c.rich(L.birds) && !c.rich(L.asham) && !c.rich(L.chatat) && c.rich(L.olah)) || 'Poor at the first three marks, rich at the burnt offering.',
+          ok: 'Birds from everyone. Even rich at the burnt offering itself, <span class="he t-gold">הַכֹּל</span> (everything) follows an earlier offering: if he was poor at the sin offering, “he brings the burnt offering of a destitute individual.” ' + sref('17b.11', '17b:11') },
+        { t: 'Poor at the birds, rich during <b>the week</b> in between, poor again on day eight. His ship is somewhere at sea with ten thousand on board. Rabbi Yehuda said “beginning to end” for valuations. What about here?',
+          test: (c, v) => (!c.rich(L.birds) && c.anyRich(10, 39) && !c.rich(L.asham) && !c.rich(L.chatat)) || 'Poor at the birds, rich somewhere in the week, poor at the guilt and sin offerings.',
+          ok: 'Poor for all three, Rabbi Yehuda included. So <b>everyone</b> agrees a leper can bring the poor offerings without being poor from beginning to end. And the ship? <span class="he t-gold">אֵין לַהֶקְדֵּשׁ בָּהּ כְּלוּם</span>: wealth that has not arrived yet counts for nothing (17b:7). ' + sref('17b.12', '17b:12') },
+      ],
+      finale: 'So why doesn’t Rabbi Yehuda read <span class="he">וְאִם דַּל הוּא</span> the way he reads <span class="he">וְאִם מָךְ הוּא</span>? Because for the leper, a separate verse sets the moment. Find out how each Sage reads it below.',
+    }, () => askWhy());
+
+    function askWhy() {
+      const SAGES = [
+        { who: 'Rabbi Shimon', off: 'the sin offering', ans: 'atone', he: 'דָּבָר הַמְכַפֵּר' },
+        { who: 'Rabbi Yehuda', off: 'the guilt offering', ans: 'fit', he: 'דָּבָר הַמַּכְשִׁיר' },
+        { who: 'Rabbi Eliezer ben Ya’akov', off: 'the birds', ans: 'pure', he: 'הַגּוֹרֵם לוֹ טׇהֳרָה' },
+      ];
+      const R = { atone: 'what atones', fit: 'what makes him fit to enter the Temple and eat sacred food', pure: 'what brings about his purity' };
+      const got = {};
+      $('why').innerHTML = `<div class="card"><p class="t-ink leading-relaxed">Rav Yehuda in Rav's name: <span class="he t-gold">וּשְׁלׇשְׁתָּן מִקְרָא אֶחָד דָּרְשׁוּ</span>. All three read one verse:
+        “whose means do not suffice <span class="he t-gold">בְּטׇהֳרָתוֹ</span>, <i>in his purification</i>” (<a class="ref" href="https://www.sefaria.org/Leviticus.14.32" target="_blank" rel="noopener">Lev. 14:32</a>).
+        Which part of the purification is the one that counts? Match each Sage to his reason.</p>
+        ${SAGES.map((s, i) => `<div class="mt-3"><p class="t-ink"><b>${s.who}</b> → ${s.off}, because it is…</p>
+          <div class="row mt-1">${shuffle(Object.keys(R)).map((k) => `<button class="btn text-sm" data-s="${i}" data-r="${k}">${R[k]}</button>`).join('')}</div>
+          <div id="wfb${i}" aria-live="polite"></div></div>`).join('')}</div>`;
+      $('why').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+        const i = +b.dataset.s, s = SAGES[i];
+        if (got[i]) return;
+        if (b.dataset.r === s.ans) {
+          got[i] = true; b.classList.add('ok'); clink(1200);
+          b.parentElement.querySelectorAll('button').forEach((x) => (x.disabled = true));
+          $('wfb' + i).innerHTML = note('ok', `<span class="he t-gold">${s.he}</span> (${sref(i === 0 ? '17b.13' : '17b.14', i === 0 ? '17b:13' : '17b:14')})`);
+          if (Object.keys(got).length === 3) {
+            $('why').insertAdjacentHTML('beforeend', note('ok', 'Because the verse ties the leper’s means to one particular moment in his purification, Rabbi Yehuda’s “beginning to end” cannot apply to him. That leaves “<i>and if he</i> is poor” free for its other job: per Rebbi, a rich man who vows a poor leper’s offerings brings a rich one; per the Rabbis, a poor man who vows a rich leper’s brings a rich one. ' + sref('17b.14-15', '17b:14–15')));
+            mark('s4');
+          }
+        } else { b.classList.add('no'); shake(b); }
+      }));
+    }
+  </script>
+</Layout>
