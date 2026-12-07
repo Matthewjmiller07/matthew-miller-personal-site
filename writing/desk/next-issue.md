@@ -24,3 +24,4 @@ Running list for the next Workshop. Add builds, links and angles as they happen.
   hall lit by braziers, about 45 shots cut on Suno's beat map. The coat is a cloth shader that weaves itself,
   soaks red and drains of color, and at *Ani Yosef* it re-forms on Joseph out of 14,000 points of colored light.
   The hook is Joseph's own line in the field, *et akhai anokhi mevakesh* (Genesis 37:16).
+- **Vayeshev: Coat of Many Colors**, a three-minute music video of this week's parsha, written with Claude and made on fal.ai. It plays on Genesis 37, 39 and 40 in the Mega Bible (`/mega-bible?book=Genesis&chapter=37`) and is on `/videos`. It's the counterpart to /my-brothers: the same Joseph story, made entirely with image models instead of without any.
