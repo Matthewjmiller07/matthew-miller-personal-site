@@ -1,8 +1,8 @@
 ---
-title: "The Workshop, week of 7 December 2026 (draft)"
+title: "The Workshop, week of 7 December 2026 (sent)"
 date: 2026-12-06
-status: draft
-tags: next-issue, draft
+status: sent
+tags: next-issue, sent
 ---
 
 **Subject:** The Workshop: A game written entirely in startup names, Joseph in 14,000 points of light, and a Maccabee on your mantel
