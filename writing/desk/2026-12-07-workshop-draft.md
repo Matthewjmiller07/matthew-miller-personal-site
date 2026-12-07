@@ -20,4 +20,4 @@ Sections, in order:
 5. Quick hits: 2 Kings 18–22 readings (films through 21), daf games Arakhin 12–19, parenting topics on rewards and getting dressed.
 6. Numbers: 4 rounds · $1B · 8 daf games · 4th candle tonight.
 
-Still to add if Matthew sends them: his music videos made with Claude and fal.ai (not in the repo or on the desk as of 6 Dec).
+Added 7 Dec: the Vayeshev music video (Claude + fal.ai), after My Brothers; it plays on Genesis 37, 39 and 40 in the Mega Bible. Test 4 sent.
