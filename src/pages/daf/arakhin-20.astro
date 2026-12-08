@@ -1,0 +1,360 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/arakhin-20.json';
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary').slice(0, 5);
+---
+
+<Layout
+  title="The Vow Machine — Daf Yomi Game: Arakhin 20"
+  description="Arakhin 20: pull the levers on a three-reel vow machine to see which words cost a person his entire valuation, then settle what the heirs owe, what happens when the vowed bull dies, and how the Rabbis treat half a vessel."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;700;900&display=swap" />
+
+  <style is:global>
+    :root { --night:#0d0b10; --card:#17131d; --line:#3a3046; --ink:#eee8f3; --mist:#a89cb5; --gold:#e6b655; --red:#d6523f; --sage:#8ccf93; --copper:#c9794a; --lav:#9b86c9; }
+    .frank { font-family: 'Frank Ruhl Libre', serif; }
+    .t-ink { color: var(--ink) !important; } .t-mist { color: var(--mist) !important; } .t-gold { color: var(--gold) !important; }
+    .t-red { color: var(--red) !important; } .t-sage { color: var(--sage) !important; }
+    a.ref { color: var(--gold) !important; text-decoration: underline; text-underline-offset: 2px; }
+    .stn { border-top: 1px solid var(--line); padding: 2.25rem 0; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; }
+    .btn { border: 1px solid var(--line); border-radius: .4rem; padding: .5rem .8rem; font-size: .95rem; line-height: 1.4; background: transparent; color: var(--ink) !important; cursor: pointer; text-align: start; }
+    .btn:hover:not(:disabled) { background: #221b2c; }
+    .btn:disabled { cursor: default; opacity: .5; }
+    .btn.ok { border-color: var(--sage); background: #14261a; opacity: 1; } .btn.no { border-color: var(--red); background: #341a17; opacity: 1; }
+    .btn.primary { border-color: var(--gold); color: var(--gold) !important; }
+    .btn.sel { border-color: var(--gold); background: #2b2412; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .note { border-inline-start: 3px solid var(--line); padding: .3rem .8rem; font-size: .93rem; line-height: 1.65; margin-top: .75rem; color: var(--ink) !important; }
+    .note * { color: inherit; }
+    .note.ok { border-color: var(--sage); } .note.no { border-color: var(--red); } .note.warn { border-color: var(--gold); }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .lamp { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line); border-radius: 999px; padding: .2rem .7rem; font-size: .85rem; color: var(--ink) !important; }
+    .lamp i { width: .6rem; height: .6rem; border-radius: 50%; background: #3a3342; display: inline-block; }
+    .lamp.ok i { background: var(--sage); box-shadow: 0 0 8px var(--sage); }
+    .lamp.bad i { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    .kicker { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--mist) !important; }
+    .he { font-family: 'Frank Ruhl Libre', serif; direction: rtl; unicode-bidi: isolate; }
+    .q { font-weight: 600; line-height: 1.55; color: var(--ink) !important; }
+
+    /* machine */
+    .machine { background: linear-gradient(#2a2036, #1a1424); border: 2px solid var(--copper); border-radius: 1rem; padding: 1rem; }
+    .reels { display: grid; grid-template-columns: 1fr 1.6fr 1.3fr; gap: .6rem; }
+    @media (max-width: 560px) { .reels { grid-template-columns: 1fr; } }
+    .reel { background: #0f0b14; border: 2px inset #4a3b2c; border-radius: .5rem; padding: .6rem; text-align: center; min-height: 6.2rem; display: flex; flex-direction: column; justify-content: space-between; gap: .4rem; }
+    .reel .val { font-size: 1.05rem; font-weight: 700; color: var(--gold) !important; font-family: 'Frank Ruhl Libre', serif; line-height: 1.3; }
+    .reel .lbl { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--mist) !important; }
+    .reel .arrows { display: flex; justify-content: center; gap: .4rem; }
+    .reel .arrows button { width: 2.4rem; height: 2rem; border: 1px solid var(--copper); border-radius: .3rem; background: #241a1a; color: var(--gold) !important; cursor: pointer; }
+    .spin { animation: spin .35s ease; }
+    @keyframes spin { 0% { transform: translateY(-14px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+    .payout { margin-top: .8rem; background: #0f0b14; border: 1px solid var(--line); border-radius: .5rem; padding: .8rem; }
+    .payout .big { font-size: 1.35rem; font-weight: 900; font-family: 'Frank Ruhl Libre', serif; }
+    .quest { display: flex; gap: .5rem; align-items: flex-start; padding: .4rem 0; font-size: .92rem; color: var(--ink) !important; }
+    .quest b { width: 1.2rem; text-align: center; color: var(--mist) !important; } .quest.done b { color: var(--sage) !important; }
+
+    .stamp { display: inline-block; border: 2px solid var(--red); color: var(--red) !important; font-weight: 900; letter-spacing: .12em; padding: .05rem .5rem; transform: rotate(-6deg); border-radius: .25rem; font-size: .8rem; }
+    .stamp.ok { border-color: var(--sage); color: var(--sage) !important; }
+    .sw { border: 1px solid var(--line); border-radius: 999px; padding: .35rem .5rem .35rem .9rem; background: #120e17; cursor: pointer; color: var(--ink) !important; display: inline-flex; gap: .6rem; align-items: center; font-size: .92rem; }
+    .sw u { width: 2.2rem; height: 1.2rem; border-radius: 999px; background: #3a3342; position: relative; text-decoration: none; display: inline-block; transition: background .2s; }
+    .sw u::after { content: ''; position: absolute; top: 2px; left: 2px; width: .95rem; height: .95rem; border-radius: 50%; background: var(--ink); transition: transform .2s; }
+    .sw[aria-pressed="true"] u { background: var(--gold); } .sw[aria-pressed="true"] u::after { transform: translateX(1rem); background: #1a1424; }
+    table.g { border-collapse: collapse; width: 100%; font-size: .92rem; }
+    table.g th, table.g td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: center; color: var(--ink) !important; }
+    table.g th { color: var(--mist) !important; font-weight: 500; }
+    td.yes { background: #14261a; } td.nope { background: #341a17; }
+    .sentence { font-family: 'Frank Ruhl Libre', serif; font-size: 1.15rem; line-height: 1.5; color: var(--ink) !important; border-inline-start: 3px solid var(--gold); padding-inline-start: .8rem; }
+    .ghost { font-size: 3rem; transition: transform .6s, opacity .6s; display: inline-block; }
+    .ghost.gone { transform: translateY(-14px) rotate(-10deg); opacity: .35; filter: grayscale(1); }
+
+    @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
+    .shake { animation: shake .3s ease 2; }
+    @media (prefers-reduced-motion: reduce) { .shake, .spin { animation: none; } .ghost, .sw u, .sw u::after { transition: none !important; } }
+  </style>
+
+  <main class="min-h-screen" style="background: radial-gradient(ellipse at top, #2a1d3a 0%, var(--night) 55%);">
+    <div class="max-w-3xl mx-auto px-4 py-10">
+      <p class="kicker"><a class="ref" href="/daf/">Daf Yomi Arcade</a> · Arakhin 20 · ערכין כ׳</p>
+      <h1 class="frank text-4xl md:text-5xl font-black mt-2 t-ink">The Vow Machine</h1>
+      <p class="t-mist mt-3 leading-relaxed">
+        In the Temple treasury, words are money. “My <i>valuation</i> is upon me” is a fixed price from the Torah; “my <i>assessment</i> is upon me” is whatever a court of ten says you're worth.
+        Say “half of my valuation” and you pay half. Say “the valuation of half of me” and you pay all of it. This daf is the fine print: which words cost how much, what the heirs owe, whether a dead bull cancels the vow, and what the Rabbis do with half a vessel.
+        Four stations, starting with a slot machine.
+      </p>
+      <div id="score" class="row mt-5" aria-live="polite"></div>
+
+      <!-- 1 -->
+      <section class="stn" aria-labelledby="h1s">
+        <p class="kicker">Station 1 · 20a:7–26</p>
+        <h2 id="h1s" class="text-2xl font-bold t-ink mt-1">Pull the vow</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          Set the three reels with the arrows. The payout shows what the mishna and Gemara rule. Combinations the daf doesn't discuss say so. Then hunt down the four jackpots below.
+        </p>
+        <div class="machine mt-4">
+          <div class="reels" id="reels"></div>
+          <div class="payout" aria-live="polite">
+            <p class="kicker">Payout</p>
+            <p class="big t-gold" id="pay">—</p>
+            <p class="t-ink text-sm mt-1 leading-relaxed" id="why"></p>
+          </div>
+        </div>
+        <div class="card mt-4">
+          <p class="kicker">Jackpots to find</p>
+          <div id="quests"></div>
+        </div>
+      </section>
+
+      <!-- 2 -->
+      <section class="stn" aria-labelledby="h2s">
+        <p class="kicker">Station 2 · 20a:7, 20a:10–15, 20a:31–20b:1</p>
+        <h2 id="h2s" class="text-2xl font-bold t-ink mt-1">What do the heirs owe?</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          A man vows, then dies. Do his heirs pay? The mishna says: for a valuation yes, for an assessment no, “as there is no monetary value for the dead.”
+          But a valuation is a fixed debt in the Torah, so why isn't it just an oral loan? Flip the switches and see the Gemara's answer.
+        </p>
+        <div class="card mt-4">
+          <div class="row">
+            <button class="sw" id="swType" aria-pressed="false"><span id="swTypeL">He vowed his valuation</span><u></u></button>
+            <button class="sw" id="swJudge" aria-pressed="false"><span id="swJudgeL">He did not stand in judgment</span><u></u></button>
+          </div>
+          <p class="mt-3"><span class="lamp" id="heirLamp"><i></i><span id="heirTxt"></span></span></p>
+          <div id="heirWhy" class="note warn"></div>
+        </div>
+        <div class="card mt-4 space-y-3" id="soq"></div>
+      </section>
+
+      <!-- 3 -->
+      <section class="stn" aria-labelledby="h3s">
+        <p class="kicker">Station 3 · 20b:2–10</p>
+        <h2 id="h3s" class="text-2xl font-bold t-ink mt-1">This bull, or upon me?</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          Two men each promise a burnt offering. One points: “<i>This</i> bull is consecrated.” The other says: “It is <i>incumbent upon me</i> to give this bull.” Then the bull dies, or the house collapses. Build the sentence and watch what is left.
+        </p>
+        <div class="card mt-4">
+          <p class="kicker">Wording</p>
+          <div class="row mt-1" id="wordBtns"></div>
+          <p class="kicker mt-3">What happens</p>
+          <div class="row mt-1" id="eventBtns"></div>
+          <div class="mt-4 row" style="gap:1.2rem">
+            <span class="ghost" id="ghost" aria-hidden="true">🐂</span>
+            <div style="flex:1; min-width:12rem">
+              <p class="sentence" id="sent"></p>
+              <p class="mt-2"><span class="stamp" id="stampBox"></span></p>
+            </div>
+          </div>
+          <div id="boxWhy"></div>
+        </div>
+        <div class="card mt-4 space-y-3" id="bq"></div>
+      </section>
+
+      <!-- 4 -->
+      <section class="stn" aria-labelledby="h4s">
+        <p class="kicker">Station 4 · 20a:27–30</p>
+        <h2 id="h4s" class="text-2xl font-bold t-ink mt-1">Rava's sickbed: half a vessel</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          “The valuation of this vessel” can't be a valuation (the Torah values only people), so Rabbi Meir says the man <i>meant</i> an assessment, since a person doesn't speak for naught. A baraita adds: for <b class="t-ink">half</b> a vessel, Rabbi Meir says he still gives half the assessment; the Rabbis say he has said nothing.
+          Abaye and the Sages visiting sick Rava ask: what do the Rabbis hold? Two switches decide. Find the settings for each column of the baraita.
+        </p>
+        <div class="card mt-4">
+          <div class="row">
+            <button class="sw" id="swNaught" aria-pressed="false"><span>A person <b>can</b> speak for naught</span><u></u></button>
+            <button class="sw" id="swShimon" aria-pressed="false"><span>Rabbi Shimon: an atypical gift is void</span><u></u></button>
+          </div>
+          <table class="g mt-4" aria-live="polite">
+            <thead><tr><th>Vow</th><th>Result with these switches</th><th>Rabbi Meir</th><th>The Rabbis</th></tr></thead>
+            <tbody id="vtable"></tbody>
+          </table>
+          <div id="vwhy"></div>
+          <div class="row mt-3"><span class="lamp" id="lampMeir"><i></i>Matches Rabbi Meir</span><span class="lamp" id="lampRabbis"><i></i>Matches the Rabbis</span></div>
+        </div>
+      </section>
+
+      <section class="stn" aria-labelledby="hl">
+        <h2 id="hl" class="text-xl font-bold t-ink">Learn the real daf</h2>
+        <ul class="mt-3 space-y-2 t-ink list-disc ps-5">
+          <li><a class="ref" href="https://www.sefaria.org/Arakhin.20a" target="_blank" rel="noopener">Arakhin 20a</a> and <a class="ref" href="https://www.sefaria.org/Arakhin.20b" target="_blank" rel="noopener">20b</a> on Sefaria</li>
+          <li>Commentaries on this daf:
+            {top.map((l, i) => (
+              <>{i > 0 && ' · '}<a class="ref" href={`https://www.sefaria.org/${(l.refs[0]?.ref || l.work).split(':')[0].replace(/ (\d+[ab])$/, '.$1').replace(/ /g, '_')}`} target="_blank" rel="noopener">{l.work}</a> <span class="t-mist">({l.count})</span></>
+            ))}
+          </li>
+          <li>The verse: <a class="ref" href="https://www.sefaria.org/Leviticus.27.2" target="_blank" rel="noopener">Leviticus 27:2</a> · a meal offering from the wrong grain: <a class="ref" href="https://www.sefaria.org/Menachot.103a" target="_blank" rel="noopener">Menaḥot 103a</a></li>
+        </ul>
+        <p class="t-mist mt-4 text-sm leading-relaxed">
+          Translations follow the William Davidson Talmud (Koren–Steinsaltz) on Sefaria. Each station cites its segment, so you can check it against the daf.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const sref = (r, label) => `<a class="ref" href="https://www.sefaria.org/Arakhin.${r}" target="_blank" rel="noopener">${label}</a>`;
+    const note = (k, h) => `<div class="note ${k}">${h}</div>`;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const shake = (el) => { if (reduce) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); };
+
+    const score = { quests: 0, so: 0, bq: 0, tree: 0 };
+    function drawScore() {
+      const items = [['Jackpots', score.quests, 4], ['Heirs', score.so, 3], ['Bull & house', score.bq, 2], ['Rabbis\' logic', score.tree, 2]];
+      $('score').innerHTML = items.map(([n, v, t]) => `<span class="lamp ${v >= t ? 'ok' : ''}"><i></i>${n} ${v}/${t}</span>`).join('');
+    }
+
+    /* ---------- Station 1: reels ---------- */
+    const TYPES = [{ k: 'val', n: 'Valuation' }, { k: 'ass', n: 'Assessment' }];
+    const OBJS = [
+      { k: 'half-of-it', n: 'half of my [it]' },
+      { k: 'it-of-half', n: 'the [it] of half of me' },
+      { k: 'head', n: 'the [it] of my head or my liver' },
+      { k: 'leg-above', n: 'the [it] of my leg, from the knee and above' },
+      { k: 'forearm', n: 'the [it] of my forearm' },
+      { k: 'bird', n: 'the [it] of this bird' },
+    ];
+    const LENSES = [{ k: 'mish', n: 'The mishna / the Rabbis' }, { k: 'meir', n: 'Rabbi Meir' }, { k: 'yosei', n: 'Rabbi Yosei b. R. Yehuda' }];
+    const mk = (big, why, full) => ({ big, why, full: !!full });
+    const RULES = {
+      'val|half-of-it': { mish: mk('Half his valuation', 'The mishna: “half of my valuation” gives half. ' + sref('20a.9', '20a:9') + ' ' + sref('20a.22', '20a:22')),
+        yosei: mk('His FULL valuation (and he is “flogged”)', 'Rabbi Yosei, son of Rabbi Yehuda, says he is flogged and gives his full valuation. Rav Pappa: the “flogging” is that he pays in full, by a rabbinic decree, lest this be confused with “the valuation of half of me.” ' + sref('20a.22-23', '20a:22–23'), true) },
+      'val|it-of-half': { all: mk('His entire valuation', 'Half of a person is something the soul depends on, so he gives the valuation of his whole self. ' + sref('20a.9', '20a:9') + ' Source: “a valuation of living people” (Lev 27:2). ' + sref('20a.20', '20a:20'), true) },
+      'val|head': { all: mk('His entire valuation', 'The head and liver are things the soul depends on: “a valuation of <i>living</i> people.” ' + sref('20a.8', '20a:8') + ' ' + sref('20a.20', '20a:20'), true) },
+      'val|leg-above': { all: mk('His entire valuation', '“This is the principle” comes to include a leg from the knee and up, since one would die if it were severed there. ' + sref('20a.21', '20a:21'), true) },
+      'val|forearm': { mish: mk('Nothing, “he has not said anything”', 'The Torah has valuations only for a complete person. ' + sref('20a.8', '20a:8') + ' This is the mishna and the Rabbis. ' + sref('20a.17', '20a:17')),
+        meir: mk('The assessment of his forearm', 'Rabbi Meir: a person does not speak for naught, so he must have meant an assessment (there is no valuation of limbs). Rav Giddel in Rav\'s name rules that he gives the assessment, and he is not mistaken but intending it. ' + sref('20a.16-19', '20a:16–19')),
+        yosei: mk('Nothing, “he has not said anything”', 'No separate view of Rabbi Yosei is given here; the mishna and the Rabbis say he has said nothing. ' + sref('20a.8', '20a:8')) },
+      'val|bird': { all: mk('Nothing', 'Valuations do not take effect on a domesticated animal, a wild animal or a bird. ' + sref('20a.11', '20a:11')) },
+      'ass|half-of-it': { all: mk('Half his assessment', 'The mishna: “half of my assessment” gives half of his assessment. ' + sref('20a.9', '20a:9')) },
+      'ass|it-of-half': { all: mk('His entire assessment', 'Leviticus 27:2 puts the vow (<i>neder</i>) next to the valuation (<i>erekh</i>): as one gives his whole valuation for what the soul depends on, so too for an assessment. ' + sref('20a.24-25', '20a:24–25'), true) },
+      'ass|head': { all: mk('His entire assessment', 'The mishna\'s principle: a vow of assessment on something the soul depends on gives the assessment of his entire self. ' + sref('20a.9', '20a:9') + ' ' + sref('20a.24-25', '20a:24–25'), true) },
+      'ass|leg-above': { all: mk('His entire assessment', '“This is the principle” includes a leg from the knee and above. ' + sref('20a.26', '20a:26'), true) },
+      'ass|bird': { all: mk('He must donate that assessment', 'A vow of assessment takes effect on a domesticated animal, a wild animal and a bird: “the assessment of this bird.” ' + sref('20a.11', '20a:11')) },
+    };
+    const state = { t: 0, o: 0, l: 0 };
+    const quests = [
+      { id: 'q1', text: 'A man names only a <i>piece</i> of himself, but pays his entire valuation (find three such objects)', need: 3, got: new Set(), test: (t, o, r) => t.k === 'val' && r && r.full && o.k !== 'half-of-it', key: (t, o) => o.k },
+      { id: 'q2', text: 'The one vow Rabbi Meir rescues: a valuation the Rabbis cancel, but Meir turns into an assessment', need: 1, got: new Set(), test: (t, o, r, l) => t.k === 'val' && o.k === 'forearm' && l.k === 'meir', key: () => 'm' },
+      { id: 'q3', text: '“Half” that costs everything: the opinion that makes half a valuation a full one', need: 1, got: new Set(), test: (t, o, r, l) => t.k === 'val' && o.k === 'half-of-it' && l.k === 'yosei', key: () => 'y' },
+      { id: 'q4', text: 'A vow that works on a bird, and the vow that doesn\'t', need: 2, got: new Set(), test: (t, o) => o.k === 'bird', key: (t) => t.k },
+    ];
+    function rule() {
+      const t = TYPES[state.t], o = OBJS[state.o], l = LENSES[state.l];
+      const r = RULES[t.k + '|' + o.k];
+      if (!r) return { t, o, l, res: null };
+      let res = r[l.k], same = false;
+      if (!res) { res = r.all || r.mish; same = l.k !== 'mish' && !r.all; }
+      if (r.all || !r[l.k]) same = true;
+      return { t, o, l, res, same };
+    }
+    function drawReels() {
+      const cfg = [['Kind of vow', TYPES[state.t].n, 't', TYPES.length], ['The words', OBJS[state.o].n.replace('[it]', TYPES[state.t].n.toLowerCase()), 'o', OBJS.length], ['Whose view', LENSES[state.l].n, 'l', LENSES.length]];
+      $('reels').innerHTML = cfg.map(([lbl, val, k, n]) => `<div class="reel"><span class="lbl">${lbl}</span><span class="val ${reduce ? '' : 'spin'}">${val}</span><span class="arrows"><button data-k="${k}" data-d="-1" aria-label="Previous ${lbl}">◀</button><button data-k="${k}" data-d="1" aria-label="Next ${lbl}">▶</button></span></div>`).join('');
+      $('reels').querySelectorAll('button').forEach((b) => b.onclick = () => { const k = b.dataset.k, n = k === 't' ? TYPES.length : k === 'o' ? OBJS.length : LENSES.length; state[k] = (state[k] + +b.dataset.d + n) % n; drawReels(); pay(); });
+    }
+    function pay() {
+      const { t, o, l, res, same } = rule();
+      if (!res) { $('pay').textContent = 'Not discussed on this daf'; $('why').innerHTML = 'This daf has no ruling for this exact combination. Try another reel.'; }
+      else { $('pay').textContent = res.big; $('why').innerHTML = res.why + (l.k !== 'mish' && same ? ' <span class="t-mist">(No dispute among the sages here; the lens changes nothing.)</span>' : ''); }
+      let any = false;
+      quests.forEach((q) => { if (res && q.test(t, o, res, l) && !q.got.has(q.key(t, o, l))) { q.got.add(q.key(t, o, l)); any = true; } });
+      if (any) { score.quests = quests.filter((q) => q.got.size >= q.need).length; drawScore(); }
+      drawQuests();
+    }
+    function drawQuests() {
+      $('quests').innerHTML = quests.map((q) => { const d = q.got.size >= q.need; return `<div class="quest ${d ? 'done' : ''}"><b>${d ? '✓' : '○'}</b><span>${q.text}${q.need > 1 ? ` <span class="t-mist">(${Math.min(q.got.size, q.need)}/${q.need})</span>` : ''}</span></div>`; }).join('');
+    }
+
+    /* ---------- Station 2 ---------- */
+    let sType = false, sJudge = false; // false = valuation / no judgment
+    function drawHeir() {
+      $('swType').setAttribute('aria-pressed', sType); $('swJudge').setAttribute('aria-pressed', sJudge);
+      $('swTypeL').textContent = sType ? 'He vowed his assessment' : 'He vowed his valuation';
+      $('swJudgeL').textContent = sJudge ? 'He stood in judgment before he died' : 'He did not stand in judgment';
+      const lamp = $('heirLamp'); let pays, why;
+      if (!sType && sJudge) { pays = true; why = 'The court\'s ruling is “like a debt written in a document,” and the amount is fixed by the Torah by his age and sex at the vow, so “nothing is lacking.” ' + sref('20a.14-15', '20a:14–15'); }
+      else if (!sType) { pays = null; why = 'The baraita says the heirs pay, and one might conclude a loan by oral agreement is collected from heirs. The Gemara rejects that: a valuation is a debt “written in the Torah,” and then pins the baraita to a man who stood in judgment. So the heirs\' duty rests on the court\'s ruling. ' + sref('20a.13-14', '20a:13–14'); }
+      else { pays = false; why = 'Even if he stood in judgment, the exact amount of an assessment is still lacking, since it is fixed only by a court\'s assessment. “No monetary value for the dead.” ' + sref('20a.15', '20a:15') + (sJudge ? '' : ' ' + sref('20a.7', '20a:7')); }
+      lamp.className = 'lamp ' + (pays === true ? 'ok' : pays === false ? 'bad' : '');
+      $('heirTxt').textContent = pays === true ? 'Heirs pay the Temple treasury' : pays === false ? 'Heirs do not pay' : 'Heirs pay only in the judged case (see below)';
+      $('heirWhy').innerHTML = why;
+    }
+    const SO = [
+      { q: '“The valuation of so-and-so is upon me.” The vower stood in judgment and both he and so-and-so then die. Do his heirs pay?', ans: 0, opts: ['Yes, they give so-and-so\'s valuation', 'No, there is no monetary value for the dead'], ok: 'Yes: the mishna says so, and the Gemara explains it as a man who stood in judgment. ' + sref('20a.10', '20a:10') + ' ' + sref('20a.31', '20a:31') },
+      { q: '“The assessment of so-and-so is upon me.” The <b>vower</b> dies (so-and-so lives). Do his heirs pay?', ans: 0, opts: ['Yes, they give the assessment', 'No'], ok: 'Yes. This is why the mishna repeats the clause: the vower\'s property is liened once he stood in judgment, and assessing so-and-so is “a mere disclosure,” done even after the vower\'s death. ' + sref('20a.32-20b.1', '20a:32–20b:1') },
+      { q: '“The assessment of so-and-so is upon me.” <b>So-and-so</b> dies. Do the vower\'s heirs pay?', ans: 1, opts: ['Yes', 'No, there is no monetary value for the dead'], ok: 'No: there is nothing left to assess. ' + sref('20a.10', '20a:10') },
+    ];
+    function drawSO() {
+      $('soq').innerHTML = '<p class="kicker">Three cases from the mishna</p>' + SO.map((c, i) => `<div data-i="${i}"><p class="q">${c.q}</p><div class="row mt-2">${c.opts.map((o, j) => `<button class="btn" data-j="${j}">${o}</button>`).join('')}</div><div class="fb"></div></div>`).join('');
+      $('soq').querySelectorAll('[data-i]').forEach((d) => { const c = SO[+d.dataset.i]; d.querySelectorAll('button').forEach((b) => b.onclick = () => {
+        if (c.done) return; const j = +b.dataset.j;
+        if (j === c.ans) { c.done = true; b.classList.add('ok'); d.querySelectorAll('button').forEach((x) => x.disabled = true); b.disabled = false; d.querySelector('.fb').innerHTML = note('ok', c.ok); score.so++; drawScore(); }
+        else { b.classList.add('no'); b.disabled = true; shake(b); d.querySelector('.fb').innerHTML = note('no', 'Not quite. Look again at what is still there to be valued or assessed.'); }
+      }); });
+    }
+
+    /* ---------- Station 3 ---------- */
+    const WORDS = [
+      { k: 'this', t: (x) => `“This ${x.n} is consecrated as a burnt offering.”` },
+      { k: 'upon', t: (x) => `“It is incumbent upon me to give this ${x.n} as a burnt offering.”` },
+    ];
+    const EVENTS = [{ k: 'bull', n: 'bull', e: '🐂', verb: 'The bull dies' }, { k: 'house', n: 'house', e: '🏠', verb: 'The house collapses' }];
+    let wsel = 0, esel = 0;
+    function drawBox() {
+      const ev = EVENTS[esel];
+      $('wordBtns').innerHTML = WORDS.map((w, i) => `<button class="btn ${i === wsel ? 'sel' : ''}" data-i="${i}">${i ? 'It is incumbent upon me…' : 'This … is consecrated'}</button>`).join('');
+      $('eventBtns').innerHTML = EVENTS.map((x, i) => `<button class="btn ${i === esel ? 'sel' : ''}" data-i="${i}">${x.e} ${x.verb}</button>`).join('');
+      $('wordBtns').querySelectorAll('button').forEach((b) => b.onclick = () => { wsel = +b.dataset.i; drawBox(); });
+      $('eventBtns').querySelectorAll('button').forEach((b) => b.onclick = () => { esel = +b.dataset.i; drawBox(); });
+      $('sent').textContent = WORDS[wsel].t(ev) + (esel === 0 ? '  …then the bull dies.' : '  …then the house collapses.').replace(/^ +/, ' ');
+      $('ghost').textContent = ev.e; $('ghost').classList.add('gone');
+      const pays = wsel === 1;
+      $('stampBox').className = 'stamp ' + (pays ? '' : 'ok');
+      $('stampBox').textContent = pays ? 'OBLIGATED TO PAY ITS VALUE' : 'EXEMPT';
+      $('boxWhy').innerHTML = note(pays ? 'warn' : 'ok', pays
+        ? 'The mishna: “incumbent upon me” is a debt he took on, so if the ' + ev.n + ' is lost he must pay its value. ' + sref('20b.2', '20b:2')
+        : 'The mishna: “this” points at an item that is itself consecrated, and when the item is gone the vow is gone with it. He is exempt. ' + sref('20b.2', '20b:2'));
+    }
+    const BQ = [
+      { q: 'Rabbi Ḥiyya bar Rav reads the mishna narrowly. When does the mishna\'s “incumbent upon me” bring liability for a dead bull?', ans: 1, opts: ['Always, whatever the wording', 'Only when he said “the <i>monetary value</i> of this bull”; if he said “this bull,” the bull dying frees him', 'Never; a dead animal always cancels a vow'], ok: 'He explains that “upon me… this bull” means only “I must bring this bull,” not a guarantee against its loss. ' + sref('20b.3', '20b:3') },
+      { q: 'The baraita: a man said the <i>monetary value</i> of this bull is a burnt offering, but then the bull is sold. If the bull dies before the sale, he owes nothing. If he sold it, what is true?', ans: 0, opts: ['He bears responsibility for the money he received', 'He keeps the money, as the bull was never consecrated', 'The buyer must return the bull to the Temple'], ok: 'The bull was non-sacred property, but he took responsibility for its monetary value, so the sale money is owed. The Gemara reads this as “when this bull is sold, its money is consecrated,” which needs Rabbi Meir, who holds that a person can consecrate what has not yet come into the world. ' + sref('20b.6-8', '20b:6–8') },
+    ];
+    function drawBQ() {
+      $('bq').innerHTML = '<p class="kicker">Two follow-ups</p>' + BQ.map((c, i) => `<div data-i="${i}"><p class="q">${c.q}</p><div class="row mt-2" style="flex-direction:column; align-items:stretch">${c.opts.map((o, j) => `<button class="btn" data-j="${j}">${o}</button>`).join('')}</div><div class="fb"></div></div>`).join('');
+      $('bq').querySelectorAll('[data-i]').forEach((d) => { const c = BQ[+d.dataset.i]; d.querySelectorAll('button').forEach((b) => b.onclick = () => {
+        if (c.done) return; const j = +b.dataset.j;
+        if (j === c.ans) { c.done = true; b.classList.add('ok'); d.querySelectorAll('button').forEach((x) => { if (x !== b) x.disabled = true; }); d.querySelector('.fb').innerHTML = note('ok', c.ok); score.bq++; drawScore(); }
+        else { b.classList.add('no'); b.disabled = true; shake(b); d.querySelector('.fb').innerHTML = note('no', 'Not quite. Try again.'); }
+      }); });
+    }
+
+    /* ---------- Station 4 ---------- */
+    let naught = false, shimon = false;
+    const found = { meir: false, rabbis: false };
+    function vessel() {
+      // returns {whole, half}: true = obligated to give assessment
+      if (naught) return { whole: false, half: false };
+      return { whole: true, half: !shimon };
+    }
+    function drawTree() {
+      $('swNaught').setAttribute('aria-pressed', naught); $('swShimon').setAttribute('aria-pressed', shimon);
+      const v = vessel();
+      const cell = (b) => `<td class="${b ? 'yes' : 'nope'}">${b ? 'Gives the assessment' : 'Said nothing'}</td>`;
+      const meir = (b) => '<td class="yes">Gives the assessment</td>';
+      $('vtable').innerHTML = `<tr><th scope="row">The valuation of a whole vessel</th>${cell(v.whole)}${meir()}<td class="yes">Gives the assessment</td></tr><tr><th scope="row">The valuation of half a vessel</th>${cell(v.half)}<td class="yes">Gives half the assessment</td><td class="nope">Said nothing</td></tr>`;
+      const isMeir = v.whole && v.half, isRab = v.whole && !v.half;
+      $('lampMeir').className = 'lamp ' + (isMeir ? 'ok' : ''); $('lampRabbis').className = 'lamp ' + (isRab ? 'ok' : '');
+      let msg = '';
+      if (naught) msg = note('no', 'If a person can speak for naught, even “the valuation of a whole vessel” is nothing. The Rabbis would then disagree with Rabbi Meir about the <i>whole</i> vessel, but the baraita has them disagree only about half. ' + sref('20a.28', '20a:28'));
+      else if (!shimon) msg = note('warn', 'A person does not speak for naught, so half a vessel too is an assessment. That is exactly Rabbi Meir\'s position. If the Rabbis held this, they would not dispute him on half a vessel. ' + sref('20a.27-28', '20a:27–28'));
+      else msg = note('ok', 'Rava and Abaye: the Rabbis hold like Rabbi Meir (a person does not speak for naught) <b>and</b> like Rabbi Shimon, who says one who consecrates in an atypical manner, like a barley meal offering, is exempt. It is typical to donate a whole vessel, not half of one. ' + sref('20a.29-30', '20a:29–30'));
+      $('vwhy').innerHTML = msg;
+      if (isMeir && !found.meir) { found.meir = true; score.tree++; drawScore(); }
+      if (isRab && !found.rabbis) { found.rabbis = true; score.tree++; drawScore(); }
+    }
+
+    $('swType').onclick = () => { sType = !sType; drawHeir(); };
+    $('swJudge').onclick = () => { sJudge = !sJudge; drawHeir(); };
+    $('swNaught').onclick = () => { naught = !naught; drawTree(); };
+    $('swShimon').onclick = () => { shimon = !shimon; drawTree(); };
+    drawScore(); drawReels(); pay(); drawHeir(); drawSO(); drawBox(); drawBQ(); drawTree();
+  </script>
+</Layout>
