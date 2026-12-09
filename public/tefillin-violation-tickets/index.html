@@ -352,6 +352,22 @@ function update(){
   $("r-penalty").textContent=$("penalty").value;
   $("r-notes").textContent=$("notes").value||"—";
 }
+// The GOOJPRT reads raw text bytes with a legacy single-byte code page, so a
+// UTF-8 em-dash (3 bytes) prints as three garbage glyphs. Anything that goes
+// to the printer as text (RawBT, clipboard, share, .txt) is flattened to
+// plain ASCII first. The on-screen receipt and the Web Bluetooth raster
+// bitmap keep the real characters — they render fine.
+function asciiSafe(s){
+  return s
+    .replace(/[—–]/g,"-")
+    .replace(/[‘’]/g,"'")
+    .replace(/[“”]/g,'"')
+    .replace(/…/g,"...")
+    .replace(/[•·]/g,"-")
+    .replace(/ /g," ")
+    .replace(/[^\x00-\x7F]/g,"?");
+}
+function printText(){ return asciiSafe(ticketText()); }
 function ticketText(){
   var lines=[];
   lines.push("================================");
@@ -392,12 +408,12 @@ document.querySelectorAll("#sev button").forEach(function(b){
 });
 ["name","officer","location","time","notes","penalty"].forEach(function(id){ $(id).addEventListener("input",update); $(id).addEventListener("change",update); });
 $("copyBtn").onclick=function(){
-  var t=ticketText();
+  var t=printText();
   if(navigator.clipboard) navigator.clipboard.writeText(t).then(function(){ $("copyNote").textContent="✓ Copied — now paste it into RawBT / your printer app and print at 58mm."; });
   else { $("copyNote").textContent=t; }
 };
 $("dlBtn").onclick=function(){
-  var blob=new Blob([ticketText()],{type:"text/plain"}); var a=document.createElement("a");
+  var blob=new Blob([printText()],{type:"text/plain"}); var a=document.createElement("a");
   a.href=URL.createObjectURL(blob); a.download=ticketNo+".txt"; a.click(); URL.revokeObjectURL(a.href);
 };
 $("newBtn").onclick=function(){
@@ -569,7 +585,7 @@ async function writeChunks(charac, bytes){
 var rawbtLeftPage=false;
 document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="hidden") rawbtLeftPage=true; });
 function ticketBytes64(){
-  var bytes=new TextEncoder().encode(ticketText());
+  var bytes=new TextEncoder().encode(printText());
   var bin="";
   for(var i=0;i<bytes.length;i++) bin+=String.fromCharCode(bytes[i]);
   return btoa(bin);
@@ -593,7 +609,7 @@ function openRawbt(){
 $("rawbtBtn").onclick=openRawbt;
 
 async function fallbackPrint(){
-  var t=ticketText();
+  var t=printText();
   if(navigator.share){
     try{
       await navigator.share({text:t});
