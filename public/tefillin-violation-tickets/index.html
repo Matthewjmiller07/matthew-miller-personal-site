@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Tefillin Violation Tickets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=IBM+Plex+Mono:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f1ea; --surface:#fffdf8; --surface2:#ffffff; --ink:#141310; --muted:#6b675e; --line:#e2ddd1;
+  --navy:#0f2040; --orange:#e85d1a; --orange-soft:#fff0e8; --gold:#c49a2b; --receipt:#fffef9; --receipt-ink:#111;
+  --radius:18px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0e0f11; --surface:#17181a; --surface2:#1c1d20; --ink:#f2efe8; --muted:#a8a29a; --line:#2c2d30; --orange-soft:#2a1a12; --receipt:#fdfcf6; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.5}
+a{color:inherit}
+button,[role="button"],select,input,textarea{min-height:44px}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:.95;letter-spacing:-.02em;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 56px}
+
+/* HERO */
+.hero{padding:28px 0 8px;display:grid;grid-template-columns:1.15fr .85fr;gap:28px;align-items:start}
+.kicker{display:inline-flex;align-items:center;gap:8px;background:var(--navy);color:#fff;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:7px 10px;border-radius:999px}
+.kicker i{width:7px;height:7px;background:#ff8a3d;border-radius:50%;display:block}
+.hero h1{font-size:clamp(42px,7vw,84px);font-weight:900;margin-top:16px}
+.hero h1 em{font-style:normal;color:var(--orange)}
+.hero p.lead{font-size:18px;color:var(--muted);max-width:560px;margin:16px 0 0}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:600}
+.chip b{color:var(--orange)}
+.printer-visual{background:var(--navy);border-radius:24px;padding:22px;color:#fff;position:relative;overflow:hidden}
+.printer-visual:before{content:"";position:absolute;inset:auto -40px -70px auto;width:220px;height:220px;background:radial-gradient(circle,#e85d1a55,transparent 65%);border-radius:50%}
+.printer-top{display:flex;justify-content:space-between;align-items:flex-start;position:relative}
+.printer-top strong{font-family:Archivo,sans-serif;font-size:20px;line-height:1}
+.printer-top span{font-family:"IBM Plex Mono",monospace;font-size:11px;opacity:.7;letter-spacing:.12em}
+.mini-receipt{background:#fff;color:#111;border-radius:4px 4px 0 0;padding:16px 14px 18px;margin-top:18px;font-family:"IBM Plex Mono",monospace;font-size:12px;position:relative;box-shadow:0 14px 30px rgba(0,0,0,.25)}
+.mini-receipt:after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:linear-gradient(-45deg,transparent 6px,#fff 0) 0 0/16px 16px,linear-gradient(45deg,transparent 6px,#fff 0) 8px 0/16px 16px}
+.mini-receipt hr{border:none;border-top:1px dashed #999;margin:10px 0}
+.barcode{height:34px;background:repeating-linear-gradient(90deg,#111 0 2px,transparent 2px 5px,#111 5px 6px,transparent 6px 10px,#111 10px 13px,transparent 13px 15px);margin-top:10px}
+
+/* LAYOUT */
+.grid{display:grid;grid-template-columns:1fr 380px;gap:22px;margin-top:28px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.card h2{font-size:26px}
+.card h2+p{color:var(--muted);margin:8px 0 0;font-size:14.5px}
+label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:18px 0 8px}
+input[type="text"],select,textarea{width:100%;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:12px;padding:12px 14px;font:inherit;font-size:15px}
+textarea{resize:vertical;min-height:72px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.violations{display:flex;flex-wrap:wrap;gap:8px}
+.vpill{border:1.5px solid var(--line);background:var(--surface2);border-radius:999px;padding:10px 13px;font-size:13.5px;font-weight:600;cursor:pointer;text-align:left;line-height:1.25}
+.vpill small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+.vpill.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.vpill.active small{color:#cbd6ea}
+.sev{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sev button{border:1.5px solid var(--line);background:var(--surface2);border-radius:12px;padding:10px;cursor:pointer;font-weight:700}
+.sev button.active{background:var(--orange);color:#fff;border-color:var(--orange)}
+
+/* RECEIPT */
+.sticky{position:sticky;top:16px}
+.receipt-wrap{background:#222;border-radius:20px;padding:14px 14px 0}
+.slot{height:10px;background:#0a0a0a;border-radius:999px;margin:0 18px 12px;box-shadow:inset 0 2px 6px #000}
+.receipt{background:var(--receipt);color:var(--receipt-ink);font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.45;padding:20px 18px 22px;border-radius:2px;position:relative}
+.receipt:after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:9px;background:linear-gradient(-45deg,transparent 7px,var(--receipt) 0) 0 0/18px 18px,linear-gradient(45deg,transparent 7px,var(--receipt) 0) 9px 0/18px 18px}
+.receipt h3{font-family:"IBM Plex Mono",monospace;text-align:center;font-size:15px;letter-spacing:.06em}
+.receipt .center{text-align:center}
+.receipt hr{border:none;border-top:1.5px dashed #222;margin:12px 0}
+.receipt .line{display:flex;justify-content:space-between;gap:12px}
+.receipt ul{margin:6px 0;padding-left:16px}
+.receipt .big{font-size:22px;font-weight:700;text-align:center;letter-spacing:.04em}
+.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.btn{flex:1;border:none;border-radius:12px;padding:13px 14px;font-weight:800;cursor:pointer;font-size:14px;white-space:nowrap}
+.btn-print{flex:1 1 100%;font-family:Archivo,system-ui,sans-serif;font-size:19px;font-weight:900;letter-spacing:.01em;padding:17px 14px;min-height:60px;border-radius:14px;box-shadow:0 8px 20px rgba(232,93,26,.35)}
+.btn-print small{display:block;font-family:Inter,system-ui,sans-serif;font-size:12px;font-weight:600;opacity:.85;letter-spacing:0;margin-top:2px}
+.btn:disabled{opacity:.55;cursor:wait;box-shadow:none}
+.btn-primary{background:var(--orange);color:#fff}
+.btn-secondary{background:var(--ink);color:var(--bg)}
+.btn-ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px;text-align:center}
+.btn-rawbt{background:var(--navy);color:#fff}
+.print-help{margin-top:12px;background:var(--orange-soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px;text-align:left}
+.print-help b{color:var(--orange)}
+.print-help ol{margin:6px 0 0;padding-left:18px}
+.print-help li{margin-top:4px}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(232,93,26,.45)}50%{box-shadow:0 0 0 9px rgba(232,93,26,0)}}
+.pulse{animation:pulse 1s ease-in-out 3}
+@media (prefers-reduced-motion: reduce){.pulse{animation:none}}
+
+/* SECTIONS */
+.section{margin-top:42px}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+.section-head h2{font-size:32px}
+.section-head p{color:var(--muted);max-width:520px;margin:0;font-size:14.5px}
+.printers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.printer-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column}
+.printer-card.best{border:2px solid var(--orange);background:var(--orange-soft)}
+.badge{align-self:flex-start;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;background:var(--navy);color:#fff;padding:6px 8px;border-radius:999px}
+.badge.orange{background:var(--orange)}
+.printer-card h3{font-size:20px;margin-top:12px}
+.price{font-family:Archivo,sans-serif;font-size:34px;font-weight:900;margin:8px 0 2px}
+.price small{font-size:14px;color:var(--muted);font-weight:600}
+.printer-card ul{margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:14px}
+.printer-card p{color:var(--muted);font-size:14px}
+.verdict{margin-top:auto;padding-top:14px;font-size:13.5px;font-weight:700;border-top:1px dashed var(--line)}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
+.step b{font-family:"IBM Plex Mono",monospace;color:var(--orange);font-size:12px;letter-spacing:.1em}
+.step h3{font-size:16px;margin:8px 0 6px}
+.step p{margin:0;color:var(--muted);font-size:13.5px}
+
+.fines{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.fine{display:flex;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.fine .code{font-family:"IBM Plex Mono",monospace;font-weight:700;background:var(--navy);color:#fff;border-radius:10px;padding:8px 10px;height:fit-content;font-size:12px;white-space:nowrap}
+.fine h3{font-size:15px}
+.fine p{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+footer{margin-top:44px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+@media(max-width:900px){
+  .hero,.grid{grid-template-columns:1fr}
+  .sticky{position:static}
+  .printers,.steps{grid-template-columns:1fr 1fr}
+  .fines{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  .printers,.steps,.row2{grid-template-columns:1fr}
+  .sev{grid-template-columns:1fr 1fr 1fr}
+  .hero h1{font-size:44px}
+}
+@media print{
+  body{background:#fff}
+  .hero,.section,footer,.actions,.note{display:none!important}
+  .grid{grid-template-columns:1fr}
+  .card{display:none}
+  .receipt-wrap{background:#fff;padding:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div>
+      <span class="kicker"><i></i> Pocket Enforcement • 58mm Thermal</span>
+      <h1>Tefillin<br>Violation<br><em>Tickets.</em></h1>
+      <p class="lead">Find a tiny Bluetooth receipt printer, pair it to your phone, and start issuing official-looking citations for loose straps, off-centre shel rosh, and phone-checking during tefillah. No ink. No mercy. Mostly jokes.</p>
+      <div class="hero-meta">
+        <span class="chip">Best find: <b>GOOJPRT — ₪69.77</b> on AliExpress</span>
+        <span class="chip">Paper: <b>58mm thermal</b></span>
+        <span class="chip">Works with: <b>Android + iOS</b></span>
+      </div>
+      <p style="margin-top:14px;font-size:13.5px;color:var(--muted)">Local check, 26 Nov 2026: Yad2 had no cheap printer-only match. New in Israel started at ₪865+ — which is why AliExpress wins below.</p>
+    </div>
+    <div class="printer-visual" aria-hidden="true">
+      <div class="printer-top"><div><strong>MINI<br>PRINTER</strong><br><span>BLUETOOTH • BATTERY • NO INK</span></div><div style="text-align:right;font-size:28px">🧾</div></div>
+      <div class="mini-receipt">
+        <div style="text-align:center;font-weight:700">*** CITATION ***</div>
+        <div style="text-align:center">TEFILLIN PATROL UNIT 613</div>
+        <hr>
+        VIOLATION: SHEL ROSH OFF-CENTRE<br>
+        LOCATION: MORNING MINYAN<br>
+        PENALTY: RE-ALIGN + KAVANA
+        <hr>
+        <div style="text-align:center;font-size:11px">PAYABLE IN MITZVOT ONLY</div>
+        <div class="barcode"></div>
+      </div>
+      <p style="position:relative;margin:22px 0 2px;font-size:13px;opacity:.85">This is exactly the energy. The 205g Mini in a tefillin bag pocket, tickets out in 5 seconds.</p>
+    </div>
+  </header>
+
+  <!-- BUILDER -->
+  <main class="grid" id="issuer">
+    <section class="card">
+      <h2>Issue a ticket</h2>
+      <p>Fill this in, watch the receipt update live, then print it. In <b>Chrome on Android</b>, <b>Print ticket</b> goes straight to the GOOJPRT over Bluetooth. Inside the Muse app Bluetooth is blocked, so use <b>Print via RawBT</b> there instead — either way, no copy-paste.</p>
+
+      <div class="row2">
+        <div><label for="name">Offender (optional)</label><input id="name" type="text" placeholder="e.g. Anonymous Davener" autocomplete="off"></div>
+        <div><label for="officer">Issuing officer</label><input id="officer" type="text" value="Gabbai on Duty" autocomplete="off"></div>
+      </div>
+
+      <div class="row2">
+        <div><label for="location">Location</label>
+          <select id="location">
+            <option>Kehilat Re'ut — 05:55 Shacharit</option>
+            <option>Kehillat Shivtei Yisrael — 22:00 Arvit</option>
+            <option>Moria — Shacharit</option>
+            <option>Cleveland — Mincha / Maariv</option>
+            <option>Morning minyan (general)</option>
+            <option>Shabbat — spotted before davening</option>
+          </select>
+        </div>
+        <div><label for="time">Time observed</label><input id="time" type="text" value="Thu 26 Nov 2026 • Morning"></div>
+      </div>
+
+      <label>Violation — tap one or more</label>
+      <div class="violations" id="violations"></div>
+
+      <label>Severity</label>
+      <div class="sev" id="sev">
+        <button type="button" data-sev="Friendly Warning">Friendly<br>Warning</button>
+        <button type="button" data-sev="Official Citation" class="active">Official<br>Citation</button>
+        <button type="button" data-sev="Repeat Offence">Repeat<br>Offence ⚠</button>
+      </div>
+
+      <label for="notes">Officer's notes</label>
+      <textarea id="notes" placeholder="e.g. Straps dangling, shel rosh drifting left during Shemoneh Esreh. Corrected on the spot, good humour throughout."></textarea>
+
+      <label>Penalty (auto-filled, editable)</label>
+      <input id="penalty" type="text" value="Re-align, tighten straps, and one Shema with extra kavana">
+    </section>
+
+    <aside class="sticky">
+      <div class="receipt-wrap">
+        <div class="slot"></div>
+        <div class="receipt" id="receipt">
+          <h3>TEFILLIN PATROL</h3>
+          <div class="center">OFFICIAL VIOLATION NOTICE<br>יחידת אכיפת תפילין • UNIT 613</div>
+          <hr>
+          <div class="big" id="r-ticket">TV-2026-0613</div>
+          <div class="center" id="r-sev">** OFFICIAL CITATION **</div>
+          <hr>
+          <div class="line"><span>DATE:</span><b id="r-date">26 NOV 2026</b></div>
+          <div class="line"><span>LOCATION:</span><b id="r-loc" style="text-align:right">KEHILAT RE'UT</b></div>
+          <div class="line"><span>OFFENDER:</span><b id="r-name">ANONYMOUS DAVENER</b></div>
+          <div class="line"><span>OFFICER:</span><b id="r-officer">GABBAI ON DUTY</b></div>
+          <hr>
+          <div><b>VIOLATION(S):</b><ul id="r-list"></ul></div>
+          <hr>
+          <div><b>PENALTY:</b><br><span id="r-penalty"></span></div>
+          <div style="margin-top:10px"><b>NOTES:</b><br><span id="r-notes">—</span></div>
+          <hr>
+          <div class="center">THIS IS A JOKE TICKET.<br>NO FINE IS PAYABLE.<br>FIX IT WITH A SMILE.</div>
+          <div class="barcode"></div>
+          <div class="center" style="font-size:11px;margin-top:6px">THANK YOU FOR DAVENING<br>PLEASE RETAIN FOR LAUGHS</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary btn-print" id="printBtn">Print ticket<small>Direct to the GOOJPRT — Chrome on Android</small></button>
+        <button class="btn btn-rawbt" id="rawbtBtn" type="button">Print via RawBT app</button>
+        <button class="btn btn-ghost" id="copyBtn">Copy (backup)</button>
+        <button class="btn btn-secondary" id="dlBtn">Download .txt</button>
+        <button class="btn btn-ghost" id="newBtn">↻ New №</button>
+      </div>
+      <p class="note" id="copyNote">Tap Print ticket — first time, pick Printer_xxxx / MTP-II once; after that it just prints.</p>
+      <div class="print-help" id="printHelp" hidden>
+        <b>Why didn't it print directly?</b> Direct Bluetooth printing only works in <b>Chrome on Android</b>. Inside the Muse app (and on iPhone) the built-in browser is blocked from Bluetooth — that's why tapping Print just copied the text last time.
+        <ol>
+          <li><b>Easiest from here:</b> tap <b>Print via RawBT</b> above. RawBT (free) sends the ticket straight to the GOOJPRT — set the GOOJPRT as RawBT's printer once, inside RawBT.</li>
+          <li><b>True one-tap:</b> open this page in Chrome (the app's menu → “Open in browser”), then tap Print ticket and pick the printer once.</li>
+        </ol>
+      </div>
+    </aside>
+  </main>
+
+  <!-- PRINTERS -->
+  <section class="section" id="printers">
+    <div class="section-head"><h2>The printer shortlist</h2><p>Searched Yad2, Facebook Marketplace &amp; AliExpress. The brief: small, Bluetooth, battery-powered, 58mm thermal — the standard pocket receipt size.</p></div>
+    <div class="printers">
+      <article class="printer-card best">
+        <span class="badge orange">★ Recommended</span>
+        <h3>GOOJPRT 58mm Bluetooth</h3>
+        <div class="price">₪69.77 <small>on sale • AliExpress</small></div>
+        <p>The exact class of printer you want for this — pocket thermal, no ink, rechargeable.</p>
+        <ul><li>58mm receipt paper (cheap everywhere)</li><li>Bluetooth — Android &amp; iOS</li><li>Battery-powered, USB charging</li><li>Light enough for a jacket / tefillin bag</li></ul>
+        <div class="verdict">Verdict: Buy this one. Under ₪70, nothing local comes close.</div>
+      </article>
+      <article class="printer-card">
+        <span class="badge">Lightest</span>
+        <h3>58mm Mini — 205g model</h3>
+        <div class="price">₪86.69 <small>AliExpress</small></div>
+        <p>Same 58mm format, noticeably lighter at 205g. You pay ~₪17 more for the weight saving.</p>
+        <ul><li>205g — lightest in the search</li><li>58mm thermal, Bluetooth</li><li>Battery-powered</li><li>Good if you'll carry it daily</li></ul>
+        <div class="verdict">Verdict: Pick this if weight matters more than price.</div>
+      </article>
+      <article class="printer-card">
+        <span class="badge">Alternatives</span>
+        <h3>Other portable 58mm options</h3>
+        <div class="price">$33.99 – $59.85 <small>international</small></div>
+        <p>Two other solid battery Bluetooth models found in the first sweep, before AliExpress pricing came in.</p>
+        <ul><li>Both 58mm, thermal, no ink</li><li>Both Android + iOS compatible</li><li>Local Israel new: ₪865+ — skip</li><li>Yad2: no cheap printer-only match found</li></ul>
+        <div class="verdict">Verdict: Only worth it if AliExpress shipping is a problem.</div>
+      </article>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin-top:12px">Paper tip: order 58×40mm thermal rolls with the printer — a 10-pack is a few shekels on AliExpress and will last hundreds of tickets. Standard POS rolls, not label paper.</p>
+    <p style="font-size:13px;color:var(--muted);margin-top:8px">Prices as found the morning of 26 Nov 2026 — AliExpress prices move, check the listing before ordering:<br><a href="https://he.aliexpress.com/item/1005007477084001.html" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">GOOJPRT 58mm Bluetooth — ₪69.77</a><br><a href="https://he.aliexpress.com/item/1005013633968341.html" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">58mm Mini (205g) — ₪86.69</a></p>
+  </section>
+
+  <!-- HOW -->
+  <section class="section">
+    <div class="section-head"><h2>From box to first ticket</h2><p>No drivers, no ink cartridges. These printers work like a Bluetooth speaker — pair and print.</p></div>
+    <div class="steps">
+      <div class="step"><b>STEP 01</b><h3>Charge &amp; load</h3><p>USB-charge it, drop in a 58mm roll (shiny side out), close the lid until it clicks.</p></div>
+      <div class="step"><b>STEP 02</b><h3>Pair Bluetooth</h3><p>Turn it on, pair in phone Settings. Name is usually <em>Printer_xxxx</em> or <em>MTP-II</em>.</p></div>
+      <div class="step"><b>STEP 03</b><h3>Tap Print ticket</h3><p>Build your ticket above and tap the big orange <b>Print ticket</b> button — in Chrome on Android. First tap only: pick <em>Printer_xxxx</em> / <em>MTP-II</em> in the Bluetooth picker; after that it connects on its own.</p></div>
+      <div class="step"><b>STEP 04</b><h3>Issue &amp; tear</h3><p>The ticket prints at 58mm in seconds. Tear it off, hand it over, walk away deadpan. Reading this inside the Muse app? Bluetooth is blocked there — tap <b>Print via RawBT</b> and the RawBT app prints it for you.</p></div>
+    </div>
+  </section>
+
+  <!-- CODEBOOK -->
+  <section class="section">
+    <div class="section-head"><h2>Violation codebook</h2><p>For the officer's reference. Penalties are educational, never monetary — payable in kavana only.</p></div>
+    <div class="fines" id="codebook"></div>
+  </section>
+
+  <footer><span>Tefillin Violation Tickets — a joke enforcement project for Matthew. Not a real authority, obviously.</span><span>58mm • Thermal • Unit 613</span></footer>
+</div>
+
+<script>
+var VIOLATIONS=[
+ {code:"613.1",title:"Shel rosh off-centre",he:"לא בין העיניים",desc:"Not between the eyes — drifting to one side.",penalty:"Re-centre in a mirror before Shema"},
+ {code:"613.2",title:"Shel rosh too low",he:"על המצח",desc:"Sitting on the forehead, below the hairline.",penalty:"Raise above hairline, check the shin is visible"},
+ {code:"613.3",title:"Shel yad sliding down",he:"רצועות רפויות",desc:"Bayit slipped off the bicep toward the elbow.",penalty:"Tighten straps, yud knot touching the bayit"},
+ {code:"613.4",title:"Loose / dangling straps",he:"רצועות תלויות",desc:"Retzuot hanging untidy instead of wrapped.",penalty:"Seven wraps, neat and snug — not tight"},
+ {code:"613.5",title:"Talking between yad & rosh",he:"הפסק בדיבור",desc:"Hefsek — chatter between shel yad and shel rosh.",penalty:"No talking until both are on; start again in silence"},
+ {code:"613.6",title:"Phone check in tefillin",he:"היסח הדעת",desc:"Scrolling / checking messages while wearing tefillin.",penalty:"Phone in pocket until after tefillah"},
+ {code:"613.7",title:"Retzuot inside-out",he:"שחור הפוך",desc:"Black side facing in — straps on backwards.",penalty:"Black side out, all the way down"},
+ {code:"613.8",title:"Still in the bag at Shema",he:"איחור",desc:"Tefillin not yet on when Shema starts.",penalty:"Arrive 5 minutes earlier tomorrow"},
+ {code:"613.9",title:"Bag left on the floor",he:"ביזיון",desc:"Tefillin bag on the floor or left wide open.",penalty:"Bag on table / hook, closed with care"},
+ {code:"613.10",title:"Shel yad wrong position",he:"מקום הנחה",desc:"Wrong arm, or not on the inner bicep facing the heart.",penalty:"Left arm (right if left-handed), angled to the heart"}
+];
+var selected=new Set([0,3]);
+var severity="Official Citation";
+var ticketNo="TV-2026-0613";
+
+function $(id){return document.getElementById(id)}
+function renderPills(){
+  $("violations").innerHTML=VIOLATIONS.map(function(v,i){
+    return '<button type="button" class="vpill'+(selected.has(i)?' active':'')+'" data-i="'+i+'"><span>'+v.code+' — '+v.title+'</span><small>'+v.he+' • '+v.desc+'</small></button>';
+  }).join("");
+  document.querySelectorAll(".vpill").forEach(function(b){
+    b.onclick=function(){var i=+b.dataset.i; selected.has(i)?selected.delete(i):selected.add(i); if(selected.size===0) selected.add(i); renderPills(); update();}
+  });
+}
+function update(){
+  var name=($("name").value||"Anonymous Davener").toUpperCase();
+  $("r-name").textContent=name;
+  $("r-officer").textContent=($("officer").value||"Gabbai on Duty").toUpperCase();
+  $("r-loc").textContent=$("location").value.split("—")[0].trim().toUpperCase();
+  $("r-date").textContent="26 NOV 2026";
+  $("r-ticket").textContent=ticketNo;
+  $("r-sev").textContent="** "+severity.toUpperCase()+" **";
+  var list=[...selected].map(function(i){var v=VIOLATIONS[i]; return "<li><b>"+v.code+"</b> "+v.title.toUpperCase()+"<br>"+v.desc+"</li>"}).join("");
+  $("r-list").innerHTML=list||"<li>NO VIOLATION SELECTED</li>";
+  $("r-penalty").textContent=$("penalty").value;
+  $("r-notes").textContent=$("notes").value||"—";
+}
+function ticketText(){
+  var lines=[];
+  lines.push("================================");
+  lines.push("        TEFILLIN PATROL");
+  lines.push("   OFFICIAL VIOLATION NOTICE");
+  lines.push("================================");
+  lines.push("TICKET: "+ticketNo);
+  lines.push("TYPE:   "+severity.toUpperCase());
+  lines.push("DATE:   "+$("time").value);
+  lines.push("PLACE:  "+$("location").value);
+  lines.push("NAME:   "+($("name").value||"Anonymous Davener"));
+  lines.push("OFFICER:"+($("officer").value||"Gabbai on Duty"));
+  lines.push("--------------------------------");
+  lines.push("VIOLATION(S):");
+  [...selected].forEach(function(i){var v=VIOLATIONS[i]; lines.push(" ["+v.code+"] "+v.title); lines.push("        "+v.desc);});
+  lines.push("--------------------------------");
+  lines.push("PENALTY: "+$("penalty").value);
+  if($("notes").value) lines.push("NOTES:   "+$("notes").value);
+  lines.push("--------------------------------");
+  lines.push(" THIS IS A JOKE TICKET.");
+  lines.push(" NO FINE IS PAYABLE.");
+  lines.push(" FIX IT WITH A SMILE.");
+  lines.push("================================");
+  lines.push("  THANK YOU FOR DAVENING");
+  return lines.join("\n");
+}
+// severity
+document.querySelectorAll("#sev button").forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll("#sev button").forEach(function(x){x.classList.remove("active")});
+    b.classList.add("active"); severity=b.dataset.sev;
+    // suggest penalty from first selected violation
+    var first=[...selected][0]; if(first!==undefined && severity!=="Repeat Offence") $("penalty").value=VIOLATIONS[first].penalty;
+    if(severity==="Repeat Offence") $("penalty").value="Coffee for the gabbai + fix it properly this time";
+    if(severity==="Friendly Warning") $("penalty").value="Quick fix on the spot — no further action";
+    update();
+  };
+});
+["name","officer","location","time","notes","penalty"].forEach(function(id){ $(id).addEventListener("input",update); $(id).addEventListener("change",update); });
+$("copyBtn").onclick=function(){
+  var t=ticketText();
+  if(navigator.clipboard) navigator.clipboard.writeText(t).then(function(){ $("copyNote").textContent="✓ Copied — now paste it into RawBT / your printer app and print at 58mm."; });
+  else { $("copyNote").textContent=t; }
+};
+$("dlBtn").onclick=function(){
+  var blob=new Blob([ticketText()],{type:"text/plain"}); var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=ticketNo+".txt"; a.click(); URL.revokeObjectURL(a.href);
+};
+$("newBtn").onclick=function(){
+  ticketNo="TV-2026-"+String(Math.floor(1000+Math.random()*9000)); update();
+};
+// ---------- Printing: Web Bluetooth (Chrome) + RawBT (in-app) ----------
+var btDevice=null, btChar=null;
+function setStatus(msg){ $("copyNote").textContent=msg; }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function isAndroid(){ return /Android/i.test(navigator.userAgent||""); }
+function showPrintHelp(){ var h=$("printHelp"); if(h) h.hidden=false; }
+function pulseRawbt(){ var b=$("rawbtBtn"); if(!b) return; b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); try{ b.scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){} }
+
+function wrapLine(line,ctx,maxW){
+  if(!line) return [""];
+  if(ctx.measureText(line).width<=maxW) return [line];
+  var out=[], rest=line, guard=0;
+  while(rest.length>0 && guard++<200){
+    if(ctx.measureText(rest).width<=maxW){ out.push(rest); break; }
+    var lo=1, hi=rest.length, fit=1;
+    while(lo<=hi){ var mid=(lo+hi)>>1; if(ctx.measureText(rest.slice(0,mid)).width<=maxW){ fit=mid; lo=mid+1; } else { hi=mid-1; } }
+    var cut=fit;
+    var sp=rest.lastIndexOf(" ",fit);
+    if(sp>8) cut=sp;
+    if(cut<1) cut=1;
+    out.push(rest.slice(0,cut).replace(/\s+$/,""));
+    rest=rest.slice(cut).replace(/^\s+/,"");
+  }
+  if(rest.length) out.push(rest);
+  return out;
+}
+
+function buildEscPos(){
+  var W=384, bytesPerRow=W/8; // 48
+  var canvas=document.createElement("canvas"); canvas.width=W;
+  var ctx=canvas.getContext("2d");
+  var font='18px "Courier New", monospace';
+  ctx.font=font;
+  var maxW=W-8, wrapped=[];
+  ticketText().split("\n").forEach(function(line){
+    wrapLine(line,ctx,maxW).forEach(function(l){ wrapped.push(l); });
+  });
+  var lineH=25, padY=10, H=wrapped.length*lineH+padY*2;
+  canvas.height=H;
+  ctx=canvas.getContext("2d");
+  ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#000000"; ctx.font=font; ctx.textBaseline="top";
+  wrapped.forEach(function(l,i){ ctx.fillText(l,4,padY+i*lineH); });
+  var data=ctx.getImageData(0,0,W,H).data;
+  var bitmap=new Uint8Array(bytesPerRow*H);
+  for(var y=0;y<H;y++){
+    for(var x=0;x<W;x++){
+      var idx=(y*W+x)*4;
+      var gray=(data[idx]*299+data[idx+1]*587+data[idx+2]*114)/1000;
+      if(data[idx+3]<128) gray=255;
+      if(gray<128) bitmap[y*bytesPerRow+(x>>3)] |= (1<<(7-(x&7)));
+    }
+  }
+  var out=new Uint8Array(2+8+bitmap.length+3), o=0;
+  out[o++]=0x1B; out[o++]=0x40;                       // ESC @ init
+  out[o++]=0x1D; out[o++]=0x76; out[o++]=0x30; out[o++]=0x00; // GS v 0 raster
+  out[o++]=bytesPerRow&0xFF; out[o++]=(bytesPerRow>>8)&0xFF;  // xL=48, xH=0
+  out[o++]=H&0xFF; out[o++]=(H>>8)&0xFF;              // yL, yH
+  out.set(bitmap,o); o+=bitmap.length;
+  out[o++]=0x1B; out[o++]=0x64; out[o++]=0x04;        // ESC d 4 — feed, tear off (no cutter)
+  return out;
+}
+
+var PRINTER_SERVICES=[0xff00,0xffe0,0x18f0,
+  "0000ff00-0000-1000-8000-00805f9b34fb",
+  "0000ffe0-0000-1000-8000-00805f9b34fb",
+  "49535343-fe7d-4ae5-8fa9-9fafd205e455",
+  "e7810a71-73ae-499d-8c15-faa9aef0c3f2"];
+async function getPrinterDevice(){
+  if(navigator.bluetooth.getDevices){
+    try{
+      var devices=await navigator.bluetooth.getDevices();
+      if(devices && devices.length){
+        var match=null;
+        for(var i=0;i<devices.length;i++){
+          var n=(devices[i].name||"");
+          if(/printer|mtp|goojprt|pos/i.test(n)){ match=devices[i]; break; }
+        }
+        if(match) return match;
+        if(devices.length===1) return devices[0];
+      }
+    }catch(e){ /* fall through to picker */ }
+  }
+  // Ask Chrome for printer-like devices by name / service, so the GOOJPRT is
+  // actually listed (acceptAllDevices alone often hides it). Grant access to
+  // every common thermal-printer service up front — a service that wasn't in
+  // optionalServices is invisible later and the old code failed right there.
+  var filters=[
+    {namePrefix:"Printer"},
+    {namePrefix:"MTP"},
+    {namePrefix:"GOOJPRT"},
+    {namePrefix:"POS"},
+    {services:[0xff00]},
+    {services:[0xffe0]},
+    {services:[0x18f0]},
+    {services:["49535343-fe7d-4ae5-8fa9-9fafd205e455"]}
+  ];
+  try{
+    return await navigator.bluetooth.requestDevice({filters:filters, optionalServices:PRINTER_SERVICES});
+  }catch(e){
+    if(e && e.name==="NotFoundError") throw e; // user cancelled / nothing matched
+    return await navigator.bluetooth.requestDevice({acceptAllDevices:true, optionalServices:PRINTER_SERVICES});
+  }
+}
+
+async function getPrinterCharacteristic(){
+  if(btChar && btDevice && btDevice.gatt && btDevice.gatt.connected) return btChar;
+  btDevice=await getPrinterDevice();
+  if(!btDevice.gatt) throw new Error("That device exposes no Bluetooth LE (GATT) — if the GOOJPRT is paired as a classic-Bluetooth device, this browser can't reach it. Use 'Print via RawBT' instead.");
+  var server=btDevice.gatt.connected ? btDevice.gatt : await btDevice.gatt.connect();
+  var services=await server.getPrimaryServices();
+  var fallbackChar=null;
+  for(var s=0;s<services.length;s++){
+    var chars;
+    try{ chars=await services[s].getCharacteristics(); }catch(e){ continue; }
+    var svcUuid=(services[s].uuid||"").toLowerCase();
+    var knownService=/ff00|ffe0|18f0|49535343|e7810a71/.test(svcUuid);
+    for(var c=0;c<chars.length;c++){
+      var p=chars[c].properties;
+      if(p && (p.write || p.writeWithoutResponse)){
+        if(knownService){
+          btChar=chars[c];
+          if(btDevice.addEventListener) btDevice.addEventListener("gattserverdisconnected",function(){ btChar=null; });
+          return btChar;
+        }
+        if(!fallbackChar) fallbackChar=chars[c];
+      }
+    }
+  }
+  if(fallbackChar){
+    btChar=fallbackChar;
+    if(btDevice.addEventListener) btDevice.addEventListener("gattserverdisconnected",function(){ btChar=null; });
+    return btChar;
+  }
+  throw new Error("No writable Bluetooth characteristic found on that device — is it the printer?");
+}
+
+async function writeChunks(charac, bytes){
+  // Prefer acknowledged writes: with writeWithoutResponse-only characteristics
+  // the old code fired 100-byte chunks as fast as possible and the printer
+  // silently dropped bytes. Use the acknowledged path whenever it exists, and
+  // pace the unacknowledged one.
+  var canResp = !!charac.properties.write;
+  var canNoResp = !!charac.properties.writeWithoutResponse && typeof charac.writeValueWithoutResponse==="function";
+  var useNoResp = !canResp && canNoResp;
+  var CHUNK=100, DELAY=useNoResp?30:5;
+  for(var off=0; off<bytes.length; off+=CHUNK){
+    var chunk=bytes.slice(off, off+CHUNK);
+    try{
+      if(useNoResp) await charac.writeValueWithoutResponse(chunk);
+      else await charac.writeValue(chunk);
+    }catch(e){
+      await sleep(80);
+      if(useNoResp) await charac.writeValueWithoutResponse(chunk);
+      else await charac.writeValue(chunk);
+    }
+    if(DELAY) await sleep(DELAY);
+  }
+}
+
+// RawBT route: hand the ticket to the RawBT app via its rawbt: URL scheme.
+// RawBT owns the (often classic-Bluetooth) connection to the GOOJPRT, so this
+// works from inside the Muse app where Web Bluetooth is blocked.
+var rawbtLeftPage=false;
+document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="hidden") rawbtLeftPage=true; });
+function ticketBytes64(){
+  var bytes=new TextEncoder().encode(ticketText());
+  var bin="";
+  for(var i=0;i<bytes.length;i++) bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function openRawbt(){
+  rawbtLeftPage=false;
+  setStatus("Opening RawBT — it sends the ticket straight to the GOOJPRT…");
+  var a=document.createElement("a");
+  a.href="rawbt:base64,"+encodeURIComponent(ticketBytes64());
+  a.style.display="none";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ if(a.parentNode) a.parentNode.removeChild(a); },500);
+  setTimeout(function(){
+    if(!rawbtLeftPage && document.visibilityState==="visible"){
+      setStatus("RawBT didn't open. If it isn't installed yet: install RawBT (free, Play Store), open it once and pick the GOOJPRT as its printer, then tap 'Print via RawBT' again. Copy below is the last-resort backup.");
+      showPrintHelp();
+    }
+  },1600);
+}
+$("rawbtBtn").onclick=openRawbt;
+
+async function fallbackPrint(){
+  var t=ticketText();
+  if(navigator.share){
+    try{
+      await navigator.share({text:t});
+      setStatus("Shared — pick RawBT to print it at 58mm.");
+      return;
+    }catch(e){
+      if(e && e.name==="AbortError"){ setStatus("Share cancelled — tap Print again, or use 'Print via RawBT' below."); return; }
+    }
+  }
+  if(navigator.clipboard){
+    try{
+      await navigator.clipboard.writeText(t);
+      setStatus("✓ Copied — paste it into RawBT / your printer app and print at 58mm.");
+      return;
+    }catch(e){ /* fall through */ }
+  }
+  setStatus("Use Copy (backup) above, then paste it into RawBT and print at 58mm.");
+}
+
+$("printBtn").onclick=async function(){
+  var btn=$("printBtn");
+  if(!navigator.bluetooth){
+    // No Web Bluetooth in this browser view (e.g. inside the Muse app, or
+    // iOS). The old code silently degraded to copying the text — that was the
+    // bug report. Now: say so plainly and point at the route that prints.
+    showPrintHelp();
+    if(isAndroid()){
+      pulseRawbt();
+      setStatus("This browser view blocks Bluetooth, so the ticket can't print directly from here — that's why it only copied last time. Tap 'Print via RawBT' below and RawBT prints it to the GOOJPRT. For true one-tap printing, open this page in Chrome.");
+    }else{
+      setStatus("This browser has no Web Bluetooth (direct printing needs Chrome on Android). Opening the share sheet — pick your printer app — or open this page in Chrome on Android.");
+      await fallbackPrint();
+    }
+    return;
+  }
+  btn.disabled=true;
+  try{
+    setStatus("Connecting to printer… (printer on; if a picker opens, choose Printer_xxxx / MTP-II)");
+    var charac=await getPrinterCharacteristic();
+    setStatus("Connected — printing…");
+    var bytes=buildEscPos();
+    await writeChunks(charac, bytes);
+    setStatus("Printed ✓ — tear it off and hand it over.");
+  }catch(e){
+    if(e && e.name==="NotFoundError"){
+      setStatus("No printer was picked. Tap Print again and choose Printer_xxxx / MTP-II — make sure the printer is switched on and not already connected to another app.");
+    }else{
+      setStatus("Bluetooth printing failed: "+((e && e.message)||e)+" — tap 'Print via RawBT' below instead; RawBT can reach printers this browser can't.");
+      showPrintHelp(); pulseRawbt();
+    }
+  }finally{
+    btn.disabled=false;
+  }
+};
+// If this view can't do Web Bluetooth at all, say so up front instead of
+// letting the first tap surprise the user with copied text.
+if(!navigator.bluetooth){
+  showPrintHelp();
+  var printSub=document.querySelector("#printBtn small");
+  if(printSub) printSub.textContent=isAndroid() ? "Blocked in this app view — use 'Print via RawBT' below, or open in Chrome" : "Needs Chrome on Android — tap for your options";
+  setStatus(isAndroid() ? "You're not in Chrome, so direct Bluetooth printing is blocked in this view. Use 'Print via RawBT' below — no copy-paste needed." : "Direct Bluetooth printing needs Chrome on Android. Tap Print ticket for share options, or open this page in Chrome.");
+}
+// codebook
+$("codebook").innerHTML=VIOLATIONS.map(function(v){
+  return '<div class="fine"><div class="code">'+v.code+'</div><div><h3>'+v.title+' <span style="color:var(--muted);font-weight:400">• '+v.he+'</span></h3><p>'+v.desc+' <b style="color:var(--ink)">Penalty:</b> '+v.penalty+'.</p></div></div>';
+}).join("");
+renderPills(); update();
+</script>
+</body>
+</html>
