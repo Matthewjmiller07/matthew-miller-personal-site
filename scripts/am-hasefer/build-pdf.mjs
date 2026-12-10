@@ -19,10 +19,13 @@ const short = {
   '933': ['Saadia, Emunot ve-De’ot III:7', 'אין אומתנו אומה אלא בתורותיה: “our nation is a nation only by its Torahs.” Written in Arabic, under Islam.'],
   'Middle Ages': ['Judeo-Arabic; Hottinger 1651', 'Jews writing Arabic use אהל אלכתאב for Jews and Christians alike: the Muslims’ term, not a Hebrew name.'],
   '1840s–1850s': ['Heine', 'German “Volk des Buches” clusters in Heine’s prose; the Bible as the Jews’ “portable fatherland.”'],
-  '1864–1893': ['Hebrew press', 'עם הספר shows up in ha-Mevaser (1864), ha-Shaḥar, ha-Asif, and Graetz in Hebrew (1893). Leads, still to be read.'],
+  '1864–1893': ['Before Ahad Ha’am', 'Google Books lists עם הספר in 1860s–90s Hebrew press volumes, but Ma’agarim has no name-use before 1890.'],
   '1885–1890': ['English', 'Hughes’ Dictionary of Islam (1885); Rabbi Maurice Harris, The People of the Book: A Bible History (NY, 1890).'],
-  '1894': ['Ahad Ha’am, “Torah she-ba-Lev”', 'Exile made Israel a people of the written book, bound to the letter. The phrase becomes an argument.'],
-  '1896–1904': ['Rav Kook, LeNevukhei HaDor 48', '“Israel, the people of the book, is truly great in ideas.” The earliest name-use in Sefaria.'],
+  '1894': ['Ahad Ha’am, “Torah she-ba-Lev”', '“Our misfortune is that we are not a literary people but a people of the book.” The first Hebrew use in Ma’agarim.'],
+  '1896–1904': ['Rav Kook, LeNevukhei HaDor 48', '“Israel, the people of the book, is truly great in ideas.” The earliest rabbinic use in Sefaria.'],
+  '1899': ['Berdyczewski, “Zikna u-Vaḥrut”', 'The “terrible fossilization of the people of the book”: Ahad Ha’am’s diagnosis, turned on him.'],
+  '1903': ['Ahad Ha’am, Al Parashat Derakhim II', '“I too complained of our being ‘the people of the book.’” The phrase now carries his name.'],
+  '1912': ['Mendele, Ha-Avot ve-ha-Banim', 'Hebrew made Israel, after exile, “a people: the people of the book.” Praise.'],
   '1912–1928': ['Rav Amiel, Darkah shel Torah 6:11', '“The people does not hold the book; the book holds the people.”'],
   '1938–1942': ['Rav Amiel, LeNevukhei HaTekufah 2:13', 'Rebuts the “spiritual nationalists”: not a people “enslaved to dead letters”? Not a word of it is true!'],
   'written 1910–1950, pub. 1953': ['Rav Uziel, Hegyonei Uziel VIII 3:5', '“I do not agree with Ahad Ha’am … we are and always will be the people of the book and of a literature.”'],
@@ -88,7 +91,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</st
 <div class="quote">“So yes, we are the people of the book, <i>am ha-sefer</i>. I don’t know where this description comes from; I think it comes from an Islamic source, but it is a definitive definition of the Jewish people.”<br><span style="font-style:normal" class="small">Rav Asher Weiss, <i>When to Light Neiros Chanukah</i>, first night of Chanukah, 6 December 2026 (TorahAnytime 497162, 28:12)</span></div>
 <div class="verdict">
 <p><b>The words are Islamic.</b> The Qur’an’s <i>ahl al-kitāb</i>, “people of the scripture,” about thirty times over, names Jews and Christians (and Sabians) as communities with a revealed book. It is a category and later a legal status, not praise for one nation.</p>
-<p><b>Jews took the name late.</b> Nothing in Sefaria’s library uses <span class="he" dir="rtl">עם הספר</span> as a name for the Jews before the 1890s. The name comes into Hebrew in the 19th century by way of Heine’s <i>Volk des Buches</i> and the Haskalah press, and is fought over after Ahad Ha’am (1894). The first rabbis in Sefaria to use it are Rav Kook (1896–1904) and Rav Amiel (1912–28).</p>
+<p><b>Hebrew took the name late, and first as a complaint.</b> Ma’agarim, the Academy of the Hebrew Language’s corpus, has no use of <span class="he" dir="rtl">עם הספר</span> as a name for the Jews before 1890. Its earliest is Ahad Ha’am, 1894: “our misfortune is that we are not a literary people but a people of the book.” The phrase was already current in Europe (Heine’s <i>Volk des Buches</i>; English Jewish titles by 1890). Berdyczewski turned it on him; Rav Kook (1896–1904), Mendele (1912) and Rav Amiel (1912–28) claimed it back as praise.</p>
 <p><b>The idea is older and Jewish.</b> “The sword and the book came down bound together” (Midrash); “our nation is a nation only by its Torahs” (Saadia, 933). Rav Weiss is right on both counts. In 1943 Rav Teichtal had already written it down: <span class="he" dir="rtl">״והחכם הערבי כינה אותנו בשם עם הספר״</span>, “the Arab sage called us the people of the book.”</p>
 </div>
 <h2>The trail</h2>
@@ -103,7 +106,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</st
 </div>
 <h2>The Ahad Ha’am fight: glory or chains?</h2>
 <div class="cols3">
-<div class="box"><b>The charge · Ahad Ha’am, “Torah she-ba-Lev” (1894)</b> <span class="lead">lead</span><p class="small" style="margin:2pt 0 0">Religion once lived in the heart; the written Torah, above all in exile, took over, and the people became bound to the letter. Revival means a living culture led by the heart. His followers cited Hillel’s prozbul as the heart outgrowing the written law.</p></div>
+<div class="box"><b>The charge · Ahad Ha’am, “Torah she-ba-Lev” (1894)</b><div class="he q" dir="rtl">אסוננו הוא מה שאין אנו עם ספרותי, כי אם – עם הספר</div><p class="small" style="margin:2pt 0 0">“Not a literary people but a people of the book … the book’s slave, whose soul has gone wholly into written words.” Two thousand years of it, he says, not from ancient times; revival means a living literature.</p></div>
 <div class="box"><b>Rav Amiel, LeNevukhei HaTekufah 2:13</b><div class="he q" dir="rtl">לא ״עם הספר״ המשועבד לאותיות מתות … כי לא מינה ולא מקצתה!</div><p class="small" style="margin:2pt 0 0">Not a word of it is true. The enactments answered “not moral development, but moral decline”: Hillel saw people stop lending, so the prozbul was for the borrower. “The book holds the people.”</p></div>
 <div class="box"><b>Rav Uziel, Hegyonei Uziel VIII 3:5</b><div class="he q" dir="rtl">אין אני מודה לדברי אחד העם … עם הספר ועם הספרות</div><p class="small" style="margin:2pt 0 0">“The people of the book <i>and</i> of a literature.” Jewish literature grows out of the book through interpretation and tradition, which he calls “the key to the Torah of the heart.”</p></div>
 </div>
@@ -119,15 +122,14 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</st
 <ul class="small">
 <li><b>Sefaria, the whole library:</b> exact-phrase searches for <span class="he" dir="rtl">עם הספר</span> (every hit read for sense), <span class="he" dir="rtl">אנשי הספר</span> (0), <span class="he" dir="rtl">אהל אלכתאב</span> (0), plus the Saadia and sword-and-book passages.</li>
 <li><b>Google Books:</b> dated volume hits for the Hebrew, German, French, English and Judeo-Arabic forms, sorted by year, and Ngram curves. The in-book snippets weren’t reachable, so those hits are marked <i>lead</i>.</li>
-<li><b>Ma’agarim</b> (Academy of the Hebrew Language): its site blocks automated searches, so it hasn’t been queried. A hand search of its modern corpus for <span class="he" dir="rtl">עם הספר</span> is the way to date the first Haskalah use, and is the next step.</li>
+<li><b>Ma’agarim</b> (Academy of the Hebrew Language), searched by hand: <span class="he" dir="rtl">עם הספר</span> gives 57 results, 7 that name the Jews, and 9 with a prefix wildcard: Ahad Ha’am 1895 and 1903, Berdyczewski 1899, Mendele 1912. None before 1890; the Arabic and other variants give nothing.</li>
 </ul>
 <h2>Caveats</h2>
 <ul class="small">
-<li>Sefaria is large, not complete: a pre-modern name-use could sit in a book it lacks.</li>
-<li>The 1860s–90s Hebrew press dates mark where the phrase appears, not its sense in each case. The first instance is still open.</li>
-<li>Heine’s and Ahad Ha’am’s exact wording are given from the literature and the book hits, not re-read here.</li>
+<li>Sefaria and Ma’agarim are large but not complete: an earlier Hebrew use, say in the 1860s–80s press, could still turn up in JPress. The Google Books listings from those decades are unread leads.</li>
+<li>Heine’s exact wording is given from the book listings and the literature, not re-read here.</li>
 </ul>
-<div class="foot"><img src="${logo}" alt=""><span>Full trail, sources and links: theothermatthewmiller.com/am-hasefer · Companion piece: “Does the Taz Mostly Disagree with the Bach?” (/taz-bach) · Texts from Sefaria; dates from Google Books; secondary: Ynet, “איך נולד הביטוי עם הספר?”; M. Halbertal, <i>People of the Book</i> (1997).</span></div>
+<div class="foot"><img src="${logo}" alt=""><span>Full trail, sources and links: theothermatthewmiller.com/am-hasefer · Companion piece: “Does the Taz Mostly Disagree with the Bach?” (/taz-bach) · Texts from Sefaria; dates from Google Books; Ma’agarim; secondary: Ynet, “איך נולד הביטוי עם הספר?”; M. Halbertal, <i>People of the Book</i> (1997).</span></div>
 </div>
 </body></html>`;
 
