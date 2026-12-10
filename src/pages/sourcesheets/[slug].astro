@@ -48,6 +48,13 @@ function renderRich(text: string): string {
 // Sources tagged not-on-sefaria (e.g. research papers) get no Sefaria ref link.
 const onSefaria = (src: SheetSource) => !(src.tags ?? []).includes('not-on-sefaria');
 
+// A transcript URL on Matthew's own site (stored in video_url) is the ref's
+// link; video_url otherwise only feeds the YouTube embed below.
+const transcriptUrl = (src: SheetSource) =>
+  (src.video_url ?? '').startsWith('https://theothermatthewmiller.com/transcriptions')
+    ? src.video_url
+    : null;
+
 // Original-text language: Hebrew (RTL) by default; a lang:XX tag (e.g. lang:de)
 // renders it left-to-right in a Latin serif face instead.
 const srcLang = (src: SheetSource) => {
@@ -105,12 +112,16 @@ const srcLang = (src: SheetSource) => {
               {src.author && src.author !== src.ref ? (
                 <>
                   <span class="ss-author">{src.author}</span>
-                  {onSefaria(src) ? (
+                  {transcriptUrl(src) ? (
+                    <a class="ss-ref-link" href={transcriptUrl(src)} target="_blank" rel="noopener">{src.ref}</a>
+                  ) : onSefaria(src) ? (
                     <a class="ss-ref-link" href={sefariaUrl(src.ref)} target="_blank" rel="noopener">{src.ref}</a>
                   ) : (
                     <span class="ss-ref-text">{src.ref}</span>
                   )}
                 </>
+              ) : transcriptUrl(src) ? (
+                <a class="ss-author" href={transcriptUrl(src)} target="_blank" rel="noopener">{src.ref}</a>
               ) : onSefaria(src) ? (
                 <a class="ss-author" href={sefariaUrl(src.ref)} target="_blank" rel="noopener">{src.ref}</a>
               ) : (
