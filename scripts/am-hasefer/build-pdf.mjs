@@ -13,7 +13,6 @@ const data = JSON.parse(readFileSync(join(root, 'src/data/am-hasefer/trail.json'
 
 // Short lines for the PDF timeline, in trail order (keyed by year label).
 const short = {
-  'Persian period': ['Esther 9:25', 'עִם הַסֵּפֶר: “with the letter.” The only biblical pairing is a preposition. It became a rabbinic idiom for “I said it in writing.”'],
   'Tannaitic': ['Vayikra Rabbah 35:6', 'הַסַּיִּף וְהַסֵּפֶר: the sword and the book came down bound together. The idea without the label.'],
   'c. 610–632': ['Qur’an 3:64, 29:46', 'أهل الكتاب, ahl al-kitāb, about thirty times: Jews and Christians (and Sabians) as scriptured communities. A category, not praise.'],
   '933': ['Saadia, Emunot ve-De’ot III:7', 'אין אומתנו אומה אלא בתורותיה: “our nation is a nation only by its Torahs.” Written in Arabic, under Islam.'],
@@ -81,7 +80,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</st
 <div class="quote">“So yes, we are the people of the book, <i>am ha-sefer</i>. I don’t know where this description comes from; I think it comes from an Islamic source, but it is a definitive definition of the Jewish people.”<br><span style="font-style:normal" class="small">Rav Asher Weiss, <i>When to Light Neiros Chanukah</i>, first night of Chanukah, 6 December 2026 (TorahAnytime 497162, 28:12)</span></div>
 <div class="verdict">
 <p><b>The words are Islamic.</b> The Qur’an’s <i>ahl al-kitāb</i>, “people of the scripture,” about thirty times over, names Jews and Christians (and Sabians) as communities with a revealed book. It is a category and later a legal status, not praise for one nation.</p>
-<p><b>Jews took the name late.</b> Sefaria’s library has 390 places where <span class="he" dir="rtl">עם הספר</span> stand together. Before the 1890s every one is the preposition <i>ʿim</i>, “with the book,” starting with Esther 9:25. The name comes into Hebrew in the 19th century by way of Heine’s <i>Volk des Buches</i> and the Haskalah press, and is fought over after Ahad Ha’am (1894). The first rabbis in Sefaria to use it are Rav Kook (1896–1904) and Rav Amiel (1912–28).</p>
+<p><b>Jews took the name late.</b> Nothing in Sefaria’s library uses <span class="he" dir="rtl">עם הספר</span> as a name for the Jews before the 1890s. The name comes into Hebrew in the 19th century by way of Heine’s <i>Volk des Buches</i> and the Haskalah press, and is fought over after Ahad Ha’am (1894). The first rabbis in Sefaria to use it are Rav Kook (1896–1904) and Rav Amiel (1912–28).</p>
 <p><b>The idea is older and Jewish.</b> “The sword and the book came down bound together” (Midrash); “our nation is a nation only by its Torahs” (Saadia, 933). Rav Weiss is right on both counts. In 1943 Rav Teichtal had already written it down: <span class="he" dir="rtl">״והחכם הערבי כינה אותנו בשם עם הספר״</span>, “the Arab sage called us the people of the book.”</p>
 </div>
 <h2>The trail</h2>
@@ -104,7 +103,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</st
 <div class="legend"><b style="background:#b91c1c"></b>“People of the Book” (English) <b style="background:#0369a1"></b>“Volk des Buches” (German) · Google Books Ngrams, per billion words, 20-year bins 1800–2019 · peak ${maxV} per billion (English, 2000s). The English line includes Islamic and general uses.</div>
 <h2>How it was traced</h2>
 <ul class="small">
-<li><b>Sefaria, the whole library:</b> exact-phrase searches for <span class="he" dir="rtl">עם הספר</span> (390 hits, each pre-modern hit read for sense), <span class="he" dir="rtl">אנשי הספר</span> (0), <span class="he" dir="rtl">אהל אלכתאב</span> (0), plus the Saadia and sword-and-book passages.</li>
+<li><b>Sefaria, the whole library:</b> exact-phrase searches for <span class="he" dir="rtl">עם הספר</span> (every hit read for sense), <span class="he" dir="rtl">אנשי הספר</span> (0), <span class="he" dir="rtl">אהל אלכתאב</span> (0), plus the Saadia and sword-and-book passages.</li>
 <li><b>Google Books:</b> dated volume hits for the Hebrew, German, French, English and Judeo-Arabic forms, sorted by year, and Ngram curves. The in-book snippets weren’t reachable, so those hits are marked <i>lead</i>.</li>
 <li><b>Ma’agarim</b> (Academy of the Hebrew Language): its site blocks automated searches, so it hasn’t been queried. A hand search of its modern corpus for <span class="he" dir="rtl">עם הספר</span> is the way to date the first Haskalah use, and is the next step.</li>
 </ul>
