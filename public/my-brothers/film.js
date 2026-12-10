@@ -12,7 +12,7 @@
   'use strict';
 
   const W = 1920, H = 1080, DUR = 273.8;
-  const SONG_ID = 'd22b71e8-d598-4b9a-ab44-6652936eb250';
+  const SONG_ID = '0c5bdac8-e800-45e3-baae-3109324dce09';
   const SOURCES = ['/my-brothers/song.mp3', `https://cdn1.suno.ai/${SONG_ID}.mp3`];
 
   // ───────────────────────── math helpers ─────────────────────────
