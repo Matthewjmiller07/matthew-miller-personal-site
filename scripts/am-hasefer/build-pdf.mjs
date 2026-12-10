@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const logo = 'data:image/png;base64,' + readFileSync(join(root, 'public/images/logo.png')).toString('base64');
 const data = JSON.parse(readFileSync(join(root, 'src/data/am-hasefer/trail.json'), 'utf8'));
 
 // Short lines for the PDF timeline, in trail order (keyed by year label).
@@ -70,13 +71,18 @@ td.yr { width: 22mm; font: bold 8pt 'Liberation Sans', sans-serif; white-space: 
 .legend b { display: inline-block; width: 7pt; height: 7pt; vertical-align: middle; margin: 0 2pt 0 6pt; }
 .small { font-size: 8.2pt; color: #44403c; }
 ul { margin: 3pt 0; padding-left: 13pt; } li { margin: 1.5pt 0; }
-.foot { font: 7.5pt 'Liberation Sans', sans-serif; color: #78716c; margin-top: 6pt; border-top: .5pt solid #d6d3d1; padding-top: 4pt; }
+.foot { font: 7.5pt 'Liberation Sans', sans-serif; color: #78716c; margin-top: 6pt; border-top: .5pt solid #d6d3d1; padding-top: 4pt; display: flex; gap: 6pt; align-items: center; }
+.foot img { width: 18pt; height: 18pt; }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 10pt; }
+.logo { width: 46pt; height: 46pt; flex: none; }
 .page2 { }
 `;
 
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>
-<div class="kick">A word history · matthewmiller.com/am-hasefer · 10 December 2026</div>
+<div class="head"><div>
+<div class="kick">A word history · theothermatthewmiller.com/am-hasefer · 10 December 2026</div>
 <h1>Am HaSefer: Did “People of the Book” Come from Islam?</h1>
+</div><img class="logo" src="${logo}" alt="The Other Matthew Miller"></div>
 <div class="quote">“So yes, we are the people of the book, <i>am ha-sefer</i>. I don’t know where this description comes from; I think it comes from an Islamic source, but it is a definitive definition of the Jewish people.”<br><span style="font-style:normal" class="small">Rav Asher Weiss, <i>When to Light Neiros Chanukah</i>, first night of Chanukah, 6 December 2026 (TorahAnytime 497162, 28:12)</span></div>
 <div class="verdict">
 <p><b>The words are Islamic.</b> The Qur’an’s <i>ahl al-kitāb</i>, “people of the scripture,” about thirty times over, names Jews and Christians (and Sabians) as communities with a revealed book. It is a category and later a legal status, not praise for one nation.</p>
@@ -113,7 +119,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</st
 <li>The 1860s–90s Hebrew press dates mark where the phrase appears, not its sense in each case. The first instance is still open.</li>
 <li>Heine’s and Ahad Ha’am’s exact wording are given from the literature and the book hits, not re-read here.</li>
 </ul>
-<div class="foot">Full trail, sources and links: matthewmiller.com/am-hasefer · Companion piece: “Does the Taz Mostly Disagree with the Bach?” (/taz-bach) · Texts from Sefaria; dates from Google Books; secondary: Ynet, “איך נולד הביטוי עם הספר?”; M. Halbertal, <i>People of the Book</i> (1997).</div>
+<div class="foot"><img src="${logo}" alt=""><span>Full trail, sources and links: theothermatthewmiller.com/am-hasefer · Companion piece: “Does the Taz Mostly Disagree with the Bach?” (/taz-bach) · Texts from Sefaria; dates from Google Books; secondary: Ynet, “איך נולד הביטוי עם הספר?”; M. Halbertal, <i>People of the Book</i> (1997).</span></div>
 </div>
 </body></html>`;
 
@@ -123,10 +129,10 @@ body{margin:0;width:1200px;height:630px;background:#1c1917;color:#f5f5f4;font-fa
 h1{font-size:64px;line-height:1.05;margin:14px 0 26px}
 .row{display:flex;align-items:center;gap:36px;font-family:'FreeSerif',serif;font-size:64px}
 .arr{font-size:44px;color:#f87171} .s{font:26px 'Liberation Sans',sans-serif;color:#d6d3d1;margin-top:28px}
-</style></head><body><div class="k">A word history · after Rav Asher Weiss</div>
+</style></head><body><img src="${logo}" style="position:absolute;top:48px;right:64px;width:120px;height:120px"><div class="k">A word history · after Rav Asher Weiss</div>
 <h1>Did “People of the Book”<br>come from Islam?</h1>
 <div class="row"><span dir="rtl" style="color:#6ee7b7">أهل الكتاب</span><span class="arr">→</span><span style="font-size:48px;color:#93c5fd">Volk des Buches</span><span class="arr">→</span><span dir="rtl" style="color:#fca5a5">עם הספר</span></div>
-<div class="s">Qur’an → Heine → Ahad Ha’am, Rav Kook, Rav Amiel · “The Arab sage called us the people of the book” (Teichtal, 1943)</div>
+<div class="s" style="margin-bottom:0">theothermatthewmiller.com/am-hasefer</div><div class="s" style="margin-top:8px">Qur’an → Heine → Ahad Ha’am, Rav Kook, Rav Amiel · “The Arab sage called us the people of the book” (Teichtal, 1943)</div>
 </body></html>`;
 
 const browser = await chromium.launch();
