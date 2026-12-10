@@ -1,0 +1,144 @@
+// Builds the two-page PDF (public/am-hasefer/am-hasefer-two-pager.pdf) and the share image
+// (public/og/am-hasefer.jpg) for /am-hasefer, from src/data/am-hasefer/trail.json.
+// Run: node scripts/am-hasefer/build-pdf.mjs   (uses the preinstalled Playwright Chromium)
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const data = JSON.parse(readFileSync(join(root, 'src/data/am-hasefer/trail.json'), 'utf8'));
+
+// Short lines for the PDF timeline, in trail order (keyed by year label).
+const short = {
+  'Persian period': ['Esther 9:25', 'עִם הַסֵּפֶר: “with the letter.” The only biblical pairing is a preposition. It became a rabbinic idiom for “I said it in writing.”'],
+  'Tannaitic': ['Vayikra Rabbah 35:6', 'הַסַּיִּף וְהַסֵּפֶר: the sword and the book came down bound together. The idea without the label.'],
+  'c. 610–632': ['Qur’an 3:64, 29:46', 'أهل الكتاب, ahl al-kitāb, about thirty times: Jews and Christians (and Sabians) as scriptured communities. A category, not praise.'],
+  '933': ['Saadia, Emunot ve-De’ot III:7', 'אין אומתנו אומה אלא בתורותיה: “our nation is a nation only by its Torahs.” Written in Arabic, under Islam.'],
+  'Middle Ages': ['Judeo-Arabic; Hottinger 1651', 'Jews writing Arabic use אהל אלכתאב for Jews and Christians alike: the Muslims’ term, not a Hebrew name.'],
+  '1840s–1850s': ['Heine', 'German “Volk des Buches” clusters in Heine’s prose; the Bible as the Jews’ “portable fatherland.”'],
+  '1864–1893': ['Hebrew press', 'עם הספר shows up in ha-Mevaser (1864), ha-Shaḥar, ha-Asif, and Graetz in Hebrew (1893). Leads, still to be read.'],
+  '1885–1890': ['English', 'Hughes’ Dictionary of Islam (1885); Rabbi Maurice Harris, The People of the Book: A Bible History (NY, 1890).'],
+  '1894': ['Ahad Ha’am, “Torah she-ba-Lev”', 'Exile made Israel a people of the written book, bound to the letter. The phrase becomes an argument.'],
+  '1896–1904': ['Rav Kook, LeNevukhei HaDor 48', '“Israel, the people of the book, is truly great in ideas.” The earliest name-use in Sefaria.'],
+  '1912–1928': ['Rav Amiel, Darkah shel Torah 6:11', '“The people does not hold the book; the book holds the people.”'],
+  '1938–1942': ['Rav Amiel, LeNevukhei HaTekufah 2:13', 'Rebuts the “spiritual nationalists”: not a people “enslaved to dead letters”? Not a word of it is true!'],
+  'written 1910–1950, pub. 1953': ['Rav Uziel, Hegyonei Uziel VIII 3:5', '“I do not agree with Ahad Ha’am … we are and always will be the people of the book and of a literature.”'],
+  '1943': ['Rav Teichtal, Em HaBanim Semecha', '“The Arab sage called us the people of the book” (והחכם הערבי כינה אותנו בשם עם הספר).'],
+  '1950s–2000s': ['Brand and badge', 'Am HaSefer, the Tel Aviv publisher; Rabbi Sacks: “the alphabet gave birth to the book, and so to the people of the book.”'],
+  '6 Dec 2026': ['Rav Asher Weiss', '“I think it comes from an Islamic source, but it is a definitive definition of the Jewish people.”'],
+};
+const kindColor = { pun: '#78716c', idea: '#b45309', islam: '#047857', europe: '#0369a1', hebrew: '#6d28d9', claim: '#b91c1c' };
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const rtlWrap = (s) => esc(s).replace(/([֐-ۿ][֐-ۿ\s״׳"'’,.:\-]*[֐-ۿ״])/g, '<span class="he" dir="rtl">$1</span>');
+
+const rows = data.trail.map((t) => {
+  const [who, line] = short[t.year] || [t.ref, t.title];
+  return `<tr><td class="yr" style="border-left:3px solid ${kindColor[t.kind]}">${esc(t.year.replace('written 1910–1950, pub. 1953', '1953'))}</td><td><b>${esc(who)}</b>${t.status === 'lead' ? ' <span class="lead">lead</span>' : ''}<br>${rtlWrap(line)}</td></tr>`;
+}).join('');
+
+const en = data.ngram.en.bins, de = data.ngram.de.bins;
+const maxV = Math.max(...en.map((b) => b[1]), ...de.map((b) => b[1]));
+const bars = en.map((b, i) => `<div class="bin"><div class="pair"><i style="height:${(b[1] / maxV) * 100}%;background:#b91c1c"></i><i style="height:${(de[i][1] / maxV) * 100}%;background:#0369a1"></i></div><span>${String(b[0]).slice(2)}</span></div>`).join('');
+
+const css = `
+@page { size: A4; margin: 13mm 14mm 12mm; }
+* { box-sizing: border-box; }
+body { font-family: 'Liberation Serif', 'FreeSerif', serif; color: #1c1917; font-size: 9pt; line-height: 1.3; margin: 0; }
+.he { font-family: 'FreeSerif', serif; font-size: 1.08em; unicode-bidi: isolate; }
+h1 { font-size: 21pt; line-height: 1.1; margin: 0 0 3pt; }
+.kick { font: 7.5pt 'Liberation Sans', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #78716c; margin-bottom: 4pt; }
+h2 { break-after: avoid; font: bold 11pt 'Liberation Sans', sans-serif; margin: 9pt 0 4pt; color: #7f1d1d; text-transform: uppercase; letter-spacing: .05em; }
+.quote { border-left: 3pt solid #b91c1c; padding: 4pt 8pt; background: #fef2f2; margin: 6pt 0; font-style: italic; }
+.verdict { border: 1pt solid #d6d3d1; border-radius: 6pt; padding: 6pt 9pt; margin: 6pt 0; }
+.verdict p { margin: 3pt 0; }
+table { width: 100%; border-collapse: collapse; }
+td { vertical-align: top; padding: 1.8pt 5pt; border-bottom: .5pt solid #e7e5e4; }
+td.yr { width: 22mm; font: bold 8pt 'Liberation Sans', sans-serif; white-space: nowrap; }
+.lead { font: 6.5pt 'Liberation Sans', sans-serif; border: .6pt dashed #78716c; border-radius: 6pt; padding: 0 3pt; color: #57534e; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; }
+.box { break-inside: avoid; border: 1pt solid #d6d3d1; border-radius: 6pt; padding: 6pt 8pt; }
+.big { font-size: 17pt; font-family: 'FreeSerif', serif; }
+.pull { font-family: 'FreeSerif', serif; font-size: 15pt; text-align: center; margin: 4pt 0 2pt; }
+.chart { display: flex; gap: 4pt; align-items: flex-end; height: 40mm; border-bottom: .6pt solid #a8a29e; padding: 0 2pt; }
+.bin { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; }
+.pair { flex: 1; width: 100%; display: flex; gap: 1.5pt; align-items: flex-end; }
+.pair i { flex: 1; display: block; border-radius: 1pt 1pt 0 0; }
+.bin span { font: 6.5pt 'Liberation Sans', sans-serif; color: #57534e; margin-top: 1pt; }
+.legend { font: 7.5pt 'Liberation Sans', sans-serif; color: #57534e; margin-top: 3pt; }
+.legend b { display: inline-block; width: 7pt; height: 7pt; vertical-align: middle; margin: 0 2pt 0 6pt; }
+.small { font-size: 8.2pt; color: #44403c; }
+ul { margin: 3pt 0; padding-left: 13pt; } li { margin: 1.5pt 0; }
+.foot { font: 7.5pt 'Liberation Sans', sans-serif; color: #78716c; margin-top: 6pt; border-top: .5pt solid #d6d3d1; padding-top: 4pt; }
+.page2 { }
+`;
+
+const html = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>
+<div class="kick">A word history · matthewmiller.com/am-hasefer · 10 December 2026</div>
+<h1>Am HaSefer: Did “People of the Book” Come from Islam?</h1>
+<div class="quote">“So yes, we are the people of the book, <i>am ha-sefer</i>. I don’t know where this description comes from; I think it comes from an Islamic source, but it is a definitive definition of the Jewish people.”<br><span style="font-style:normal" class="small">Rav Asher Weiss, <i>When to Light Neiros Chanukah</i>, first night of Chanukah, 6 December 2026 (TorahAnytime 497162, 28:12)</span></div>
+<div class="verdict">
+<p><b>The words are Islamic.</b> The Qur’an’s <i>ahl al-kitāb</i>, “people of the scripture,” about thirty times over, names Jews and Christians (and Sabians) as communities with a revealed book. It is a category and later a legal status, not praise for one nation.</p>
+<p><b>Jews took the name late.</b> Sefaria’s library has 390 places where <span class="he" dir="rtl">עם הספר</span> stand together. Before the 1890s every one is the preposition <i>ʿim</i>, “with the book,” starting with Esther 9:25. The name comes into Hebrew in the 19th century by way of Heine’s <i>Volk des Buches</i> and the Haskalah press, and is fought over after Ahad Ha’am (1894). The first rabbis in Sefaria to use it are Rav Kook (1896–1904) and Rav Amiel (1912–28).</p>
+<p><b>The idea is older and Jewish.</b> “The sword and the book came down bound together” (Midrash); “our nation is a nation only by its Torahs” (Saadia, 933). Rav Weiss is right on both counts. In 1943 Rav Teichtal had already written it down: <span class="he" dir="rtl">״והחכם הערבי כינה אותנו בשם עם הספר״</span>, “the Arab sage called us the people of the book.”</p>
+</div>
+<h2>The trail</h2>
+<table>${rows}</table>
+
+<div class="page2">
+<h2>The rabbi who said it first</h2>
+<div class="box">
+<div class="pull" dir="rtl">והחכם הערבי כינה אותנו בשם ״עם הספר״<br>וחכמי שאר האומות קוראים אותנו בשם ״עם הרוח״</div>
+<p style="text-align:center;margin:2pt 0" class="small">“The Arab sage called us ‘the people of the book,’ and the sages of the other nations call us ‘the people of the spirit.’”<br>Rabbi Yisachar Shlomo Teichtal, <i>Em HaBanim Semecha</i>, preface (Budapest, 1943)</p>
+<p class="small" style="margin:4pt 0 0">Teichtal is arguing against a purely national Jewish identity: “our people is not built on nationality alone … only through the Torah do we become a people.” He knew the name was Muhammad’s, and he used it because it was true, which is Rav Weiss’s point eighty-three years later.</p>
+</div>
+<h2>What changed in translation</h2>
+<div class="cols">
+<div class="box"><div class="big" dir="rtl">أَهْلُ الْكِتَابِ</div><b>ahl al-kitāb</b><p class="small" style="margin:2pt 0 0"><i>Ahl</i> is household or folk, not nation. It is plural across religions (Jews and Christians), a boundary against the pagans, and in law the basis of protected (dhimmi) status.</p></div>
+<div class="box"><div class="big" dir="rtl">עַם הַסֵּפֶר</div><b>am ha-sefer</b><p class="small" style="margin:2pt 0 0"><i>Am</i> is a nation: Jews alone, and the book is the Torah. A classification became a compliment. Rav Amiel turns it once more: “the people does not hold the book; the book holds the people. The Ark carries its carriers.”</p></div>
+</div>
+<h2>The curve</h2>
+<div class="chart">${bars}</div>
+<div class="legend"><b style="background:#b91c1c"></b>“People of the Book” (English) <b style="background:#0369a1"></b>“Volk des Buches” (German) · Google Books Ngrams, per billion words, 20-year bins 1800–2019 · peak ${maxV} per billion (English, 2000s). The English line includes Islamic and general uses.</div>
+<h2>How it was traced</h2>
+<ul class="small">
+<li><b>Sefaria, the whole library:</b> exact-phrase searches for <span class="he" dir="rtl">עם הספר</span> (390 hits, each pre-modern hit read for sense), <span class="he" dir="rtl">אנשי הספר</span> (0), <span class="he" dir="rtl">אהל אלכתאב</span> (0), plus the Saadia and sword-and-book passages.</li>
+<li><b>Google Books:</b> dated volume hits for the Hebrew, German, French, English and Judeo-Arabic forms, sorted by year, and Ngram curves. The in-book snippets weren’t reachable, so those hits are marked <i>lead</i>.</li>
+<li><b>Ma’agarim</b> (Academy of the Hebrew Language): its site blocks automated searches, so it hasn’t been queried. A hand search of its modern corpus for <span class="he" dir="rtl">עם הספר</span> is the way to date the first Haskalah use, and is the next step.</li>
+</ul>
+<h2>Caveats</h2>
+<ul class="small">
+<li>Sefaria is large, not complete: a pre-modern name-use could sit in a book it lacks.</li>
+<li>The 1860s–90s Hebrew press dates mark where the phrase appears, not its sense in each case. The first instance is still open.</li>
+<li>Heine’s and Ahad Ha’am’s exact wording are given from the literature and the book hits, not re-read here.</li>
+</ul>
+<div class="foot">Full trail, sources and links: matthewmiller.com/am-hasefer · Companion piece: “Does the Taz Mostly Disagree with the Bach?” (/taz-bach) · Texts from Sefaria; dates from Google Books; secondary: Ynet, “איך נולד הביטוי עם הספר?”; M. Halbertal, <i>People of the Book</i> (1997).</div>
+</div>
+</body></html>`;
+
+const ogHtml = `<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;width:1200px;height:630px;background:#1c1917;color:#f5f5f4;font-family:'Liberation Serif',serif;display:flex;flex-direction:column;justify-content:center;padding:0 80px;box-sizing:border-box}
+.k{font:22px 'Liberation Sans',sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#a8a29e}
+h1{font-size:64px;line-height:1.05;margin:14px 0 26px}
+.row{display:flex;align-items:center;gap:36px;font-family:'FreeSerif',serif;font-size:64px}
+.arr{font-size:44px;color:#f87171} .s{font:26px 'Liberation Sans',sans-serif;color:#d6d3d1;margin-top:28px}
+</style></head><body><div class="k">A word history · after Rav Asher Weiss</div>
+<h1>Did “People of the Book”<br>come from Islam?</h1>
+<div class="row"><span dir="rtl" style="color:#6ee7b7">أهل الكتاب</span><span class="arr">→</span><span style="font-size:48px;color:#93c5fd">Volk des Buches</span><span class="arr">→</span><span dir="rtl" style="color:#fca5a5">עם הספר</span></div>
+<div class="s">Qur’an → Heine → Ahad Ha’am, Rav Kook, Rav Amiel · “The Arab sage called us the people of the book” (Teichtal, 1943)</div>
+</body></html>`;
+
+const browser = await chromium.launch();
+const page = await browser.newPage();
+await page.setContent(html, { waitUntil: 'load' });
+mkdirSync(join(root, 'public/am-hasefer'), { recursive: true });
+const pdfPath = join(root, 'public/am-hasefer/am-hasefer-two-pager.pdf');
+await page.pdf({ path: pdfPath, format: 'A4', printBackground: true, preferCSSPageSize: true });
+writeFileSync(join(root, 'scripts/am-hasefer/two-pager.html'), html);
+const og = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+await og.setContent(ogHtml, { waitUntil: 'load' });
+await og.screenshot({ path: join(root, 'public/og/am-hasefer.jpg'), type: 'jpeg', quality: 88 });
+await browser.close();
+console.log('wrote', pdfPath, 'and public/og/am-hasefer.jpg');

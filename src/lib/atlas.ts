@@ -67,7 +67,7 @@ const HIDDEN: RegExp[] = [
 const RULES: [RegExp, string][] = [
   [/^\/daf(\/|$)|^\/(mega-talmud|shas-art|taz-bach|shechalak)$/, 'talmud'],
   [/^\/(transcriptions|scp|sourcesheets)(\/|$)/, 'voices'],
-  [/^\/(rav-asher-weiss|rav-asher-weiss-booklets|jewish-studies|jj|search|source-sheet-creator|language|memory|stiff-necked-people|language-of-blessing|torahschedule|studyschedules|books|rav-nachman|phds-on-the-parsha|uriel-simon|yom-tov-sheini|thanksgiving)$/, 'voices'],
+  [/^\/(rav-asher-weiss|rav-asher-weiss-booklets|jewish-studies|jj|search|source-sheet-creator|language|memory|stiff-necked-people|am-hasefer|language-of-blessing|torahschedule|studyschedules|books|rav-nachman|phds-on-the-parsha|uriel-simon|yom-tov-sheini|thanksgiving)$/, 'voices'],
   [/^\/(929|parasha-sheet)(\/|$)|^\/3d\/(parsha|plagues)$/, 'tanakh'],
   [/^\/(mega-bible|mega-bible\/ki|literary-bible|painted-torah|genealogies|kings-names|kohelet|psalm-emotions|haftarah-explorer|parsha-art|parsha-explorer|parasha|shnayim|bible-coins|biblical-timelines|graetz|sefaria-memory|my-brothers)$/, 'tanakh'],
   [/^\/(zmanim-widget|3d-print-tools\/leshem-yichud|calendars)(\/|$)/, 'practice'],
@@ -130,6 +130,7 @@ const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
 };
 
 const KEYWORDS: Record<string, string> = {
+  '/am-hasefer': 'am hasefer people of the book ahl al-kitab quran islam muhammad rav asher weiss teichtal ahad haam amiel kook heine volk des buches word history etymology',
   '/my-brothers': 'joseph yosef jacob yaakov brothers music video song suno coat of many colors vayeshev vayigash vayechi miketz ani yosef et achai anochi akhai anokhi mevakesh judah benjamin film animation',
   '/israel/aliyah-ai': 'aliyah aliya oleh olim nefesh bnefesh klita misrad hapnim teudat zehut kupat holim tlush payslip hebrew letters ulpan chatgpt claude prompts guide',
   '/thanksgiving': 'thanksgiving gratitude hakarat hatov todah modeh ani thank you source sheet film leah yehudah',
