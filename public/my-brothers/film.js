@@ -12,7 +12,7 @@
   'use strict';
 
   const W = 1920, H = 1080, DUR = 273.8;
-  const SONG_ID = 'd22b71e8-d598-4b9a-ab44-6652936eb250';
+  const SONG_ID = '0c5bdac8-e800-45e3-baae-3109324dce09';
   const SOURCES = ['/my-brothers/song.mp3', `https://cdn1.suno.ai/${SONG_ID}.mp3`];
 
   // ───────────────────────── math helpers ─────────────────────────
@@ -828,20 +828,25 @@
   const audio = document.getElementById('song');
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
-  let srcIdx = 0, silent = false, clock = 0, playing = false, lastPerf = 0;
-  function nextSource() { if (srcIdx < SOURCES.length) { audio.src = SOURCES[srcIdx++]; audio.load(); } else { silent = true; $('note').textContent = 'The song could not load here, so the picture runs on its own clock. Listen on Suno: suno.com/song/' + SONG_ID; } }
+  let srcIdx = 0, failed = false, clock = 0, playing = false, lastPerf = 0;
+  function nextSource() { if (srcIdx < SOURCES.length) { audio.src = SOURCES[srcIdx++]; audio.load(); if (playing) startAudio(); } else { failed = true; $('note').textContent = 'The song could not load here, so the picture runs on its own clock. Listen on Suno: suno.com/song/' + SONG_ID; } }
   audio.addEventListener('error', nextSource);
   nextSource();
 
-  const now = () => (!silent && !audio.paused ? audio.currentTime : clock);
+  // The picture keeps its own clock; whenever the song is actually sounding, the clock follows the song.
+  const live = () => !failed && !audio.paused && audio.readyState >= 2;
+  const now = () => (live() ? audio.currentTime : clock);
+  function startAudio() { if (failed) return; try { audio.currentTime = clock; } catch (e) {} audio.play().catch(() => {}); }
+  audio.addEventListener('canplay', () => { if (playing && audio.paused) startAudio(); });
+  function tick() { const p = performance.now(); if (live()) clock = audio.currentTime; else clock = Math.min(DUR, clock + (p - lastPerf) / 1000); lastPerf = p; if (clock >= DUR - 0.02) { pause(); clock = DUR - 0.01; } }
   function play() {
     playing = true; $('start').classList.add('gone'); document.body.classList.add('playing');
     lastPerf = performance.now();
-    if (!silent) { audio.currentTime = clock; audio.play().catch(() => { silent = true; }); }
+    startAudio();
     $('pp').textContent = '❚❚';
   }
-  function pause() { clock = now(); playing = false; if (!silent) audio.pause(); $('pp').textContent = '▶'; document.body.classList.remove('playing'); }
-  function seek(t) { clock = clamp(t, 0, DUR - 0.01); if (!silent) audio.currentTime = clock; }
+  function pause() { clock = now(); playing = false; audio.pause(); $('pp').textContent = '▶'; document.body.classList.remove('playing'); }
+  function seek(t) { clock = clamp(t, 0, DUR - 0.01); if (!failed && audio.readyState >= 1) audio.currentTime = clock; }
 
   $('go').addEventListener('click', play);
   $('pp').addEventListener('click', () => (playing ? pause() : play()));
@@ -860,7 +865,7 @@
 
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   function frame() {
-    if (playing && silent) { const p = performance.now(); clock = Math.min(DUR, clock + (p - lastPerf) / 1000); lastPerf = p; if (clock >= DUR) pause(); }
+    if (playing) tick();
     const t = now();
     render(t);
     $('fill').style.width = (t / DUR) * 100 + '%';
