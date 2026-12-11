@@ -1,0 +1,261 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/arakhin-24.json';
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary').slice(0, 5);
+---
+
+<Layout
+  title="The Jubilee Dial — Daf Yomi Game: Arakhin 24"
+  description="Arakhin 24: turn the Jubilee dial to decide when a field can be consecrated and what it costs to redeem (Rav vs Shmuel), switch &quot;from&quot; between included and excluded, find the divisor behind a sela and a pundeyon, and sort what the Temple treasurer takes from what he leaves."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;700;900&display=swap" />
+
+  <style is:global>
+    :root { --night:#0d0c0a; --card:#191612; --line:#3b3329; --ink:#f0e8da; --mist:#ad9f8a; --gold:#dcae55; --brass:#b98a3e; --red:#d9584a; --sage:#8ccf93; --wood:#7a5230; }
+    .frank { font-family: 'Frank Ruhl Libre', serif; }
+    .t-ink { color: var(--ink) !important; } .t-mist { color: var(--mist) !important; } .t-gold { color: var(--gold) !important; }
+    .t-red { color: var(--red) !important; } .t-sage { color: var(--sage) !important; }
+    a.ref { color: var(--gold) !important; text-decoration: underline; text-underline-offset: 2px; }
+    .stn { border-top: 1px solid var(--line); padding: 2.25rem 0; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; }
+    .btn { border: 1px solid var(--line); border-radius: .4rem; padding: .5rem .8rem; font-size: .95rem; line-height: 1.4; background: transparent; color: var(--ink) !important; cursor: pointer; text-align: start; }
+    .btn:hover:not(:disabled) { background: #251f18; }
+    .btn:disabled { cursor: default; opacity: .5; }
+    .btn.primary { border-color: var(--gold); color: var(--gold) !important; }
+    .btn.on { border-color: var(--gold); background: #2c2316; }
+    .btn.ok { border-color: var(--sage); } .btn.bad { border-color: var(--red); }
+    button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .note { border-inline-start: 3px solid var(--line); padding: .3rem .8rem; font-size: .93rem; line-height: 1.65; margin-top: .75rem; color: var(--ink) !important; }
+    .note * { color: inherit; }
+    .note.ok { border-color: var(--sage); } .note.no { border-color: var(--red); } .note.warn { border-color: var(--gold); }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .lamp { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line); border-radius: 999px; padding: .2rem .7rem; font-size: .85rem; color: var(--ink) !important; }
+    .lamp i { width: .6rem; height: .6rem; border-radius: 50%; background: #3a3229; display: inline-block; }
+    .lamp.ok i { background: var(--sage); box-shadow: 0 0 8px var(--sage); }
+    .kicker { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--mist) !important; }
+    .he { font-family: 'Frank Ruhl Libre', serif; direction: rtl; unicode-bidi: isolate; }
+
+    .track { width: 100%; display: block; margin: .5rem auto; }
+    .cell { fill: #2a231b; stroke: #14100c; stroke-width: 1; }
+    .cell.cur { fill: var(--gold); } .cell.jub { fill: #6b4a8a; } .cell.cur.jub { fill: #b98ae0; }
+    input[type=range] { width: 100%; accent-color: var(--gold); }
+    .big { font-size: 1.6rem; font-weight: 700; }
+    .qcard { border-top: 1px solid var(--line); padding-top: .9rem; margin-top: .9rem; }
+    .qcard:first-of-type { border-top: 0; padding-top: 0; margin-top: .5rem; }
+    @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
+    .shake { animation: shake .3s ease 2; }
+    @media (prefers-reduced-motion: reduce) { .shake { animation: none !important; } }
+  </style>
+
+  <main class="min-h-screen" style="background: radial-gradient(ellipse at top, #241a2e 0%, var(--night) 55%);">
+    <div class="max-w-3xl mx-auto px-4 py-10">
+      <p class="kicker"><a class="ref" href="/daf/">Daf Yomi Arcade</a> · Arakhin 24 · ערכין כ״ד</p>
+      <h1 class="frank text-4xl md:text-5xl font-black mt-2 t-ink">The Jubilee Dial</h1>
+      <p class="he text-2xl mt-2 t-gold">אִם מִשְּׁנַת הַיֹּבֵל יַקְדִּישׁ שָׂדֵהוּ</p>
+      <p class="t-mist mt-3 leading-relaxed">
+        A man consecrates the field he inherited. How close to the Jubilee can he do it, and what does the Temple charge to get the field back?
+        Rav and Shmuel disagree about the Jubilee year itself, and the whole fight hangs on one word, <i>from</i>.
+        Then the treasurer comes for the rest of the debtor's belongings, and you decide what he is allowed to take.
+      </p>
+      <div id="score" class="row mt-5" aria-live="polite"></div>
+
+      <section class="stn" aria-labelledby="h1s">
+        <p class="kicker">Station I · 24a:12–15, 24b:5–6</p>
+        <h2 id="h1s" class="text-2xl font-bold t-ink mt-1">Turn the dial</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          Pick whose ruling you follow, drag the dial to the number of years left until the Jubilee (0 is the Jubilee year itself), then rule.
+          Both Rav and Shmuel agree on the mishna: consecrate less than two years before the Jubilee and the field is redeemed at its full valuation,
+          fifty sela per <i>beit kor</i>, with no deduction.
+        </p>
+        <div class="row mt-3" role="group" aria-label="Whose ruling">
+          <button class="btn" id="lRav" aria-pressed="false">Rav</button>
+          <button class="btn" id="lSh" aria-pressed="false">Shmuel</button>
+        </div>
+        <div class="card mt-3">
+          <svg id="track" class="track" viewBox="0 0 500 44" role="img" aria-label="Fifty years, from the year of the Jubilee at the right to forty-nine years before it at the left"></svg>
+          <label for="yrs" class="kicker">Years left until the Jubilee</label>
+          <input type="range" id="yrs" min="0" max="49" value="20" />
+          <p class="mt-2 t-ink"><span class="big t-gold" id="yOut">20</span> <span id="yTxt" class="t-mist"></span></p>
+          <p class="kicker mt-3">Your ruling</p>
+          <div class="row mt-1">
+            <button class="btn" data-call="none">Not consecrated at all</button>
+            <button class="btn" data-call="full">Consecrated, redeemed at the full 50 sela per beit kor</button>
+            <button class="btn" data-call="ded">Consecrated, redeemed with a deduction</button>
+          </div>
+          <div id="cOut" aria-live="polite"></div>
+          <div id="goals" class="row mt-3"></div>
+        </div>
+      </section>
+
+      <section class="stn" aria-labelledby="h2s">
+        <p class="kicker">Station II · 24b:2–7</p>
+        <h2 id="h2s" class="text-2xl font-bold t-ink mt-1">What does “from” include?</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          Leviticus 27:17: “If he sanctifies his field <b>from the Jubilee Year</b>, according to your valuation it shall stand.” Verse 18 continues: “But if he sanctifies his field <b>after the Jubilee</b>, the priest shall reckon for him the money according to the years that remain.”
+        </p>
+        <div class="card mt-3" id="q2"></div>
+      </section>
+
+      <section class="stn" aria-labelledby="h3s">
+        <p class="kicker">Station III · 24b:8–10</p>
+        <h2 id="h3s" class="text-2xl font-bold t-ink mt-1">The divisor behind a sela and a pundeyon</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          The mishna (25a) charges <b>a sela and a pundeyon</b> for each remaining year (a pundeyon is 1/48 of a sela). A field's full valuation is 50 sela.
+          Split that over a different number of years and the yearly price changes. Pick the number of years in the cycle.
+        </p>
+        <div class="card mt-3">
+          <div class="row" role="group" aria-label="Years in the cycle">
+            <button class="btn" data-div="50">50 years</button>
+            <button class="btn" data-div="49">49 years</button>
+            <button class="btn" data-div="48">48 years</button>
+          </div>
+          <div id="dOut" aria-live="polite"></div>
+          <div id="d2" hidden class="qcard">
+            <p class="t-ink">The Gemara now asks whom Rabbi Yehuda HaNasi (Rebbi) follows, to get a 49-year cycle.</p>
+            <div id="d2q"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="stn" aria-labelledby="h4s">
+        <p class="kicker">Station IV · 24a:1–10</p>
+        <h2 id="h4s" class="text-2xl font-bold t-ink mt-1">The treasurer's list</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          The debtor has consecrated his property or vowed his valuation. Does the treasurer take it, or leave it?
+        </p>
+        <div class="card mt-3" id="q4"></div>
+      </section>
+
+      <section class="stn" aria-labelledby="hl">
+        <p class="kicker">Learn the real daf</p>
+        <h2 id="hl" class="text-2xl font-bold t-ink mt-1">Open the page</h2>
+        <ul class="t-mist mt-3 space-y-2 leading-relaxed">
+          <li><a class="ref" href="https://www.sefaria.org/Arakhin.24a" target="_blank" rel="noopener">Arakhin 24a</a> and <a class="ref" href="https://www.sefaria.org/Arakhin.24b" target="_blank" rel="noopener">24b</a> on Sefaria</li>
+          <li>Top commentaries on this daf:
+            {top.map((l, i) => (
+              <>{i > 0 && ' · '}<a class="ref" href={`https://www.sefaria.org/${(l.refs[0]?.ref || l.work).split(':')[0].replace(/ (\d+[ab])$/, '.$1').replace(/ /g, '_')}`} target="_blank" rel="noopener">{l.work}</a> <span class="t-mist">({l.count})</span></>
+            ))}
+          </li>
+          <li>The mishna's price per remaining year and Rabbi Yehuda's view on the Jubilee: <a class="ref" href="https://www.sefaria.org/Arakhin.25a" target="_blank" rel="noopener">Arakhin 25a</a>. Not played here: Rav Yosef's a fortiori objection (<a class="ref" href="https://www.sefaria.org/Arakhin.24a.16" target="_blank" rel="noopener">24a:16–18</a>) and the closing question on the mishna's “less than one year after the Jubilee” (<a class="ref" href="https://www.sefaria.org/Arakhin.24b.11" target="_blank" rel="noopener">24b:11–12</a>).</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script is:inline>
+    const $ = (id) => document.getElementById(id);
+    const sref = (r, label) => `<a class="ref" href="https://www.sefaria.org/Arakhin.${r}" target="_blank" rel="noopener">${label || r}</a>`;
+    const note = (k, h) => `<div class="note ${k}">${h}</div>`;
+    const shake = (el) => { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); };
+    const score = { dial: 0, from: 0, div: 0, list: 0 };
+    const TOT = { dial: 4, from: 3, div: 3, list: 8 };
+    function drawScore() {
+      $('score').innerHTML = [['dial','Dial'],['from','“From”'],['div','Divisor'],['list','Treasurer']].map(([k, n]) =>
+        `<span class="lamp ${score[k] >= TOT[k] ? 'ok' : ''}"><i></i>${n} ${score[k]}/${TOT[k]}</span>`).join('');
+    }
+
+    /* Station I */
+    let lens = null;
+    const GOALS = [
+      { t: 'Rav in the Jubilee year', ok: false }, { t: 'Shmuel in the Jubilee year', ok: false },
+      { t: 'One year before', ok: false }, { t: 'A long time before', ok: false },
+    ];
+    function rule(l, n) { if (n === 0) return l === 'rav' ? 'full' : 'none'; if (n === 1) return 'full'; return 'ded'; }
+    function drawTrack() {
+      const n = +$('yrs').value; let s = '';
+      for (let i = 0; i < 50; i++) {
+        const yrs = 49 - i; // left = 49 years before, right = Jubilee year
+        s += `<rect class="cell ${yrs === n ? 'cur' : ''} ${yrs === 0 ? 'jub' : ''}" x="${i * 10}" y="4" width="10" height="36" rx="2"/>`;
+      }
+      $('track').innerHTML = s;
+      $('yOut').textContent = n;
+      $('yTxt').textContent = n === 0 ? 'the Jubilee year itself' : n === 1 ? 'year before the Jubilee' : 'years before the Jubilee';
+      $('goals').innerHTML = GOALS.map((g) => `<span class="lamp ${g.ok ? 'ok' : ''}"><i></i>${g.t}</span>`).join('');
+      $('lRav').classList.toggle('on', lens === 'rav'); $('lSh').classList.toggle('on', lens === 'sh');
+      $('lRav').setAttribute('aria-pressed', String(lens === 'rav')); $('lSh').setAttribute('aria-pressed', String(lens === 'sh'));
+    }
+    $('yrs').addEventListener('input', () => { $('cOut').innerHTML = ''; drawTrack(); });
+    $('lRav').addEventListener('click', () => { lens = 'rav'; $('cOut').innerHTML = ''; drawTrack(); });
+    $('lSh').addEventListener('click', () => { lens = 'sh'; $('cOut').innerHTML = ''; drawTrack(); });
+    document.querySelectorAll('[data-call]').forEach((b) => b.addEventListener('click', () => {
+      if (!lens) { $('cOut').innerHTML = note('warn', 'First choose Rav or Shmuel.'); return; }
+      const n = +$('yrs').value; const ans = rule(lens, n); const ok = b.dataset.call === ans;
+      let why;
+      if (n === 0 && lens === 'rav') why = `Rav: the verse “from the Jubilee Year” includes the Jubilee itself, so the field is consecrated and redeemed at the full fifty sela per beit kor. (${sref('24a.15', '24a:15')}, ${sref('24b.2', '24b:2')})`;
+      else if (n === 0) why = `Shmuel: it is not consecrated at all, so nothing is redeemed. “From the Jubilee Year” means starting with the year after it. (${sref('24a.15', '24a:15')}, ${sref('24b.3', '24b:3')})`;
+      else if (n === 1) why = `Rav and Shmuel both: less than two years before the Jubilee, the field cannot be consecrated to be redeemed with a deduction, so it is redeemed at the full valuation. (${sref('24a.14', '24a:14')})`;
+      else why = `Two or more years remain, so the mishna’s deduction applies: a sela and a pundeyon for each year left until the Jubilee. At ${n} years that is ${n} sela and ${n} pundeyon per beit kor. (${sref('24a.12', '24a:12')})`;
+      $('cOut').innerHTML = note(ok ? 'ok' : 'no', `${ok ? 'Right.' : 'Not quite.'} ${why}`);
+      if (!ok) { shake($('cOut')); return; }
+      const gi = n === 0 ? (lens === 'rav' ? 0 : 1) : n === 1 ? 2 : 3;
+      if (!GOALS[gi].ok) { GOALS[gi].ok = true; score.dial++; drawScore(); }
+      drawTrack();
+    }));
+
+    /* generic multiple-choice builder */
+    function quiz(host, items, scoreKey) {
+      host.innerHTML = items.map((q, qi) => `<div class="qcard"><p class="t-ink leading-relaxed">${q.q}</p>
+        <div class="row mt-2" data-q="${qi}">${q.o.map((t, oi) => `<button class="btn" data-o="${oi}">${t}</button>`).join('')}</div>
+        <div id="${host.id}-o${qi}" aria-live="polite"></div></div>`).join('');
+      host.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-o]'); if (!b || b.disabled) return;
+        const qi = +b.parentElement.dataset.q; const q = items[qi]; const oi = +b.dataset.o; const out = $(`${host.id}-o${qi}`);
+        if (oi === q.a) {
+          b.classList.add('ok'); b.parentElement.querySelectorAll('button').forEach((x) => (x.disabled = true));
+          out.innerHTML = note('ok', q.why); score[scoreKey]++; drawScore(); if (q.done) q.done();
+        } else { b.classList.add('bad'); b.disabled = true; shake(b); out.innerHTML = note('no', q.no || 'Not this one. Try again.'); }
+      });
+    }
+
+    /* Station II */
+    quiz($('q2'), [
+      { q: 'The baraita says a field cannot be consecrated during the Jubilee year. Which reading of “from the Jubilee Year” is behind it?',
+        o: ['The first day is included (Rebbi)', 'The first day itself is not included (the Rabbis)'], a: 1,
+        why: `Rav’s answer: the baraita follows the Rabbis, who say that with “from the first day” the starting point itself is not included. (${sref('24b.5-7', '24b:5–7')})` },
+      { q: 'Rav himself holds that a field consecrated in the Jubilee year is consecrated. Which Sage’s reading does he follow, and what verse shows it?',
+        o: ['Rebbi: “from the first day until the seventh day” (Exodus 12:15) includes both ends', 'The Rabbis: “from” excludes the start', 'Rabbi Shimon: the priests enter the field'], a: 0,
+        why: `Rav follows Rabbi Yehuda HaNasi, who learns from Exodus 12:15 that “from the first day” includes the first day, so “from the Jubilee Year” includes the Jubilee. (${sref('24b.7', '24b:7')})` },
+      { q: 'Shmuel says verse 17 refers to the year after the Jubilee. Then what does verse 18, “after the Jubilee,” refer to?',
+        o: ['The year after the year after the Jubilee', 'The Jubilee year itself', 'The year immediately after the Jubilee'], a: 0,
+        why: `Shmuel: verse 17 (“from”) means the year after the Jubilee, so verse 18 (“after”) means the year after that. For Rav, verse 18 is the year immediately after. (${sref('24b.3-4', '24b:3–4')})` },
+    ], 'from');
+
+    /* Station III */
+    const DIV = {
+      50: ['1 sela per year', 'Exactly 50 ÷ 50 = one sela. That is not what the mishna says, so it gives no reason for the extra pundeyon.'],
+      49: ['a sela and a pundeyon per year', '50 ÷ 49 is a little over a sela, and a sela plus a pundeyon (1/48) is as close as the coinage gets. This matches the mishna.'],
+      48: ['a sela and two pundeyon per year', '50 ÷ 48 = a sela and two pundeyon (1/48 + 1/48). That is not the mishna’s figure.'],
+    };
+    let d2done = false;
+    document.querySelectorAll('[data-div]').forEach((b) => b.addEventListener('click', () => {
+      const d = b.dataset.div; const [t, why] = DIV[d];
+      $('dOut').innerHTML = note(d === '49' ? 'ok' : 'warn', `<b>${d} years → ${t}.</b> ${why} (${sref('24b.8-10', '24b:8–10')})`);
+      document.querySelectorAll('[data-div]').forEach((x) => x.classList.toggle('on', x === b));
+      if (d === '49' && !d2done) { d2done = true; $('d2').hidden = false; score.div++; drawScore(); }
+    }));
+    quiz($('d2q'), [
+      { q: 'Rav lets a field be consecrated in the Jubilee year, yet the mishna still charges a pundeyon extra. Whose view must Rebbi hold, so the cycle is 49 parts?',
+        o: ['Rabbi Yehuda: the fiftieth year also counts as the first of the next cycle', 'The Rabbis: the fiftieth year is not counted in the next cycle'], a: 0,
+        why: `Yes. Rebbi follows Rabbi Yehuda, so the fiftieth year serves both cycles and the valuation divides into 49: a sela and a pundeyon each. (${sref('24b.9', '24b:9')})` },
+      { q: 'Shmuel says nobody can consecrate in the Jubilee year. If Rebbi followed Rabbi Yehuda, how many years could he divide by?',
+        o: ['48, so the price would be a sela and two pundeyon', '50', '49'], a: 0,
+        why: `Exactly. That contradicts the mishna, so according to Shmuel, Rebbi must hold like the Rabbis. (${sref('24b.10', '24b:10')})` },
+    ], 'div');
+    TOT.div = 3;
+
+    /* Station IV */
+    quiz($('q4'), [
+      { q: 'Food and clothes for the debtor himself.', o: ['Taken', 'Left with him'], a: 1, why: `Left. “If he be too poor for your valuation”: sustain him from what he owes. (${sref('24a.1', '24a:1')})` },
+      { q: 'Food and clothes for his wife and children, out of the property being collected.', o: ['Taken, none is left for them', 'Left for them too'], a: 0, why: `The verse says “from your valuation,” which supports him, not his wife and children. (${sref('24a.2', '24a:2')})` },
+      { q: 'His wife’s garment and his children’s garments (mishna).', o: ['Taken', 'Not repossessed'], a: 1, why: `The mishna: the treasurer repossesses neither the garment of his wife nor of his children. (${sref('24a.8', '24a:8')})` },
+      { q: 'Dyed garments he dyed for them, which they have not yet worn, and new sandals he bought for them.', o: ['Taken, they are still his', 'Not repossessed, even unworn'], a: 1, why: `“Even if they have yet to wear them.” (${sref('24a.8', '24a:8')})` },
+      { q: 'A farmer’s pair of oxen, according to the Rabbis (Rabbi Eliezer would leave them).', o: ['Taken', 'Left'], a: 0, why: `The Rabbis: the animals are not tools of his craft but his property. (${sref('24a.3', '24a:3')})` },
+      { q: 'A man consecrates all his property. His tefillin?', o: ['Taken, by the treasurer', 'Left, a person keeps his mitzva items'], a: 0, why: `The mishna: the treasurer takes his phylacteries, since he thought of the mitzva as included. (${sref('24a.6-7', '24a:6–7')})` },
+      { q: 'A man sells his property. Rav Yeimar takes his tefillin off him for the buyer?', o: ['Yes, they go to the buyer', 'No, a mitzva item is not sold unless stated'], a: 0, why: `The incident teaches that even in a sale, tefillin are included in the property. (${sref('24a.6-7', '24a:6–7')})` },
+      { q: 'The debtor’s pearl sells for far more in the city. The treasurer values it…', o: ['As it stands now, where it is', 'As it would sell in the city'], a: 0, why: `“As of that day”: he need not delay the sale of a pearl to carry it to the city. (${sref('24a.9-10', '24a:9–10')})` },
+    ], 'list');
+
+    drawScore(); drawTrack();
+  </script>
+</Layout>
