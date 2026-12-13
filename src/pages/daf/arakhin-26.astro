@@ -1,0 +1,374 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/arakhin-26.json';
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary').slice(0, 5);
+---
+
+<Layout
+  title="Strike One Word — Daf Yomi Game: Arakhin 26"
+  description="Arakhin 26: black out one phrase of Leviticus 27 and watch which case collapses, test Abaye's sharp knife against Rabba's reading, put a father's death and a son's consecration in order for Rabbi Meir and Rabbi Yehuda, and flip between the two versions of Rabbi Eliezer's answer."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;700;900&display=swap" />
+
+  <style is:global>
+    :root { --night:#0b0b10; --card:#16151d; --line:#34314a; --ink:#ece6d6; --mist:#a49db8; --gold:#d8b25a; --red:#e0604f; --sage:#8fd19a; --vellum:#efe4c8; --vink:#2a2115; }
+    .frank { font-family: 'Frank Ruhl Libre', serif; }
+    .t-ink { color: var(--ink) !important; } .t-mist { color: var(--mist) !important; } .t-gold { color: var(--gold) !important; }
+    .t-red { color: var(--red) !important; } .t-sage { color: var(--sage) !important; }
+    a.ref { color: var(--gold) !important; text-decoration: underline; text-underline-offset: 2px; }
+    .stn { border-top: 1px solid var(--line); padding: 2.25rem 0; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; }
+    .btn { border: 1px solid var(--line); border-radius: .4rem; padding: .5rem .8rem; font-size: .95rem; line-height: 1.4; background: transparent; color: var(--ink) !important; cursor: pointer; text-align: start; }
+    .btn:hover:not(:disabled) { background: #221f2e; }
+    .btn:disabled { cursor: default; opacity: .55; }
+    .btn.primary { border-color: var(--gold); color: var(--gold) !important; }
+    .btn.on { border-color: var(--gold); background: #2b2638; }
+    .btn.ok { border-color: var(--sage); opacity: 1; } .btn.bad { border-color: var(--red); opacity: 1; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .note { border-inline-start: 3px solid var(--line); padding: .3rem .8rem; font-size: .93rem; line-height: 1.65; margin-top: .75rem; color: var(--ink) !important; }
+    .note * { color: inherit; }
+    .note.ok { border-color: var(--sage); } .note.no { border-color: var(--red); } .note.warn { border-color: var(--gold); }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .kicker { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--mist) !important; }
+    .he { font-family: 'Frank Ruhl Libre', serif; direction: rtl; unicode-bidi: isolate; }
+    .qcard { border-top: 1px solid var(--line); padding-top: .9rem; margin-top: .9rem; }
+    .qcard:first-of-type { border-top: 0; padding-top: 0; margin-top: .5rem; }
+    .score { font-variant-numeric: tabular-nums; }
+
+    /* the vellum verse */
+    .vellum { background: var(--vellum); border-radius: .5rem; padding: 1rem 1.1rem; box-shadow: inset 0 0 40px rgba(120,90,40,.35); }
+    .vellum, .vellum * { color: var(--vink) !important; }
+    .vline { font-family: 'Frank Ruhl Libre', serif; direction: rtl; font-size: 1.45rem; line-height: 2.3; text-align: right; }
+    .vline .ref-he { font-size: .8rem; opacity: .7; margin-inline-start: .4rem; }
+    .ph { position: relative; display: inline; padding: 0 .15rem; border-radius: .2rem; cursor: pointer; background: rgba(216,178,90,.25); border: none; font: inherit; color: var(--vink) !important; }
+    .ph:hover:not(:disabled) { background: rgba(216,178,90,.5); }
+    .ph:disabled { cursor: default; }
+    .ph::after { content: ''; position: absolute; inset-inline: -.1rem; top: 50%; height: .95em; transform: translateY(-50%) scaleX(0); transform-origin: right; background: #0d0b08; border-radius: .15rem; transition: transform .45s cubic-bezier(.6,0,.2,1); }
+    .ph.struck::after { transform: translateY(-50%) scaleX(1); }
+    .ph.wrongpick { outline: 2px solid var(--red); }
+    .ph.hint { outline: 2px dashed #8a6a20; }
+
+    /* the knife */
+    .kline { transition: transform .7s cubic-bezier(.5,0,.2,1), opacity .5s; display: inline-block; }
+    .cut .moved { transform: translateY(2.3rem); }
+    .slash { stroke: #b23a2a; stroke-width: 3; stroke-dasharray: 220; stroke-dashoffset: 220; transition: stroke-dashoffset .5s ease; }
+    .cut .slash { stroke-dashoffset: 0; }
+
+    /* the sequence */
+    .slot { min-height: 3.4rem; border: 1px dashed var(--line); border-radius: .5rem; padding: .55rem .8rem; display: flex; align-items: center; gap: .6rem; }
+    .ev { transition: transform .4s ease; }
+    .flipper { perspective: 900px; }
+    .flipcard { position: relative; transition: transform .7s; transform-style: preserve-3d; min-height: 9.5rem; }
+    .flipcard.back { transform: rotateY(180deg); }
+    .face { position: absolute; inset: 0; backface-visibility: hidden; }
+    .face.b { transform: rotateY(180deg); }
+    @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
+    .shake { animation: shake .3s ease 2; }
+    @media (prefers-reduced-motion: reduce) {
+      .ph::after, .kline, .slash, .flipcard, .ev { transition: none !important; }
+      .shake { animation: none !important; }
+    }
+  </style>
+
+  <main class="min-h-screen" style="background: radial-gradient(ellipse at top, #1f1c33 0%, var(--night) 55%);">
+    <div class="max-w-3xl mx-auto px-4 py-10">
+      <p class="kicker"><a class="ref" href="/daf/">Daf Yomi Arcade</a> · Arakhin 26 · ערכין כ״ו</p>
+      <h1 class="frank text-4xl md:text-5xl font-black mt-2 t-ink">Strike One Word</h1>
+      <p class="he text-2xl mt-2 t-gold">וּצְרִיכָא — and each one was needed</p>
+      <p class="t-mist mt-4 leading-relaxed">
+        Arakhin 26 treats Leviticus 27 as though no word in it could be spared. A consecrated field
+        goes from owner to treasury to priest to buyer and back. For each turn the Gemara asks what
+        we would wrongly conclude if one phrase were missing. You hold the redactor's pen: black out a
+        phrase and see which case falls apart.
+      </p>
+      <p class="t-mist mt-3 text-sm">Score: <span id="score" class="score t-gold">0</span> / <span id="max" class="score">0</span></p>
+
+      <!-- I -->
+      <section class="stn" aria-labelledby="h1s">
+        <p class="kicker">Station I · <a class="ref" href="https://www.sefaria.org/Arakhin.26a.3-16" target="_blank" rel="noopener">26a:3–16</a></p>
+        <h2 id="h1s" class="text-2xl font-bold t-ink mt-1">Abaye's sharp knife</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          Rabbi Eliezer holds that an unredeemed field does not go to the priests at the Jubilee unless
+          <em>someone else</em> redeemed it first. Where in the verse does he find that? Three Amoraim each
+          read it a different way. Try each reading and say whether it stands.
+        </p>
+        <div class="vellum mt-4" id="knife">
+          <svg viewBox="0 0 400 20" class="w-full h-4" aria-hidden="true"><line class="slash" x1="395" y1="18" x2="5" y2="2" /></svg>
+          <div class="vline">
+            <span class="kline">וְאִם לֹא יִגְאַל אֶת הַשָּׂדֶה</span>
+            <span class="kline moved">וְאִם מָכַר אֶת הַשָּׂדֶה לְאִישׁ אַחֵר</span>
+            <span class="kline">לֹא יִגָּאֵל <b id="kod">עוֹד</b>.</span>
+            <span class="kline">וְהָיָה הַשָּׂדֶה <b id="kbe">בְּצֵאתוֹ</b> בַיֹּבֵל … לַכֹּהֵן תִּהְיֶה אֲחֻזָּתוֹ</span>
+            <span class="ref-he">ויקרא כז:כ–כא</span>
+          </div>
+        </div>
+        <div class="row mt-3" role="group" aria-label="Choose a reading">
+          <button class="btn" data-rd="0">Rabba's reading</button>
+          <button class="btn" data-rd="1">Abaye's reading</button>
+          <button class="btn" data-rd="2">Rava's reading</button>
+        </div>
+        <div id="rd" class="card mt-3" aria-live="polite"><p class="t-mist">Pick a reading.</p></div>
+      </section>
+
+      <!-- II -->
+      <section class="stn" aria-labelledby="h2s">
+        <p class="kicker">Station II · <a class="ref" href="https://www.sefaria.org/Arakhin.26a.8-15" target="_blank" rel="noopener">26a:8–15</a></p>
+        <h2 id="h2s" class="text-2xl font-bold t-ink mt-1">The redactor's pen</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          Each case below is a field's travels. Tap the <strong class="t-ink">one phrase</strong> whose absence would
+          lead us to the wrong ruling. Then rule with the full verse back in place.
+        </p>
+        <div class="card mt-4">
+          <p id="caseNo" class="kicker"></p>
+          <p id="caseTxt" class="t-ink leading-relaxed mt-1"></p>
+          <div class="vellum mt-3">
+            <div class="vline" id="verse"></div>
+          </div>
+          <div id="caseFb" aria-live="polite"></div>
+          <div id="caseRule"></div>
+          <div class="row mt-3"><button class="btn primary" id="nextCase" hidden>Next case →</button></div>
+        </div>
+      </section>
+
+      <!-- III -->
+      <section class="stn" aria-labelledby="h3s">
+        <p class="kicker">Station III · <a class="ref" href="https://www.sefaria.org/Arakhin.26b.14-21" target="_blank" rel="noopener">26b:14–21</a></p>
+        <h2 id="h3s" class="text-2xl font-bold t-ink mt-1">Who came first?</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          A son <em>buys</em> a field from his own father. One day it will come to him as an inheritance anyway.
+          Then two things happen: the father dies, and the son consecrates the field. Swap the order and pick a
+          Sage. Is it an ancestral field (redeemed at fifty sela per beit kor, and it goes to the priests if someone
+          else redeems it) or a purchased one (redeemed at its market value)?
+        </p>
+        <div class="card mt-4">
+          <div class="row" role="group" aria-label="Sage">
+            <span class="t-mist text-sm">According to:</span>
+            <button class="btn on" data-sage="m">Rabbi Meir</button>
+            <button class="btn" data-sage="y">Rabbi Yehuda &amp; Rabbi Shimon</button>
+          </div>
+          <div class="mt-3 space-y-2" id="seq">
+            <div class="slot"><span class="t-mist text-sm w-6">1.</span><span id="s1" class="ev t-ink"></span></div>
+            <div class="slot"><span class="t-mist text-sm w-6">2.</span><span id="s2" class="ev t-ink"></span></div>
+          </div>
+          <div class="row mt-3">
+            <button class="btn" id="swap">⇅ Swap the order</button>
+            <span class="t-mist text-sm">Rule:</span>
+            <button class="btn" data-st="anc">Ancestral field</button>
+            <button class="btn" data-st="pur">Purchased field</button>
+          </div>
+          <div id="seqFb" aria-live="polite"></div>
+          <p class="t-mist text-sm mt-3">Combinations ruled: <span id="seqDone" class="score t-gold">0</span> / 4</p>
+        </div>
+        <div class="card mt-4"><div id="q3"></div></div>
+      </section>
+
+      <!-- IV -->
+      <section class="stn" aria-labelledby="h4s">
+        <p class="kicker">Station IV · <a class="ref" href="https://www.sefaria.org/Arakhin.26b.1-13" target="_blank" rel="noopener">26b:1–13</a></p>
+        <h2 id="h4s" class="text-2xl font-bold t-ink mt-1">Two versions of one baraita</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          According to Rabbi Eliezer: the owner missed the first Jubilee and finally redeems his own field in the
+          <strong class="t-ink">second</strong> cycle. Does that count as “another person” redeeming it, so that it goes to the priests at
+          the next Jubilee? The Gemara has the baraita in two versions. Flip the card and rule each one.
+        </p>
+        <div class="flipper mt-4">
+          <div class="flipcard" id="flip">
+            <div class="face card">
+              <p class="kicker">First version · <a class="ref" href="https://www.sefaria.org/Arakhin.26b.11-12" target="_blank" rel="noopener">26b:11–12</a></p>
+              <p class="t-ink mt-1">At the next Jubilee, where does the field go?</p>
+              <div class="row mt-2"><button class="btn" data-v="0" data-a="pri">To the priests</button><button class="btn" data-v="0" data-a="own">Stays with the owner</button></div>
+              <div id="v0"></div>
+            </div>
+            <div class="face b card">
+              <p class="kicker">“Some say” · <a class="ref" href="https://www.sefaria.org/Arakhin.26b.13" target="_blank" rel="noopener">26b:13</a></p>
+              <p class="t-ink mt-1">At the next Jubilee, where does the field go?</p>
+              <div class="row mt-2"><button class="btn" data-v="1" data-a="pri">To the priests</button><button class="btn" data-v="1" data-a="own">Stays with the owner</button></div>
+              <div id="v1"></div>
+            </div>
+          </div>
+        </div>
+        <div class="row mt-3"><button class="btn" id="flipBtn">↻ Flip to the other version</button></div>
+      </section>
+
+      <section class="stn" aria-labelledby="hl">
+        <p class="kicker">Learn the real daf</p>
+        <h2 id="hl" class="text-2xl font-bold t-ink mt-1">Open the page</h2>
+        <ul class="t-mist mt-3 space-y-2 leading-relaxed">
+          <li><a class="ref" href="https://www.sefaria.org/Arakhin.26a" target="_blank" rel="noopener">Arakhin 26a</a> and <a class="ref" href="https://www.sefaria.org/Arakhin.26b" target="_blank" rel="noopener">26b</a> on Sefaria</li>
+          <li><a class="ref" href="https://www.sefaria.org/Leviticus.27.16-24" target="_blank" rel="noopener">Leviticus 27:16–24</a>, the verses the whole daf is weighing</li>
+          <li>Top commentaries:
+            {top.map((l, i) => (
+              <>{i > 0 && ' · '}<a class="ref" href={`https://www.sefaria.org/${(l.refs[0]?.ref || l.work).split(':')[0].replace(/ (\d+[ab])$/, '.$1').replace(/ /g, '_')}`} target="_blank" rel="noopener">{l.work}</a> <span class="t-mist">({l.count})</span></>
+            ))}
+          </li>
+          <li>Also on 26a:1–2: why Rabbi Yehuda learns “holy” from a consecrated house and Rabbi Shimon from the two Shavuot lambs. That was yesterday's <a class="ref" href="/daf/arakhin-25">Jubilee Switchyard</a>.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script is:inline>
+    const sref = (r, label) => `<a class="ref" href="https://www.sefaria.org/Arakhin.${r}" target="_blank" rel="noopener">${label || r}</a>`;
+    const $ = (id) => document.getElementById(id);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let score = 0, max = 0;
+    const scored = new Set();
+    function award(key, ok) { if (scored.has(key)) return; scored.add(key); max++; if (ok) score++; $('score').textContent = score; $('max').textContent = max; }
+
+    /* ---------- Station I: three readings ---------- */
+    const READ = [
+      { n: 'Rabba', cut: true, stands: false,
+        how: 'Rabba reads the verse in two pieces: “If he will not redeem the field … it shall not be redeemed anymore” is one law, and “if he sold the field to another man … when it goes out in the Jubilee … for the priest” is another. On this reading only a field that passed through another man’s hands goes to the priest.',
+        why: 'Abaye objects: <span class="he">סַכִּינָא חֲרִיפָא מַפְסְקָא קְרָאֵי?</span> “Does a sharp knife cut through the verses?” You can’t reorder the clauses to suit you.', r: '26a:4–5' },
+      { n: 'Abaye', mark: 'kod', stands: false,
+        how: 'Abaye points to a baraita on <b>“anymore”</b> (<span class="he">עוֹד</span>): the field can’t be redeemed back to what it was, but the owner may redeem it to hold like a purchased field. That must be about the second cycle, and only Rabbi Eliezer leaves the field with the treasury that long.',
+        why: 'The Gemara pushes back: then what do Rabbi Yehuda and Rabbi Shimon do with “anymore”? They need it too, for a priest who consecrated the field and an original owner who redeemed it. So the baraita fits everyone and proves nothing about Rabbi Eliezer.', r: '26a:5–9' },
+      { n: 'Rava', mark: 'kbe', stands: true,
+        how: 'Rava reads <b>“when it goes out”</b> (<span class="he">בְּצֵאתוֹ</span>): the field goes to the priests only when it <em>goes out</em> at the Jubilee from the hand of another person who redeemed it from the treasury.',
+        why: 'This reading is the Gemara’s conclusion after both earlier suggestions fall.', r: '26a:16' },
+    ];
+    let rdPicked = null;
+    document.querySelectorAll('[data-rd]').forEach((b) => b.onclick = () => {
+      const i = +b.dataset.rd, R = READ[i]; rdPicked = i;
+      document.querySelectorAll('[data-rd]').forEach((x) => x.classList.toggle('on', x === b));
+      $('knife').classList.toggle('cut', !!R.cut);
+      ['kod', 'kbe'].forEach((id) => { $(id).style.background = R.mark === id ? 'rgba(178,58,42,.35)' : ''; });
+      $('rd').innerHTML = `<p class="frank text-xl t-gold">${R.n}</p><p class="t-ink mt-1 leading-relaxed">${R.how}</p>
+        <p class="t-mist text-sm mt-3">Does this reading stand?</p>
+        <div class="row mt-1"><button class="btn" data-st="1">It stands</button><button class="btn" data-st="0">It falls</button></div><div id="rdFb"></div>`;
+      $('rd').querySelectorAll('[data-st]').forEach((s) => s.onclick = () => {
+        const ok = (s.dataset.st === '1') === R.stands;
+        $('rd').querySelectorAll('[data-st]').forEach((x) => x.disabled = true);
+        s.classList.add(ok ? 'ok' : 'bad');
+        award('rd' + i, ok);
+        $('rdFb').innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${ok ? 'Right. ' : 'Not quite. '}${R.why} (${sref(R.r)})</div>`;
+      });
+    });
+
+    /* ---------- Station II: strike a phrase ---------- */
+    const PH = {
+      A: { he: 'לֹא יִגָּאֵל', en: '“it shall not be redeemed”' },
+      C: { he: 'עוֹד', en: '“anymore”' },
+      B: { he: 'לַאֲשֶׁר קָנָהוּ מֵאִתּוֹ', en: '“to the one from whom it was bought”' },
+      D: { he: 'לַאֲשֶׁר לוֹ אֲחֻזַּת הָאָרֶץ', en: '“to the one to whom the possession of the land belongs”' },
+    };
+    const CASES = [
+      { t: 'Reuven buys a field from Shimon and consecrates it. Then Reuven redeems it from the Temple treasurer. The Jubilee arrives.',
+        key: 'D', wrong: 'Without it, “return to the one from whom it was bought” would send the field back to the <em>treasurer</em>, since Reuven bought it from him when he redeemed it.',
+        q: 'At the Jubilee, the field goes to…', o: ['The Temple treasurer', 'Shimon, the ancestral owner who sold it', 'Reuven, who redeemed it'], a: 1, r: '26a:10' },
+      { t: 'An owner consecrated his ancestral field and never redeemed it, so at the Jubilee it went to the priests. A priest sold it to a buyer. The buyer consecrated it, and a third person redeemed it from the treasury. The next Jubilee arrives.',
+        key: 'B', wrong: 'Without it, we might say that a purchased field returns at the Jubilee, and the natural place for it to return is the <em>original owner</em>.',
+        q: 'At the next Jubilee, the field goes to…', o: ['The original owner', 'The priest who sold it', 'Whoever redeemed it'], a: 1, r: '26a:11, 26a:13' },
+      { t: 'Same start: the unredeemed field went to the priests at the Jubilee. This time the priest himself consecrated it, and the original owner paid the treasury to redeem it.',
+        key: 'A', wrong: 'Without it, we might say that since the owner <em>paid</em> the treasury, the field is his again as an ancestral field. (“To the one from whom it was bought” wouldn’t stop this, because there the owner paid nothing.)',
+        q: 'What does the original owner now hold?', o: ['His ancestral field, for good', 'The field only as a purchased field, until the Jubilee'], a: 1, r: '26a:14' },
+      { t: 'The same owner, the same field, consecrated by the priest. Before he pays, he asks: am I allowed to redeem it at all, having let it slip away at the first Jubilee?',
+        key: 'C', wrong: 'Without it, “it shall not be redeemed” would mean he can’t redeem it in any form. “Anymore” limits the ban: it can’t be redeemed <em>to be as it was</em>.',
+        q: 'May he redeem it?', o: ['No, not at all', 'Yes, to hold it like a purchased field'], a: 1, r: '26a:9, 26a:15' },
+    ];
+    let ci = 0, struck = false;
+    function phraseBtn(k) { return `<button class="ph" data-k="${k}" aria-label="Strike ${PH[k].en.replace(/[“”]/g, '')}">${PH[k].he}</button>`; }
+    function drawCase() {
+      const C = CASES[ci]; struck = false;
+      $('caseNo').textContent = `Case ${ci + 1} of ${CASES.length}`;
+      $('caseTxt').textContent = C.t;
+      $('verse').innerHTML = `וְאִם מָכַר אֶת הַשָּׂדֶה לְאִישׁ אַחֵר ${phraseBtn('A')} ${phraseBtn('C')}<span class="ref-he">כז:כ</span><br>
+        בִּשְׁנַת הַיּוֹבֵל יָשׁוּב הַשָּׂדֶה ${phraseBtn('B')} ${phraseBtn('D')}<span class="ref-he">כז:כד</span>`;
+      $('caseFb').innerHTML = ''; $('caseRule').innerHTML = ''; $('nextCase').hidden = true;
+      $('verse').querySelectorAll('.ph').forEach((p) => p.onclick = () => strike(p));
+    }
+    let tries = 0;
+    function strike(p) {
+      if (struck) return;
+      const C = CASES[ci], k = p.dataset.k;
+      if (k !== C.key) {
+        tries++;
+        p.classList.add('wrongpick'); if (!reduce) { p.classList.add('shake'); setTimeout(() => p.classList.remove('shake'), 650); }
+        $('caseFb').innerHTML = `<div class="note no">Strike ${PH[k].en} and this case still comes out right: another phrase covers it. Try again.</div>`;
+        if (tries >= 2) $('verse').querySelector(`[data-k="${C.key}"]`).classList.add('hint');
+        return;
+      }
+      struck = true; award('case' + ci, tries === 0); tries = 0;
+      p.classList.add('struck');
+      $('verse').querySelectorAll('.ph').forEach((x) => { x.disabled = true; x.classList.remove('wrongpick', 'hint'); });
+      $('caseFb').innerHTML = `<div class="note warn">Struck: ${PH[k].en}. ${C.wrong}</div>`;
+      setTimeout(() => {
+        p.classList.remove('struck');
+        $('caseRule').innerHTML = `<div class="qcard"><p class="t-ink">The phrase is restored. ${C.q}</p><div class="row mt-2">${C.o.map((o, j) => `<button class="btn" data-j="${j}">${o}</button>`).join('')}</div><div id="ruleFb"></div></div>`;
+        $('caseRule').querySelectorAll('[data-j]').forEach((b) => b.onclick = () => {
+          const ok = +b.dataset.j === C.a;
+          $('caseRule').querySelectorAll('[data-j]').forEach((x) => x.disabled = true);
+          b.classList.add(ok ? 'ok' : 'bad'); if (!ok) $('caseRule').querySelector(`[data-j="${C.a}"]`).classList.add('ok');
+          award('rule' + ci, ok);
+          $('ruleFb').innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${ok ? 'Right.' : 'Not quite.'} ${C.o[C.a]} (${sref(C.r)}).${ci === CASES.length - 1 ? ' That is the Gemara’s point: each of these phrases is needed.' : ''}</div>`;
+          if (ci < CASES.length - 1) $('nextCase').hidden = false;
+        });
+      }, reduce ? 300 : 1600);
+    }
+    $('nextCase').onclick = () => { ci++; drawCase(); };
+    drawCase();
+
+    /* ---------- Station III: sequence ---------- */
+    const EV = { die: '⚱️ The father dies', con: '🕯️ The son consecrates the field' };
+    let order = ['con', 'die'], sage = 'm';
+    const doneCombos = new Set();
+    function truth() { return order[0] === 'die' ? 'anc' : (sage === 'm' ? 'pur' : 'anc'); }
+    function drawSeq() { $('s1').textContent = EV[order[0]]; $('s2').textContent = EV[order[1]]; $('seqFb').innerHTML = ''; }
+    $('swap').onclick = () => { order.reverse(); drawSeq(); };
+    document.querySelectorAll('[data-sage]').forEach((b) => b.onclick = () => {
+      sage = b.dataset.sage; document.querySelectorAll('[data-sage]').forEach((x) => x.classList.toggle('on', x === b)); drawSeq();
+    });
+    document.querySelectorAll('#seq ~ .row [data-st]').forEach((b) => b.onclick = () => {
+      const t = truth(), ok = b.dataset.st === t, combo = sage + order[0];
+      award('seq' + combo, ok); doneCombos.add(combo); $('seqDone').textContent = doneCombos.size;
+      let why;
+      if (order[0] === 'die') why = 'The father died first, so the son inherited his father’s ancestral rights before he consecrated. Everyone agrees it is an ancestral field (' + sref('26b:14') + ').';
+      else if (sage === 'm') why = 'Rabbi Meir: at the moment of consecration it was not yet his ancestral field, so it is a purchased field. It is redeemed at its value and comes back to him at the Jubilee (' + sref('26b:14') + ', ' + sref('26b:18') + ').';
+      else why = 'Rabbi Yehuda and Rabbi Shimon read “a field he has bought, <em>which is not</em> of his ancestral field” as a field that is not <em>due</em> to become ancestral. This one is due, so it is ancestral (' + sref('26b:15') + ', ' + sref('26b:17') + ').';
+      $('seqFb').innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${ok ? 'Right. ' : 'Not this time. '}${t === 'anc' ? 'Ancestral.' : 'Purchased.'} ${why}</div>`;
+    });
+    drawSeq();
+
+    function quiz(boxId, items) {
+      const box = $(boxId);
+      box.innerHTML = items.map((it, i) => `<div class="qcard"><p class="t-ink leading-relaxed">${it.q}</p><div class="row mt-2">${it.o.map((o, j) => `<button class="btn" data-i="${i}" data-j="${j}">${o}</button>`).join('')}</div><div id="${boxId}f${i}"></div></div>`).join('');
+      box.querySelectorAll('button').forEach((b) => b.onclick = () => {
+        const it = items[+b.dataset.i], ok = +b.dataset.j === it.a;
+        box.querySelectorAll(`button[data-i="${b.dataset.i}"]`).forEach((x) => x.disabled = true);
+        b.classList.add(ok ? 'ok' : 'bad'); if (!ok) box.querySelector(`button[data-i="${b.dataset.i}"][data-j="${it.a}"]`).classList.add('ok');
+        award(boxId + b.dataset.i, ok);
+        $(`${boxId}f${b.dataset.i}`).innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${ok ? 'Right. ' : 'Not quite. '}${it.n}</div>`;
+      });
+    }
+    quiz('q3', [
+      { q: 'The Gemara first suggests their dispute is about whether owning a field for its produce (<span class="he">קִנְיַן פֵּירוֹת</span>) counts as owning the land itself. Which side was assigned “it counts”?', o: ['Rabbi Meir', 'Rabbi Yehuda and Rabbi Shimon'], a: 0, n: 'Rabbi Meir needs a verse to make the field ancestral when the father dies first, because the son already owned it outright as a purchase (' + sref('26b:19–20') + ').' },
+      { q: 'How does Rav Naḥman bar Yitzḥak answer that suggestion?', o: ['He agrees: that is exactly their dispute', 'He says Rabbi Yehuda and Rabbi Shimon also hold that it counts, and also need the verse for the father-died-first case'], a: 1, n: 'So it is not their dispute after all (' + sref('26b:21') + ').' },
+      { q: 'Someone consecrates a purchased field and nobody redeems it. Does it go to the priests at the Jubilee?', o: ['Yes, like an ancestral field', 'No, it goes back to its ancestral owner'], a: 1, n: 'The purchase only ran until the Jubilee, and no one can consecrate what isn’t his (' + sref('26b:16') + ').' },
+      { q: 'Priests and Levites who consecrate their own ancestral fields: when may they redeem them?', o: ['Only before the Jubilee', 'Always, before or after the Jubilee'], a: 1, n: 'They may always consecrate and always redeem (' + sref('26b:16') + ').' },
+    ]);
+
+    /* ---------- Station IV: two versions ---------- */
+    const VER = [
+      { a: 'pri', n: 'In the first version, Rabbi Eliezer says that if the owner redeemed it in the second cycle, it goes to the priests. Ravina asks how that fits the mishna (“until another redeems it”). Rav Ashi answers that in the second cycle the owner is considered like another person.', r: '26b:11–12' },
+      { a: 'own', n: 'In the “some say” version, it does <em>not</em> go to the priests. Ravina asks why we need a baraita when the mishna already says so. Rav Ashi answers that from the mishna alone we might have treated the second-cycle owner as “another”, so the baraita tells us he is not.', r: '26b:13' },
+    ];
+    document.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => {
+      const v = +b.dataset.v, V = VER[v], ok = b.dataset.a === V.a;
+      document.querySelectorAll(`[data-v="${v}"]`).forEach((x) => x.disabled = true);
+      b.classList.add(ok ? 'ok' : 'bad'); if (!ok) document.querySelector(`[data-v="${v}"][data-a="${V.a}"]`).classList.add('ok');
+      award('ver' + v, ok);
+      $('v' + v).innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${ok ? 'Right. ' : 'Not in this version. '}${V.n} (${sref(V.r)})</div>`;
+      $('flip').style.minHeight = Math.max($('flip').querySelector('.face').scrollHeight, $('flip').querySelector('.face.b').scrollHeight) + 'px';
+    });
+    $('flipBtn').onclick = () => {
+      const f = $('flip'); f.classList.toggle('back');
+      const back = f.classList.contains('back');
+      f.querySelector('.face').setAttribute('aria-hidden', back); f.querySelector('.face.b').setAttribute('aria-hidden', !back);
+      f.querySelectorAll('.face button, .face a').forEach((x) => x.tabIndex = -1);
+      f.querySelectorAll(back ? '.face.b button, .face.b a' : '.face:not(.b) button, .face:not(.b) a').forEach((x) => x.tabIndex = 0);
+    };
+    $('flip').querySelectorAll('.face.b button, .face.b a').forEach((x) => x.tabIndex = -1);
+    $('flip').querySelector('.face.b').setAttribute('aria-hidden', 'true');
+  </script>
+</Layout>
