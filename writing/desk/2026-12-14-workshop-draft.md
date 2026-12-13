@@ -1,8 +1,8 @@
 ---
-title: "The Workshop, week of 14 December 2026 (draft)"
+title: "The Workshop, week of 14 December 2026 (sent)"
 date: 2026-12-13
-status: draft
-tags: next-issue
+status: sent
+tags: next-issue, sent
 ---
 
 **Subject:** The Workshop: Did “People of the Book” come from Islam? Plus a tiny me in every footer, and Kings hands off to Isaiah
@@ -30,4 +30,4 @@ Sections, in order:
 7. Numbers: 1840 · 186 years · 5 daf games · 2 footer tricks.
 8. Answer box (C, Ahad Ha'am, 1894), closer, footer.
 
-Not yet in `issues.json`: the /newsletter pages list every entry there, so add it with `published: true` only at send time.
+Test 1 sent 2026-12-13 (sponsor testimonial switched to Eleanor Von Weisl first). Published 2026-12-13. Next issue: credit the first reader who found the footer's second trick (the cursor arrow), if anyone did.
