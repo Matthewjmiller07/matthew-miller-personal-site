@@ -17,7 +17,7 @@ New this issue (meant to become regular segments, each short):
 - **Guess first**: a multiple-choice question inside the headliner, answered at the bottom of the email (keeps people scrolling, gives them something to reply with).
 - **Easter egg of the week**: one hidden thing on the site, with a "first reply that finds it" challenge (this week: the cursor arrow beside the footer logo; credit the winner next issue).
 - **Try this prompt**: one copyable prompt from how something was built (this week: the source-honest word-history prompt). Sets up the sponsor block.
-- **Slim sponsor**: headline, one line of offers, one testimonial line, one button, instead of the full GIF/three-card/testimonial block.
+- **Slim sponsor**: headline, one line of offers, an Eleanor Von Weisl testimonial (not Rabbi Nadel again), one button, instead of the full GIF/three-card/testimonial block.
 
 Sections, in order:
 
