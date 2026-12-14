@@ -27,7 +27,7 @@ const short = {
   '1903': ['Ahad Ha’am, Al Parashat Derakhim II', '“I too complained of our being ‘the people of the book.’” The phrase now carries his name.'],
   '1912': ['Mendele, Ha-Avot ve-ha-Banim', 'Hebrew made Israel, after exile, “a people: the people of the book.” Praise.'],
   '1912–1928': ['Rav Amiel, Darkah shel Torah 6:11', '“The people does not hold the book; the book holds the people.”'],
-  '1938–1942': ['Rav Amiel, LeNevukhei HaTekufah 2:13', 'Rebuts the “spiritual nationalists”: not a people “enslaved to dead letters”? Not a word of it is true!'],
+  '1938–1942': ['Rav Amiel, LeNevukhei HaTekufah 2:13', 'Quotes the “spiritual nationalists”: be not a “people of the book” enslaved to dead letters, but a people of a living literature. His answer: “Not one bit of it!”'],
   'written 1910–1950, pub. 1953': ['Rav Uziel, Hegyonei Uziel VIII 3:5', '“I do not agree with Ahad Ha’am … we are and always will be the people of the book and of a literature.”'],
   '1943': ['Rav Teichtal, Em HaBanim Semecha', '“The Arab sage called us the people of the book” (והחכם הערבי כינה אותנו בשם עם הספר).'],
   '1950s–2000s': ['Brand and badge', 'Am HaSefer, the Tel Aviv publisher; Rabbi Sacks: “the alphabet gave birth to the book, and so to the people of the book.”'],
@@ -103,7 +103,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</st
 <h2>The Ahad Ha’am fight: glory or chains?</h2>
 <div class="cols3">
 <div class="box"><b>The charge · Ahad Ha’am, “Torah she-ba-Lev” (1894)</b><div class="he q" dir="rtl">אסוננו הוא מה שאין אנו עם ספרותי, כי אם – עם הספר</div><p class="small" style="margin:2pt 0 0">“Not a literary people but a people of the book … the book’s slave, whose soul has gone wholly into written words.” Two thousand years of it, he says, not from ancient times; revival means a living literature.</p></div>
-<div class="box"><b>Rav Amiel, LeNevukhei HaTekufah 2:13</b><div class="he q" dir="rtl">לא ״עם הספר״ המשועבד לאותיות מתות … כי לא מינה ולא מקצתה!</div><p class="small" style="margin:2pt 0 0">Not a word of it is true. The enactments answered “not moral development, but moral decline”: Hillel saw people stop lending, so the prozbul was for the borrower. “The book holds the people.”</p></div>
+<div class="box"><b>Rav Amiel, LeNevukhei HaTekufah 2:13</b><div class="he q" dir="rtl">לא ״עם הספר״ המשועבד לאותיות מתות, אלא עם ספרות המתפתח לפי רוחו ולבבו – כי לא מינה ולא מקצתה!</div><p class="small" style="margin:2pt 0 0">“[They conclude that we must be] not a ‘people of the book’ enslaved to dead letters, but a people of a literature that develops by its own spirit and heart. Not one bit of it!” He is answering the “spiritual nationalists,” who cited the Sages’ enactments, like Hillel’s prozbul, as proof.</p></div>
 <div class="box"><b>Rav Uziel, Hegyonei Uziel VIII 3:5</b><div class="he q" dir="rtl">אין אני מודה לדברי אחד העם … עם הספר ועם הספרות</div><p class="small" style="margin:2pt 0 0">“The people of the book <i>and</i> of a literature.” Jewish literature grows out of the book through interpretation and tradition, which he calls “the key to the Torah of the heart.”</p></div>
 </div>
 <h2>What changed in translation</h2>
