@@ -1,0 +1,427 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/arakhin-27.json';
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary').slice(0, 5);
+---
+
+<Layout
+  title="The Treasurer's Auction — Daf Yomi Game: Arakhin 27"
+  description="Arakhin 27: run the Temple treasurer's auction for a consecrated field. Make the owner open the bidding, stack his fifth against a stranger's higher paddle, fine the bidders who back out, and decide when the fifth lands on someone else's raise."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;700;900&display=swap" />
+
+  <style is:global>
+    :root { --night:#0e0a07; --wood:#1c140e; --card:#211810; --line:#4a3624; --ink:#f1e6d2; --mist:#b8a68c; --brass:#d9a845; --amber:#f0c36a; --red:#e06a4f; --sage:#9bd19a; --felt:#1f3b2c; }
+    .frank { font-family: 'Frank Ruhl Libre', serif; }
+    .t-ink { color: var(--ink) !important; } .t-mist { color: var(--mist) !important; } .t-brass { color: var(--brass) !important; }
+    .t-red { color: var(--red) !important; } .t-sage { color: var(--sage) !important; }
+    a.ref { color: var(--brass) !important; text-decoration: underline; text-underline-offset: 2px; }
+    .stn { border-top: 1px solid var(--line); padding: 2.25rem 0; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; }
+    .btn { border: 1px solid var(--line); border-radius: .4rem; padding: .5rem .8rem; font-size: .95rem; line-height: 1.4; background: transparent; color: var(--ink) !important; cursor: pointer; text-align: start; }
+    .btn:hover:not(:disabled) { background: #2d2116; }
+    .btn:disabled { cursor: default; opacity: .55; }
+    .btn.primary { border-color: var(--brass); color: var(--brass) !important; }
+    .btn.on { border-color: var(--brass); background: #3a2a18; }
+    .btn.ok { border-color: var(--sage); opacity: 1; } .btn.bad { border-color: var(--red); opacity: 1; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+    .note { border-inline-start: 3px solid var(--line); padding: .3rem .8rem; font-size: .93rem; line-height: 1.65; margin-top: .75rem; color: var(--ink) !important; }
+    .note * { color: inherit; }
+    .note.ok { border-color: var(--sage); } .note.no { border-color: var(--red); } .note.warn { border-color: var(--brass); }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .kicker { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--mist) !important; }
+    .he { font-family: 'Frank Ruhl Libre', serif; direction: rtl; unicode-bidi: isolate; }
+    .qcard { border-top: 1px solid var(--line); padding-top: .9rem; margin-top: .9rem; }
+    .qcard:first-of-type { border-top: 0; padding-top: 0; margin-top: .5rem; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* gavel */
+    .gavel { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--brass); background: #3a2812; color: var(--amber) !important; font-weight: 700; border-radius: .4rem; padding: .55rem 1rem; cursor: pointer; }
+    .gavel:hover:not(:disabled) { background: #4a3317; }
+    .gavel:disabled { opacity: .5; cursor: default; }
+    .gavel .g { display: inline-block; transform-origin: 80% 80%; }
+    .gavel.knock .g { animation: knock .35s ease; }
+    @keyframes knock { 0% { transform: rotate(0) } 40% { transform: rotate(-35deg) } 70% { transform: rotate(8deg) } 100% { transform: rotate(0) } }
+
+    /* the paddle room */
+    .paddles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; }
+    .paddle { display: flex; flex-direction: column; align-items: center; gap: .35rem; transition: transform .45s ease, opacity .45s ease; }
+    .paddle .disc { width: 3.6rem; height: 3.6rem; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 1.25rem; background: radial-gradient(circle at 35% 30%, #f6d98f, #b88528); color: #2a1a08 !important; border: 2px solid #6b4a17; }
+    .paddle .stick { width: .45rem; height: 2.4rem; background: linear-gradient(#7a5426, #4b3216); border-radius: .2rem; margin-top: -.4rem; }
+    .paddle.down { transform: translateY(1.2rem) rotate(-14deg); opacity: .45; }
+    .paddle.paid .disc { background: radial-gradient(circle at 35% 30%, #a99a86, #5c5144); }
+    .paddle.winner .disc { box-shadow: 0 0 0 3px var(--sage), 0 0 18px rgba(155,209,154,.55); }
+    .paddle .who { font-size: .72rem; color: var(--mist) !important; text-align: center; min-height: 1.1rem; }
+    .step { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: .4rem; overflow: hidden; }
+    .step button { background: transparent; border: 0; color: var(--ink) !important; width: 1.9rem; height: 1.9rem; cursor: pointer; font-size: 1rem; }
+    .step button:hover:not(:disabled) { background: #2d2116; }
+    .step span { min-width: 2.2rem; text-align: center; font-variant-numeric: tabular-nums; color: var(--amber) !important; font-weight: 700; }
+
+    /* ledger bars */
+    .bar { transition: width .45s cubic-bezier(.4,0,.2,1), x .45s cubic-bezier(.4,0,.2,1); }
+    .chk { display: inline-flex; gap: .45rem; align-items: center; cursor: pointer; color: var(--ink) !important; font-size: .93rem; }
+    .chk input { accent-color: var(--brass); width: 1.05rem; height: 1.05rem; }
+    @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
+    .shake { animation: shake .3s ease 2; }
+    @media (prefers-reduced-motion: reduce) {
+      .paddle, .bar { transition: none !important; }
+      .shake, .gavel.knock .g { animation: none !important; }
+    }
+  </style>
+
+  <main class="min-h-screen" style="background: radial-gradient(ellipse at top, #2a1c10 0%, var(--night) 60%);">
+    <div class="max-w-3xl mx-auto px-4 py-10">
+      <p class="kicker"><a class="ref" href="/daf/">Daf Yomi Arcade</a> · Arakhin 27 · ערכין כ״ז</p>
+      <h1 class="frank text-4xl md:text-5xl font-black mt-2 t-ink">The Treasurer's Auction</h1>
+      <p class="he text-2xl mt-2 t-brass">פְּתַח אַתָּה רִאשׁוֹן — you open the bidding first</p>
+      <p class="t-mist mt-4 leading-relaxed">
+        When the Jubilee isn't observed, a consecrated ancestral field has no fixed price. It is auctioned for whatever it
+        brings. Arakhin 27 is the rulebook for that auction: who bids first, how much the owner's extra fifth is worth against
+        a stranger's higher paddle, and who pays when a bidder backs out. You're the treasurer. Run the room.
+      </p>
+      <p class="mt-3 t-mist">Score: <span id="score" class="num t-brass font-bold">0</span> / <span id="max" class="num">0</span></p>
+
+      <!-- Station I -->
+      <section class="stn" aria-labelledby="h1s">
+        <p class="kicker">Station I · <a class="ref" href="https://www.sefaria.org/Arakhin.27a.7-14" target="_blank" rel="noopener">27a:7–14</a></p>
+        <h2 id="h1s" class="text-2xl font-bold t-ink mt-1">The opening bid</h2>
+        <p class="t-mist mt-2 leading-relaxed">A man consecrated his ancestral field. The treasurer turns to him first: <em>“You open the bidding.”</em></p>
+        <div class="card mt-4">
+          <p class="t-ink">The mishna gives one reason the owner goes first. The Gemara says there are two more. Pick all three.</p>
+          <div id="reasons" class="row mt-3"></div>
+          <div class="row mt-3"><button id="reasonsGo" class="btn primary">Check my three</button></div>
+          <div id="reasonsFb"></div>
+        </div>
+        <div class="card mt-4">
+          <p class="t-ink">What if the owner doesn't want to open the bidding?</p>
+          <div id="q1" class="mt-1"></div>
+        </div>
+        <div class="card mt-4">
+          <p class="t-ink">The owner of a poor field bid as little as he could. The Rabbis say he bid an <strong>issar</strong>. Rabbi Yosei says he bid an <strong>egg</strong>. In the Gemara's reading, both agree that goods count as money. They disagree about an item whose fifth isn't worth a <span class="he">פְּרוּטָה</span> (27a:13). An issar is eight perutot.</p>
+          <p class="t-mist text-sm mt-2">Pick a Sage, then rule on each bid.</p>
+          <div class="row mt-3" role="group" aria-label="Whose view">
+            <button class="btn on" data-coin-sage="r">The Rabbis</button>
+            <button class="btn" data-coin-sage="y">Rabbi Yosei</button>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3 mt-3">
+            <div class="card" style="background:#1a130c">
+              <p class="t-ink font-bold">🪙 An issar</p>
+              <p class="t-mist text-sm num">worth 8 perutot · fifth = 1.6 perutot</p>
+              <div class="row mt-2"><button class="btn" data-coin="issar" data-v="1">Redeemed</button><button class="btn" data-coin="issar" data-v="0">Not redeemed</button></div>
+            </div>
+            <div class="card" style="background:#1a130c">
+              <p class="t-ink font-bold">🥚 An egg</p>
+              <p class="t-mist text-sm">a few perutot at most · fifth &lt; 1 peruta</p>
+              <div class="row mt-2"><button class="btn" data-coin="egg" data-v="1">Redeemed</button><button class="btn" data-coin="egg" data-v="0">Not redeemed</button></div>
+            </div>
+          </div>
+          <div id="coinFb"></div>
+          <p class="t-mist text-sm mt-3">Rulings made: <span id="coinDone" class="num t-brass">0</span> / 4</p>
+        </div>
+      </section>
+
+      <!-- Station II -->
+      <section class="stn" aria-labelledby="h2s">
+        <p class="kicker">Station II · <a class="ref" href="https://www.sefaria.org/Arakhin.27a.17-27b.3" target="_blank" rel="noopener">27a:17–27b:3</a></p>
+        <h2 id="h2s" class="text-2xl font-bold t-ink mt-1">Owner against stranger</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          The owner has bid <strong class="t-brass">20 sela</strong>. When he redeems, he pays a fifth on top. That's a fifth of the
+          total, which comes to a quarter of his bid, so 5 sela. Now a stranger raises a paddle. Stack the owner's payment and bring the gavel down.
+        </p>
+        <div class="card mt-4">
+          <div class="row justify-between">
+            <p class="t-ink">Stranger's paddle: <span id="xBid" class="num t-brass font-bold text-xl">20</span> sela</p>
+            <p class="t-mist text-sm">Case <span id="caseN" class="num">1</span> / 7</p>
+          </div>
+          <svg id="ledger" viewBox="0 0 360 120" class="w-full mt-3" role="img" aria-label="Bars comparing the stranger's offer with what the owner pays">
+            <text x="0" y="22" fill="#b8a68c" font-size="11">Stranger</text>
+            <rect x="62" y="10" height="18" fill="#2d2116" width="280" rx="3" />
+            <rect id="bX" class="bar" x="62" y="10" height="18" fill="#8a7a64" width="0" rx="3" />
+            <text id="tX" x="66" y="23" fill="#0e0a07" font-size="11" font-weight="700"></text>
+            <text x="0" y="62" fill="#b8a68c" font-size="11">Owner pays</text>
+            <rect x="62" y="50" height="18" fill="#2d2116" width="280" rx="3" />
+            <rect id="bP" class="bar" x="62" y="50" height="18" fill="#d9a845" width="0" />
+            <rect id="bF" class="bar" x="62" y="50" height="18" fill="#f0c36a" width="0" />
+            <rect id="bT" class="bar" x="62" y="50" height="18" fill="#e06a4f" width="0" />
+            <rect id="bR" class="bar" x="62" y="50" height="18" fill="#c27bd1" width="0" />
+            <line id="effLine" x1="0" x2="0" y1="4" y2="74" stroke="#9bd19a" stroke-dasharray="3 3" />
+            <text id="effTxt" x="0" y="86" fill="#9bd19a" font-size="9" text-anchor="middle">owner's bid + fifth = 25</text>
+            <g id="ticks"></g>
+          </svg>
+          <p class="t-mist text-xs mt-1"><span class="t-brass">■</span> his bid 20 · <span style="color:#f0c36a!important">■</span> his fifth · <span class="t-red">■</span> top-up to the stranger's figure · <span style="color:#c27bd1!important">■</span> a fifth on the top-up</p>
+          <div class="row mt-3">
+            <label class="chk"><input type="checkbox" id="cFifth" /> Add his fifth (+5)</label>
+          </div>
+          <div class="row mt-2">
+            <span class="t-ink text-sm">Top-up to match the stranger:</span>
+            <span class="step"><button id="tMinus" aria-label="Less top-up">−</button><span id="tVal">0</span><button id="tPlus" aria-label="More top-up">+</button></span>
+            <span class="t-mist text-sm">sela</span>
+          </div>
+          <div class="row mt-2">
+            <label class="chk"><input type="checkbox" id="cRaise" /> Add a fifth on the stranger's raise too</label>
+          </div>
+          <p class="t-ink mt-3">Owner pays: <span id="total" class="num t-brass font-bold text-xl">20</span> sela</p>
+          <div class="row mt-3">
+            <button id="gavel" class="gavel"><span class="g">🔨</span> Sold to the owner</button>
+            <button id="decline" class="btn" hidden>The owner may walk away</button>
+          </div>
+          <div id="ownFb"></div>
+          <div id="ownQ"></div>
+          <div class="row mt-3"><button id="nextOwn" class="btn primary" hidden>Next paddle →</button></div>
+        </div>
+      </section>
+
+      <!-- Station III -->
+      <section class="stn" aria-labelledby="h3s">
+        <p class="kicker">Station III · <a class="ref" href="https://www.sefaria.org/Arakhin.27a.15-16" target="_blank" rel="noopener">27a:15–16</a> · <a class="ref" href="https://www.sefaria.org/Arakhin.27b.4-10" target="_blank" rel="noopener">27b:4–10</a></p>
+        <h2 id="h3s" class="text-2xl font-bold t-ink mt-1">The paddles go down</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          Five bidders: 10, 20, 30, 40, 50 sela. Then they start backing out. The Temple must never lose, so whoever reneges
+          covers the gap. Fine each one who backed out, name who takes the field, and bring the gavel down.
+        </p>
+        <div class="card mt-4">
+          <p id="rStory" class="t-ink leading-relaxed"></p>
+          <div id="paddles" class="paddles mt-4" aria-live="polite"></div>
+          <div id="fines" class="mt-4 space-y-2"></div>
+          <div class="mt-3">
+            <p class="t-ink text-sm">The field goes to:</p>
+            <div id="winners" class="row mt-2"></div>
+          </div>
+          <div class="row mt-3"><button id="rGavel" class="gavel"><span class="g">🔨</span> Rule</button></div>
+          <div id="rFb"></div>
+          <div class="row mt-3"><button id="rNext" class="btn primary" hidden>Next scene →</button></div>
+        </div>
+        <div class="card mt-4">
+          <p class="kicker">Rav Ḥisda under fire</p>
+          <div id="q3" class="mt-1"></div>
+        </div>
+      </section>
+
+      <!-- Station IV -->
+      <section class="stn" aria-labelledby="h4s">
+        <p class="kicker">Station IV · <a class="ref" href="https://www.sefaria.org/Arakhin.27b.11-18" target="_blank" rel="noopener">27b:11–18</a></p>
+        <h2 id="h4s" class="text-2xl font-bold t-ink mt-1">Whose fifth, whose raise</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          The mishna says the owner adds a fifth only to his own bid, never to the stranger's raise. Rav Ḥisda limits that:
+          only when three appraisers haven't valued the field. A baraita records Beit Shammai and Beit Hillel arguing about it.
+        </p>
+        <div id="q4" class="card mt-4"></div>
+      </section>
+
+      <section class="stn" aria-labelledby="hl">
+        <p class="kicker">Learn the real daf</p>
+        <h2 id="hl" class="text-2xl font-bold t-ink mt-1">Open the page</h2>
+        <ul class="t-mist mt-3 space-y-2 leading-relaxed">
+          <li><a class="ref" href="https://www.sefaria.org/Arakhin.27a" target="_blank" rel="noopener">Arakhin 27a</a> and <a class="ref" href="https://www.sefaria.org/Arakhin.27b" target="_blank" rel="noopener">27b</a> on Sefaria</li>
+          <li><a class="ref" href="https://www.sefaria.org/Leviticus.27.16-19" target="_blank" rel="noopener">Leviticus 27:16–19</a>, the consecrated field and its added fifth</li>
+          <li><a class="ref" href="https://www.sefaria.org/Mishnah_Maaser_Sheni.4.3" target="_blank" rel="noopener">Mishnah Ma'aser Sheni 4:3</a>, the second-tithe auction the Gemara sets against this one</li>
+          <li>Top commentaries:
+            {top.map((l, i) => (
+              <>{i > 0 && ' · '}<a class="ref" href={`https://www.sefaria.org/${(l.refs[0]?.ref || l.work).split(':')[0].replace(/ (\d+[ab])$/, '.$1').replace(/ /g, '_')}`} target="_blank" rel="noopener">{l.work}</a> <span class="t-mist">({l.count})</span></>
+            ))}
+          </li>
+          <li>Also on 27a:1: the extra “of” in “which is not <em>of</em> his ancestral field”, the end of yesterday's <a class="ref" href="/daf/arakhin-26">Strike One Word</a>.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script is:inline>
+    const sref = (r, label) => `<a class="ref" href="https://www.sefaria.org/Arakhin.${r.replace(/–.*$/, (m) => '-' + m.slice(1))}" target="_blank" rel="noopener">${label || r}</a>`;
+    const $ = (id) => document.getElementById(id);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let score = 0, max = 0; const seen = new Set();
+    function award(key, ok) { if (seen.has(key)) return; seen.add(key); max++; if (ok) score++; $('score').textContent = score; $('max').textContent = max; }
+
+    let actx;
+    function knock(ok) {
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(ok ? 220 : 140, t); o.frequency.exponentialRampToValueAtTime(60, t + .12);
+        g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + .18);
+        o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .2);
+      } catch (e) {}
+    }
+    function swing(btn, ok) { knock(ok); if (reduce) return; btn.classList.remove('knock'); void btn.offsetWidth; btn.classList.add('knock'); }
+    function shake(el) { if (reduce) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+
+    function quiz(boxId, items) {
+      const box = $(boxId);
+      box.innerHTML = items.map((it, i) => `<div class="qcard"><p class="t-ink leading-relaxed">${it.q}</p><div class="row mt-2">${it.o.map((o, j) => `<button class="btn" data-i="${i}" data-j="${j}">${o}</button>`).join('')}</div><div id="${boxId}f${i}"></div></div>`).join('');
+      box.querySelectorAll('button').forEach((b) => b.onclick = () => {
+        const it = items[+b.dataset.i], ok = +b.dataset.j === it.a;
+        box.querySelectorAll(`button[data-i="${b.dataset.i}"]`).forEach((x) => x.disabled = true);
+        b.classList.add(ok ? 'ok' : 'bad'); if (!ok) box.querySelector(`button[data-i="${b.dataset.i}"][data-j="${it.a}"]`).classList.add('ok');
+        award(boxId + b.dataset.i, ok);
+        $(`${boxId}f${b.dataset.i}`).innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${ok ? 'Right. ' : 'Not quite. '}${it.n}</div>`;
+      });
+    }
+
+    /* ---------- Station I ---------- */
+    const REASONS = [
+      { t: 'He adds a fifth; no one else does', ok: true, src: 'mishna' },
+      { t: 'The field is dear to him, so he will push the price up', ok: true },
+      { t: 'By Torah law, the mitzva of redemption starts with the owner', ok: true },
+      { t: 'He knows the field’s real value better than anyone', ok: false },
+      { t: 'He can redeem it after the Jubilee, and strangers can’t', ok: false },
+    ].map((r, i) => ({ ...r, i })).sort(() => Math.random() - .5);
+    const picked = new Set();
+    $('reasons').innerHTML = REASONS.map((r) => `<button class="btn" data-r="${r.i}" aria-pressed="false">${r.t}</button>`).join('');
+    $('reasons').querySelectorAll('button').forEach((b) => b.onclick = () => {
+      const i = +b.dataset.r; picked.has(i) ? picked.delete(i) : picked.add(i);
+      b.classList.toggle('on', picked.has(i)); b.setAttribute('aria-pressed', picked.has(i));
+    });
+    $('reasonsGo').onclick = () => {
+      const good = REASONS.filter((r) => r.ok).map((r) => r.i);
+      const ok = picked.size === 3 && good.every((i) => picked.has(i));
+      $('reasons').querySelectorAll('button').forEach((b) => { const r = REASONS.find((x) => x.i === +b.dataset.r); b.disabled = true; b.classList.remove('on'); b.classList.add(r.ok ? 'ok' : (picked.has(r.i) ? 'bad' : 'x')); });
+      $('reasonsGo').disabled = true; award('reasons', ok);
+      $('reasonsFb').innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${ok ? 'All three.' : 'The three are marked in green.'} The mishna gives only the fifth: the owner adds it and no one else does (${sref('27a:7')}). The Gemara asks why it skipped the other two, that the field is dear to him and that the mitzva of redemption begins with the owner. Its answer: the tanna gave one reason, and there are two more (${sref('27a:10–11')}).</div>`;
+    };
+    quiz('q1', [
+      { q: 'The mishna says the treasurer “says to him”. A baraita says something stronger. What happens if the owner refuses?', o: ['He is left alone and strangers open', 'The treasurer forces him to open'], a: 1, n: '“Says to him” means he forces him. Or, if you like: first he asks, and if the owner won’t, he forces him (' + sref('27a:9') + ').' },
+    ]);
+    let coinSage = 'r'; const coinDone = new Set();
+    const COIN = { r: { issar: 1, egg: 0 }, y: { issar: 1, egg: 1 } };
+    document.querySelectorAll('[data-coin-sage]').forEach((b) => b.onclick = () => {
+      coinSage = b.dataset.coinSage; document.querySelectorAll('[data-coin-sage]').forEach((x) => x.classList.toggle('on', x === b)); $('coinFb').innerHTML = '';
+    });
+    document.querySelectorAll('[data-coin]').forEach((b) => b.onclick = () => {
+      const item = b.dataset.coin, truth = COIN[coinSage][item], ok = +b.dataset.v === truth, key = coinSage + item;
+      award('coin' + key, ok); coinDone.add(key); $('coinDone').textContent = coinDone.size;
+      const who = coinSage === 'r' ? 'The Rabbis' : 'Rabbi Yosei';
+      let why;
+      if (item === 'issar') why = `${who}: an issar is eight perutot, so its fifth is more than a peruta. ${coinSage === 'r' ? 'This is the anonymous end of the mishna: “he loses an issar and his field stays with him” (' + sref('27a:14') + ').' : 'If an egg works for Rabbi Yosei, an issar certainly does.'}`;
+      else if (coinSage === 'r') why = 'The Rabbis: no. In the Gemara’s reading they require an item whose fifth is worth at least a peruta, and an egg’s isn’t (' + sref('27a:13') + ').';
+      else why = 'Rabbi Yosei: yes, even an egg. Goods count as money, and he redeems even with an item whose fifth isn’t worth a peruta (' + sref('27a:12–13') + ').';
+      $('coinFb').innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${ok ? 'Right.' : 'Not by this Sage.'} ${truth ? 'Redeemed.' : 'Not redeemed.'} ${why}</div>`;
+    });
+
+    /* ---------- Station II ---------- */
+    const XS = [20, 21, 22, 23, 24, 25, 26];
+    let ci = 0, topup = 0, locked = false;
+    const SC = 280 / 35, X0 = 62;
+    $('ticks').innerHTML = [0, 5, 10, 15, 20, 25, 30, 35].map((v) => `<line x1="${X0 + v * SC}" x2="${X0 + v * SC}" y1="96" y2="100" stroke="#4a3624"/><text x="${X0 + v * SC}" y="112" fill="#b8a68c" font-size="9" text-anchor="middle">${v}</text>`).join('');
+    $('effLine').setAttribute('x1', X0 + 25 * SC); $('effLine').setAttribute('x2', X0 + 25 * SC); $('effTxt').setAttribute('x', X0 + 25 * SC);
+    function ownTotal() { return 20 + ($('cFifth').checked ? 5 : 0) + topup + ($('cRaise').checked ? topup / 4 : 0); }
+    function fmt(n) { return Number.isInteger(n) ? String(n) : (Math.floor(n) + (n % 1 === .25 ? '¼' : n % 1 === .5 ? '½' : '¾')); }
+    function drawOwn() {
+      const X = XS[ci], f = $('cFifth').checked ? 5 : 0, r = $('cRaise').checked ? topup / 4 : 0;
+      $('xBid').textContent = X; $('caseN').textContent = ci + 1; $('tVal').textContent = topup;
+      $('bX').setAttribute('width', X * SC); $('tX').textContent = X;
+      let x = X0;
+      [['bP', 20], ['bF', f], ['bT', topup], ['bR', r]].forEach(([id, v]) => { $(id).setAttribute('x', x); $(id).setAttribute('width', v * SC); x += v * SC; });
+      $('total').textContent = fmt(ownTotal());
+      $('decline').hidden = X !== 26 || locked;
+    }
+    ['cFifth', 'cRaise'].forEach((id) => $(id).onchange = () => { if (!locked) drawOwn(); });
+    $('tPlus').onclick = () => { if (!locked && topup < 10) { topup++; drawOwn(); } };
+    $('tMinus').onclick = () => { if (!locked && topup > 0) { topup--; drawOwn(); } };
+    function lockOwn() { locked = true; ['cFifth', 'cRaise', 'tPlus', 'tMinus', 'gavel', 'decline'].forEach((id) => $(id).disabled = true); }
+    function ownDone(ok, html) {
+      lockOwn(); award('own' + ci, ok);
+      $('ownFb').innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${html}</div>`;
+      if (XS[ci] === 25) {
+        quiz('ownQ', [{ q: 'At 25 the owner protests: “My 20 plus my fifth is 25, the same as his. A man has come in my place (<span class="he">בָּא בַּחֲרִיקִין</span>), so let him have it!” Why can’t he?', o: ['Because he really bid 20 and a dinar', 'Because he really bid 20 and a peruta', 'Because a tie always goes to the owner'], a: 1, n: 'The Gemara first tries “20 and a dinar”, but the tanna does bother to mention a dinar in the 26 case. So Rava says he bid 20 and a peruta, and the tanna didn’t bother with so tiny a sum (' + sref('27b:13–14') + ').' }]);
+      }
+      if (ci < XS.length - 1) $('nextOwn').hidden = false;
+      else $('ownFb').innerHTML += `<div class="note warn">That’s the mishna’s whole ladder: 25, 26, 27, 28, 29, 30, then 31 only if he wants it.</div>`;
+    }
+    $('gavel').onclick = () => {
+      if (locked) return;
+      const X = XS[ci], tot = ownTotal(), want = X === 20 ? 25 : X + 5;
+      const ok = $('cFifth').checked && !$('cRaise').checked && topup === X - 20;
+      swing($('gavel'), ok);
+      if (X === 26) {
+        if (!ok) { shake($('ledger')); $('ownFb').innerHTML = `<div class="note no">Not quite: if he takes it, he pays 26 plus his fifth of 5 = 31. Try again.</div>`; return; }
+        $('ownFb').innerHTML = `<div class="note warn">31 is the right figure if he takes it. But can the treasurer <em>make</em> him? Decide below.</div>`;
+        quiz('ownQ', [{ q: 'Stranger 26, owner 20. Is the owner compelled to pay 31?', o: ['Yes, the owner always takes precedence', 'No: he may say “a man has come in my place” and walk away'], a: 1, n: 'His 20 plus fifth is only 25, and the stranger offered 26. If he wants it he pays 31. Otherwise the treasurer says to the stranger, “The field is yours.” And the dinar in “31 sela and a dinar”? Rav Sheshet: if he wished from the outset to give a calculation reaching 31 and a dinar, the owner takes precedence (' + sref('27b:3') + ', ' + sref('27b:19–21') + ').' }]);
+        lockOwn(); award('own' + ci, true);
+        return;
+      }
+      let html;
+      if (ok) html = `Sold for ${want}. ${X === 20 ? 'Tie at 20: the owner takes precedence because he adds a fifth, so the Temple gets 25 (' + sref('27a:17') + ').' : `His 20, his fifth of 5, and the ${X - 20} sela between his bid and the stranger’s, so the Temple never gets less than the stranger offered (${sref(X <= 22 ? '27b:1' : '27b:2')}).`}`;
+      else {
+        const errs = [];
+        if (!$('cFifth').checked) errs.push('He always adds his fifth. That is why he takes precedence.');
+        if ($('cRaise').checked) errs.push('No fifth on the stranger’s raise: he adds a fifth only to what he himself bid (' + sref('27b:2') + '). Station IV asks when that changes.');
+        if (topup !== X - 20) errs.push(`The top-up is the gap between the bids: ${X - 20}.`);
+        html = `You charged ${fmt(tot)}. The mishna says ${want}. ` + errs.join(' ');
+        shake($('ledger'));
+      }
+      ownDone(ok, html);
+    };
+    $('decline').onclick = () => {
+      swing($('gavel'), false); shake($('ledger'));
+      $('ownFb').innerHTML = `<div class="note warn">He may walk away. But first set the payment for the case where he <em>does</em> want it, and bring the gavel down on that.</div>`;
+    };
+    $('nextOwn').onclick = () => {
+      ci++; topup = 0; locked = false; $('cFifth').checked = false; $('cRaise').checked = false;
+      ['cFifth', 'cRaise', 'tPlus', 'tMinus', 'gavel', 'decline'].forEach((id) => $(id).disabled = false);
+      $('ownFb').innerHTML = ''; $('ownQ').innerHTML = ''; $('nextOwn').hidden = true; drawOwn();
+    };
+    drawOwn();
+
+    /* ---------- Station III ---------- */
+    const BIDS = [10, 20, 30, 40, 50];
+    const SCENES = [
+      { story: 'The 50 bidder backs out. The 40 bidder is still standing.', down: [50], paid: [], fines: { 50: 10 }, win: 40,
+        n: 'The treasurer collects 10 from the 50 bidder, and the 40 bidder takes the field. The Temple still gets 50 (' + sref('27a:15') + ').' },
+      { story: 'A day later the 40 bidder backs out too. That’s one after the other. The 50 bidder has already paid his 10.', down: [50, 40], paid: [50], fines: { 40: 10 }, win: 30,
+        n: 'One after the other: each pays only the gap below his own bid. 10 from the 40 bidder, and the 30 bidder takes it (' + sref('27a:15') + ', ' + sref('27b:9') + ').' },
+      { story: 'A new auction. This time the 50 bidder and the 40 bidder back out <em>at the same moment</em>.', down: [50, 40], paid: [], fines: { 50: 15, 40: 5 }, win: 30,
+        n: 'Rav Ḥisda, and the baraita agrees: when they back out at once they split the loss. The 50 bidder covers all of 50→40, plus half of 40→30, since he went along with that raise too. That’s 15 and 5 (' + sref('27b:5') + ', ' + sref('27b:9') + ').' },
+      { story: 'Another auction. Everyone above has backed out one by one and paid their 10. Now the 10 bidder backs out. On the open market the field fetches 4 sela.', down: [50, 40, 30, 20, 10], paid: [50, 40, 30, 20], fines: { 10: 6 }, win: 'market',
+        n: 'The treasurer sells it at its value, 4, and collects the rest from the 10 bidder to make up his 10. That’s 6 (' + sref('27a:16') + ').' },
+    ];
+    let si = 0, fines = {}, win = null, rLocked = false;
+    function drawScene() {
+      const S = SCENES[si]; fines = {}; win = null; rLocked = false;
+      Object.keys(S.fines).forEach((k) => fines[k] = 0);
+      $('rStory').innerHTML = `<span class="kicker">Scene ${si + 1} / ${SCENES.length}</span><br>${S.story}`;
+      $('paddles').innerHTML = BIDS.map((b) => {
+        const down = S.down.includes(b), paid = S.paid.includes(b);
+        return `<div class="paddle ${down ? 'down' : ''} ${paid ? 'paid' : ''}" data-p="${b}"><div class="disc">${b}</div><div class="stick"></div><div class="who">${paid ? 'paid 10' : down ? 'backed out' : 'standing'}</div></div>`;
+      }).join('');
+      $('fines').innerHTML = Object.keys(S.fines).sort((a, b) => b - a).map((k) => `<div class="row"><span class="t-ink text-sm" style="min-width:9rem">Fine the ${k} bidder:</span><span class="step"><button data-fm="${k}" aria-label="Lower fine for ${k}">−</button><span id="f${k}">0</span><button data-fp="${k}" aria-label="Raise fine for ${k}">+</button></span><span class="t-mist text-sm">sela</span></div>`).join('');
+      $('fines').querySelectorAll('[data-fm]').forEach((b) => b.onclick = () => { const k = b.dataset.fm; if (!rLocked && fines[k] > 0) { fines[k]--; $('f' + k).textContent = fines[k]; } });
+      $('fines').querySelectorAll('[data-fp]').forEach((b) => b.onclick = () => { const k = b.dataset.fp; if (!rLocked && fines[k] < 20) { fines[k]++; $('f' + k).textContent = fines[k]; } });
+      const opts = BIDS.filter((b) => !S.down.includes(b)).map((b) => [String(b), `The ${b} bidder`]);
+      opts.push(['market', 'Sold at market value']);
+      $('winners').innerHTML = opts.map(([v, t]) => `<button class="btn" data-w="${v}">${t}</button>`).join('');
+      $('winners').querySelectorAll('[data-w]').forEach((b) => b.onclick = () => { if (rLocked) return; win = b.dataset.w; $('winners').querySelectorAll('[data-w]').forEach((x) => x.classList.toggle('on', x === b)); });
+      $('rFb').innerHTML = ''; $('rNext').hidden = true; $('rGavel').disabled = false;
+    }
+    $('rGavel').onclick = () => {
+      if (rLocked) return;
+      const S = SCENES[si];
+      if (win === null) { $('rFb').innerHTML = '<div class="note warn">Pick who takes the field first.</div>'; return; }
+      const finesOk = Object.keys(S.fines).every((k) => fines[k] === S.fines[k]);
+      const winOk = String(S.win) === win, ok = finesOk && winOk;
+      rLocked = true; $('rGavel').disabled = true; swing($('rGavel'), ok); award('scene' + si, ok);
+      if (!ok) shake($('paddles'));
+      const p = $('paddles').querySelector(`[data-p="${S.win}"]`); if (p) p.classList.add('winner');
+      const correct = Object.keys(S.fines).sort((a, b) => b - a).map((k) => `${k} bidder pays ${S.fines[k]}`).join(', ');
+      $('rFb').innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${ok ? 'Right.' : `Not quite. The ruling: ${correct}; the field goes to ${S.win === 'market' ? 'the open market' : 'the ' + S.win + ' bidder'}.`} ${S.n}</div>`;
+      if (si < SCENES.length - 1) $('rNext').hidden = false;
+    };
+    $('rNext').onclick = () => { si++; drawScene(); };
+    drawScene();
+    quiz('q3', [
+      { q: 'The Gemara challenges Rav Ḥisda: the mishna says the 40 bidder pays a full 10. Why doesn’t the 50 bidder share it? First answer: there was no 50 bidder. The same move works for 30 and 20. Where does it break down?', o: ['At the 10 bidder: the mishna says “collects from the one who bid ten”, not just “from him”', 'At the 50 bidder: there is no one above him to share with'], a: 0, n: 'If there were truly no one above him, the mishna would just say “collects from him”. Naming “the one who bid ten” means others were there (' + sref('27b:8') + ').' },
+      { q: 'So how does Rav Ḥisda reconcile the mishna (one pays) with his splitting rule?', o: ['The mishna follows Beit Shammai', 'The mishna is about bidders who backed out one after the other; splitting is for backing out at once'], a: 1, n: 'And a baraita teaches it outright: “If all of them backed out at once, they divide.” Conclude from it (' + sref('27b:9–10') + ').' },
+    ]);
+
+    /* ---------- Station IV ---------- */
+    quiz('q4', [
+      { q: '<strong>Not appraised.</strong> The owner bid 20, a stranger 25. Per the baraita as the Gemara finally reads it, <strong>Beit Shammai</strong>: does the owner add a fifth on the stranger’s 5-sela raise?', o: ['Yes', 'No'], a: 0, n: 'Beit Shammai are stringent: even unappraised, he adds a fifth to the stranger’s raise (' + sref('27b:16–17') + ').' },
+      { q: '<strong>Not appraised</strong>, same bids. <strong>Beit Hillel</strong>?', o: ['Yes', 'No'], a: 1, n: 'Beit Hillel: no fifth on the raise. That is the mishna, and the halakha follows Beit Hillel (' + sref('27b:2') + ', ' + sref('27b:17') + ').' },
+      { q: '<strong>Three appraisers</strong> valued the field at exactly 25, the stranger’s figure. Per Rav Ḥisda (who follows Beit Hillel)?', o: ['Yes, now he adds a fifth on the raise', 'No, never on the raise'], a: 0, n: 'Rav Ḥisda: the mishna’s “no fifth on the raise” holds only when three appraisers have not valued the field. If they valued it at the stranger’s figure, the owner adds a fifth on the raise too (' + sref('27b:15') + ').' },
+      { q: 'The Gemara also tries reading the baraita as an appraised case with the views reversed, so that Beit Shammai are the lenient ones. Why does it reject that?', o: ['It would contradict the mishna', 'Then it would be listed in Eduyot with the other leniencies of Beit Shammai, and it isn’t'], a: 1, n: 'Eduyot chapters 4–5 collect those rare cases, and this isn’t among them. So Beit Shammai are the stringent ones (' + sref('27b:18') + ').' },
+      { q: '<strong>Second tithe</strong>, not consecrated land. The owner offers 1 sela to redeem his produce, a stranger offers 1 sela and an issar. Who takes it?', o: ['The owner: he adds a fifth', 'The stranger: his principal is higher'], a: 1, n: 'Here the fifth is the Temple’s gain, so the owner’s offer is preferred. With second tithe the money is the owner’s own, to spend in Jerusalem, so the fifth gains nothing and the higher principal wins (' + sref('27b:11–12') + '; Ma’aser Sheni 4:3).' },
+      { q: 'Back at 27a. The mishna says priests and Levites may <em>always</em> consecrate their fields. But Israelites can too, so why say it?', o: ['Only priests may consecrate in the Jubilee year itself, per Shmuel; and for Rav, the tanna repeats it to match the first mishna’s list', 'Israelites may never consecrate their ancestral fields'], a: 0, n: 'For Shmuel, an Israelite’s consecration in the Jubilee year itself doesn’t take effect. For Rav, the clause is there only because the first mishna said Israelites may not consecrate within two years before the Jubilee or redeem within one year after it (' + sref('27a:2–5') + ').' },
+    ]);
+  </script>
+</Layout>
