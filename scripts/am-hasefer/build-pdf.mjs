@@ -65,6 +65,9 @@ td.yr { width: 22mm; font: bold 8pt 'Liberation Sans', sans-serif; white-space: 
 .big { font-size: 17pt; font-family: 'FreeSerif', serif; }
 .pull { font-family: 'FreeSerif', serif; font-size: 15pt; text-align: center; margin: 4pt 0 2pt; }
 .small { font-size: 8.2pt; color: #44403c; }
+.tr { font-size: 9pt; font-style: italic; color: #1c1917; margin: 3pt 0 0; }
+.note { font-size: 7.8pt; color: #57534e; margin: 4pt 0 0; padding-top: 3pt; border-top: 1px dashed #d6d3d1; }
+.lbl { font: 700 6.5pt 'Liberation Sans',sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #991b1b; font-style: normal; margin-right: 3pt; }
 ul { margin: 3pt 0; padding-left: 13pt; } li { margin: 1.5pt 0; }
 .foot { font: 7.5pt 'Liberation Sans', sans-serif; color: #78716c; margin-top: 6pt; border-top: .5pt solid #d6d3d1; padding-top: 4pt; display: flex; gap: 6pt; align-items: center; }
 .foot img { width: 18pt; height: 18pt; }
@@ -102,9 +105,9 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</st
 </div>
 <h2>The Ahad Ha’am fight: glory or chains?</h2>
 <div class="cols3">
-<div class="box"><b>The charge · Ahad Ha’am, “Torah she-ba-Lev” (1894)</b><div class="he q" dir="rtl">אסוננו הוא מה שאין אנו עם ספרותי, כי אם – עם הספר</div><p class="small" style="margin:2pt 0 0">“Not a literary people but a people of the book … the book’s slave, whose soul has gone wholly into written words.” Two thousand years of it, he says, not from ancient times; revival means a living literature.</p></div>
-<div class="box"><b>Rav Amiel, LeNevukhei HaTekufah 2:13</b><div class="he q" dir="rtl">לא ״עם הספר״ המשועבד לאותיות מתות, אלא עם ספרות המתפתח לפי רוחו ולבבו – כי לא מינה ולא מקצתה!</div><p class="small" style="margin:2pt 0 0">“[They conclude that we must be] not a ‘people of the book’ enslaved to dead letters, but a people of a literature that develops by its own spirit and heart. Not one bit of it!” He is answering the “spiritual nationalists,” who cited the Sages’ enactments, like Hillel’s prozbul, as proof.</p></div>
-<div class="box"><b>Rav Uziel, Hegyonei Uziel VIII 3:5</b><div class="he q" dir="rtl">אין אני מודה לדברי אחד העם … עם הספר ועם הספרות</div><p class="small" style="margin:2pt 0 0">“The people of the book <i>and</i> of a literature.” Jewish literature grows out of the book through interpretation and tradition, which he calls “the key to the Torah of the heart.”</p></div>
+<div class="box"><b>The charge · Ahad Ha’am, “Torah she-ba-Lev” (1894)</b><div class="he q" dir="rtl">אסוננו הוא מה שאין אנו עם ספרותי, כי אם – עם הספר</div><p class="tr"><span class="lbl">Translation</span>“Our misfortune is that we are not a literary people, but a people of the book.”</p><p class="note"><span class="lbl">Note</span>He goes on: the people of the book is “the book’s slave,” its soul gone wholly into written words, for two thousand years, not from ancient times. Revival means a living literature.</p></div>
+<div class="box"><b>Rav Amiel, LeNevukhei HaTekufah 2:13</b><div class="he q" dir="rtl">לא ״עם הספר״ המשועבד לאותיות מתות, אלא עם ספרות המתפתח לפי רוחו ולבבו – כי לא מינה ולא מקצתה!</div><p class="tr"><span class="lbl">Translation</span>“… not a ‘people of the book’ enslaved to dead letters, but a people of a literature that develops by its own spirit and heart. Not one bit of it!”</p><p class="note"><span class="lbl">Note</span>Everything before “Not one bit of it!” is the slogan of the “spiritual nationalists,” which he quotes in order to reject. They cited the Sages’ enactments, like Hillel’s prozbul, as proof.</p></div>
+<div class="box"><b>Rav Uziel, Hegyonei Uziel VIII 3:5</b><div class="he q" dir="rtl">אין אני מודה לדברי אחד העם … עם הספר ועם הספרות</div><p class="tr"><span class="lbl">Translation</span>“I do not agree with Ahad Ha’am’s words … [we are] the people of the book <i>and</i> of a literature.”</p><p class="note"><span class="lbl">Note</span>For Rav Uziel, Jewish literature grows out of the book through interpretation and tradition, which he calls “the key to the Torah of the heart.”</p></div>
 </div>
 <h2>What changed in translation</h2>
 <div class="cols">
