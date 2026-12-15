@@ -1,0 +1,465 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/arakhin-28.json';
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary').slice(0, 5);
+---
+
+<Layout
+  title="The Priestly Post Office — Daf Yomi Game: Arakhin 28"
+  description="Arakhin 28: sort parcels of dedicated property into the right pigeonhole (void, any priest, the serving watch, Temple upkeep), spin the wheel of the 24 priestly watches to find who gets a field when the Jubilee begins on Shabbat, and weigh vowed offerings, gift offerings, firstborns and a charity fifth."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;700;900&display=swap" />
+
+  <style is:global>
+    :root { --night:#0b0d16; --card:#151a2a; --line:#323b5c; --ink:#ece6d8; --mist:#a9a7b8; --copper:#d58a4e; --amber:#f0b878; --red:#e06a5f; --sage:#97cf9e; --slot:#0f1322; }
+    .frank { font-family: 'Frank Ruhl Libre', serif; }
+    .t-ink { color: var(--ink) !important; } .t-mist { color: var(--mist) !important; } .t-copper { color: var(--copper) !important; }
+    .t-red { color: var(--red) !important; } .t-sage { color: var(--sage) !important; } .t-amber { color: var(--amber) !important; }
+    a.ref { color: var(--copper) !important; text-decoration: underline; text-underline-offset: 2px; }
+    .stn { border-top: 1px solid var(--line); padding: 2.25rem 0; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; }
+    .btn { border: 1px solid var(--line); border-radius: .4rem; padding: .5rem .8rem; font-size: .95rem; line-height: 1.4; background: transparent; color: var(--ink) !important; cursor: pointer; text-align: start; }
+    .btn:hover:not(:disabled) { background: #1f2640; }
+    .btn:disabled { cursor: default; opacity: .55; }
+    .btn.primary { border-color: var(--copper); color: var(--amber) !important; }
+    .btn.on { border-color: var(--copper); background: #2a2238; }
+    .btn.ok { border-color: var(--sage); opacity: 1; } .btn.bad { border-color: var(--red); opacity: 1; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+    .note { border-inline-start: 3px solid var(--line); padding: .3rem .8rem; font-size: .93rem; line-height: 1.65; margin-top: .75rem; color: var(--ink) !important; }
+    .note * { color: inherit; }
+    .note.ok { border-color: var(--sage); } .note.no { border-color: var(--red); } .note.warn { border-color: var(--copper); }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .kicker { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--mist) !important; }
+    .he { font-family: 'Frank Ruhl Libre', serif; direction: rtl; unicode-bidi: isolate; }
+    .qcard { border-top: 1px solid var(--line); padding-top: .9rem; margin-top: .9rem; }
+    .qcard:first-of-type { border-top: 0; padding-top: 0; margin-top: .5rem; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* parcel + pigeonholes */
+    .parcel { position: relative; background: linear-gradient(160deg, #c9a273, #a77d4e); color: #24180c !important; border-radius: .35rem; padding: 1rem 1.1rem 1rem 1.1rem; box-shadow: 0 6px 18px rgba(0,0,0,.45); transition: transform .5s cubic-bezier(.4,0,.2,1), opacity .5s ease; }
+    .parcel * { color: #24180c !important; }
+    .parcel::before { content: ''; position: absolute; inset: 0 auto 0 50%; width: .5rem; transform: translateX(-50%); background: rgba(120,40,30,.35); border-radius: 2px; pointer-events: none; }
+    .parcel .lbl { position: relative; background: #f3ead6; border: 1px dashed #8a6a42; border-radius: .25rem; padding: .6rem .75rem; }
+    .parcel .from { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
+    .parcel .seal { position: absolute; right: -.5rem; top: -.6rem; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d4574a, #7d1f18); color: #fbe9d0 !important; display: grid; place-items: center; font-family: 'Frank Ruhl Libre', serif; font-weight: 900; font-size: 1.1rem; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+    .parcel.fly { opacity: 0; }
+    .holes { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .6rem; }
+    @media (min-width: 640px) { .holes { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+    .hole { background: var(--slot); border: 1px solid var(--line); border-radius: .5rem; padding: .7rem .6rem .6rem; cursor: pointer; text-align: center; color: var(--ink) !important; box-shadow: inset 0 10px 14px rgba(0,0,0,.55); transition: border-color .2s, background .2s; min-height: 6.4rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: .3rem; }
+    .hole:hover:not(:disabled) { border-color: var(--copper); background: #151b31; }
+    .hole:disabled { cursor: default; }
+    .hole .ic { font-size: 1.5rem; }
+    .hole .nm { font-size: .85rem; line-height: 1.25; font-weight: 700; }
+    .hole .he { font-size: .9rem; color: var(--amber) !important; }
+    .hole .cnt { font-size: .7rem; color: var(--mist) !important; }
+    .hole.ok { border-color: var(--sage); } .hole.bad { border-color: var(--red); }
+    .hole.flash { animation: flash .6s ease; }
+    @keyframes flash { 0% { background: #2b3a2d } 100% { background: var(--slot) } }
+
+    /* wheel */
+    #wheelG { transition: transform .6s cubic-bezier(.4,0,.2,1); transform-origin: 160px 160px; }
+    .wedge { cursor: pointer; }
+    .wedge path { stroke: #0b0d16; stroke-width: 1.5; }
+    .wedge:hover path { filter: brightness(1.25); }
+    .strip { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .3rem; }
+    .strip div { border: 1px solid var(--line); border-radius: .35rem; padding: .4rem .3rem; text-align: center; font-size: .75rem; color: var(--mist) !important; }
+    .strip div.ev { border-color: var(--amber); color: var(--amber) !important; font-weight: 700; }
+    .strip div.rot { border-style: dashed; border-color: var(--copper); }
+
+    /* scale + purse */
+    #beam { transition: transform .6s cubic-bezier(.4,0,.2,1); transform-origin: 160px 40px; }
+    .purse { height: 1.6rem; border-radius: .35rem; background: #1d2238; border: 1px solid var(--line); overflow: hidden; display: flex; }
+    .purse span { display: block; height: 100%; transition: width .45s ease; }
+    @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
+    .shake { animation: shake .3s ease 2; }
+    @media (prefers-reduced-motion: reduce) {
+      .parcel, #wheelG, #beam, .purse span { transition: none !important; }
+      .shake, .hole.flash { animation: none !important; }
+    }
+  </style>
+
+  <main class="min-h-screen" style="background: radial-gradient(ellipse at top, #1c1f38 0%, var(--night) 60%);">
+    <div class="max-w-3xl mx-auto px-4 py-10">
+      <p class="kicker"><a class="ref" href="/daf/">Daf Yomi Arcade</a> · Arakhin 28 · ערכין כ״ח</p>
+      <h1 class="frank text-4xl md:text-5xl font-black mt-2 t-ink">The Priestly Post Office</h1>
+      <p class="he text-2xl mt-2 t-amber">כׇּל חֵרֶם בְּיִשְׂרָאֵל לְךָ יִהְיֶה</p>
+      <p class="t-mist mt-4 leading-relaxed">
+        “Everything dedicated in Israel shall be yours,” God tells Aaron. But which of Aaron's descendants opens the parcel?
+        Arakhin 28 runs the sorting room. Some dedications never take effect at all. Some go to any priest the giver likes.
+        A field goes only to the priestly watch on duty that week, and one opinion sends an unlabeled dedication to the Temple's upkeep fund instead.
+        You're the clerk. Sort the parcels, spin the wheel of the twenty-four watches, and weigh what an offering is worth.
+      </p>
+      <p class="mt-3 t-mist">Score: <span id="score" class="num t-copper font-bold">0</span> / <span id="max" class="num">0</span></p>
+
+      <!-- Station I -->
+      <section class="stn" aria-labelledby="h1s">
+        <p class="kicker">Station I · <a class="ref" href="https://www.sefaria.org/Arakhin.28a.2-28b.11" target="_blank" rel="noopener">28a:2–28b:11</a></p>
+        <h2 id="h1s" class="text-2xl font-bold t-ink mt-1">The sorting room</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          Every parcel is labeled <span class="he t-amber">חֵרֶם</span>, a dedication. Read the label and the sender, then post it in the right
+          pigeonhole. Some labels name the Sage you're ruling by. Keys <kbd>1</kbd>–<kbd>4</kbd> work too.
+        </p>
+        <div class="card mt-4">
+          <div class="row justify-between"><p class="kicker">Parcel <span id="pN" class="num">1</span> / <span id="pT" class="num">0</span></p><p class="kicker">Correct: <span id="pOk" class="num t-sage">0</span></p></div>
+          <div id="parcelWrap" class="mt-3" style="min-height:9.5rem" aria-live="polite"></div>
+          <div class="holes mt-5" id="holes" role="group" aria-label="Pigeonholes"></div>
+          <div id="pFb"></div>
+          <div class="row mt-3"><button id="pNext" class="btn primary" hidden>Next parcel →</button></div>
+        </div>
+      </section>
+
+      <!-- Station II -->
+      <section class="stn" aria-labelledby="h2s">
+        <p class="kicker">Station II · <a class="ref" href="https://www.sefaria.org/Arakhin.28a.17-28b.9" target="_blank" rel="noopener">28a:17–28b:9</a></p>
+        <h2 id="h2s" class="text-2xl font-bold t-ink mt-1">The wheel of the watches</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          David divided the priests into twenty-four watches (<a class="ref" href="https://www.sefaria.org/I_Chronicles.24.7-18" target="_blank" rel="noopener">I Chronicles 24</a>).
+          Each serves a week, and they change over on Shabbat. Rabbi Ḥiyya bar Avin: a consecrated field nobody redeemed passes to the priests
+          when the Jubilee year comes, and it goes to the watch serving <em>when the Jubilee begins</em>. Turn the wheel until the right
+          watch sits under the pointer, then hand over the deed. If any priest at all may take it, press the center instead.
+        </p>
+        <div class="card mt-4">
+          <p class="kicker">Case <span id="wN" class="num">1</span> / <span id="wT" class="num">0</span></p>
+          <p id="wStory" class="t-ink mt-2 leading-relaxed"></p>
+          <div id="strip" class="strip mt-3" aria-hidden="true"></div>
+          <div class="flex flex-col items-center mt-4">
+            <svg viewBox="0 0 320 330" class="w-full" style="max-width:340px" role="group" aria-label="Wheel of the 24 priestly watches">
+              <polygon points="160,2 150,22 170,22" fill="#f0b878" />
+              <g id="wheelG"></g>
+              <circle id="hub" cx="160" cy="160" r="44" fill="#2a2238" stroke="#d58a4e" stroke-width="2" tabindex="0" role="button" aria-label="Any priest he chooses" style="cursor:pointer" />
+              <text x="160" y="156" text-anchor="middle" fill="#f0b878" font-size="12" font-weight="700" pointer-events="none">ANY</text>
+              <text x="160" y="172" text-anchor="middle" fill="#f0b878" font-size="12" font-weight="700" pointer-events="none">PRIEST</text>
+            </svg>
+            <p class="t-ink mt-1">Under the pointer: <strong id="wSel" class="t-amber">—</strong></p>
+            <div class="row mt-2 justify-center">
+              <button id="wPrev" class="btn" aria-label="Turn wheel back one watch">◀</button>
+              <button id="wNextW" class="btn" aria-label="Turn wheel forward one watch">▶</button>
+              <button id="wGo" class="btn primary">Hand over the deed</button>
+            </div>
+          </div>
+          <div id="wFb"></div>
+          <div class="row mt-3"><button id="wMore" class="btn primary" hidden>Next case →</button></div>
+        </div>
+        <div class="card mt-4">
+          <p class="t-ink">Why does the outgoing watch win on that Shabbat? The Gemara backs Rav Ḥiyya bar Ami with a baraita about Shemitta and Jubilee.</p>
+          <div id="q2"></div>
+        </div>
+      </section>
+
+      <!-- Station III -->
+      <section class="stn" aria-labelledby="h3s">
+        <p class="kicker">Station III · <a class="ref" href="https://www.sefaria.org/Arakhin.28b.10-14" target="_blank" rel="noopener">28b:10–14</a></p>
+        <h2 id="h3s" class="text-2xl font-bold t-ink mt-1">The appraiser's scale</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          “Every dedicated item is most sacred to the Lord.” The Rabbis read it this way: a dedication can even land on an animal already set aside as an offering.
+          It can't touch the animal itself. It takes whatever money the owner has in it. Put the right weight on the pan.
+        </p>
+        <div class="card mt-4">
+          <p class="kicker">Animal <span id="sN" class="num">1</span> / <span id="sT" class="num">0</span></p>
+          <p id="sStory" class="t-ink mt-2 leading-relaxed"></p>
+          <svg viewBox="0 0 320 150" class="w-full mt-2" style="max-width:420px" aria-hidden="true">
+            <rect x="155" y="40" width="10" height="100" fill="#5b4a3a" />
+            <rect x="110" y="136" width="100" height="10" rx="3" fill="#5b4a3a" />
+            <g id="beam">
+              <rect x="40" y="36" width="240" height="8" rx="4" fill="#d58a4e" />
+              <line x1="55" y1="44" x2="55" y2="90" stroke="#a9a7b8" /><line x1="265" y1="44" x2="265" y2="90" stroke="#a9a7b8" />
+              <path d="M25 90 h60 a30 14 0 0 1 -60 0z" fill="#8a6a42" />
+              <path d="M235 90 h60 a30 14 0 0 1 -60 0z" fill="#8a6a42" />
+              <text id="panL" x="55" y="84" text-anchor="middle" font-size="22">🐂</text>
+              <text id="panR" x="265" y="84" text-anchor="middle" font-size="20">?</text>
+            </g>
+            <circle cx="160" cy="40" r="6" fill="#f0b878" />
+          </svg>
+          <div id="weights" class="mt-2 grid gap-2"></div>
+          <div id="sFb"></div>
+          <div class="row mt-3"><button id="sMore" class="btn primary" hidden>Next animal →</button></div>
+        </div>
+      </section>
+
+      <!-- Station IV -->
+      <section class="stn" aria-labelledby="h4s">
+        <p class="kicker">Station IV · <a class="ref" href="https://www.sefaria.org/Arakhin.28a.9-11" target="_blank" rel="noopener">28a:9–11</a></p>
+        <h2 id="h4s" class="text-2xl font-bold t-ink mt-1">Keep a fifth back</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          Rabbi Elazar ben Azarya: if a man may not dedicate everything even to the Most High, all the more so he should spare his property and not give it all away to people.
+          Doesn't Rabbi Eliezer say the same? The Gemara finds the difference in Rabbi Ila's report: <em>in Usha they enacted that one who
+          gives charity should not give more than a fifth.</em> Rabbi Eliezer allows more, as long as he keeps a little for himself. Rabbi Elazar ben Azarya holds to the fifth.
+        </p>
+        <div class="card mt-4">
+          <div class="row" role="group" aria-label="Whose view">
+            <button class="btn on" data-psage="e">Rabbi Eliezer</button>
+            <button class="btn" data-psage="a">Rabbi Elazar ben Azarya</button>
+          </div>
+          <div id="donors" class="mt-3 grid gap-4"></div>
+          <p class="t-mist text-sm mt-3">Rulings made: <span id="dDone" class="num t-copper">0</span> / 6</p>
+        </div>
+        <div class="card mt-4"><div id="q4"></div></div>
+      </section>
+
+      <section class="stn" aria-labelledby="hl">
+        <p class="kicker">Learn the real daf</p>
+        <h2 id="hl" class="text-2xl font-bold t-ink mt-1">Open the page</h2>
+        <ul class="t-mist mt-3 space-y-2 leading-relaxed">
+          <li><a class="ref" href="https://www.sefaria.org/Arakhin.28a" target="_blank" rel="noopener">Arakhin 28a</a> and <a class="ref" href="https://www.sefaria.org/Arakhin.28b" target="_blank" rel="noopener">28b</a> on Sefaria</li>
+          <li><a class="ref" href="https://www.sefaria.org/Leviticus.27.28" target="_blank" rel="noopener">Leviticus 27:28</a>, “of all that he has”, the verse every station leans on</li>
+          <li><a class="ref" href="https://www.sefaria.org/Numbers.18.14" target="_blank" rel="noopener">Numbers 18:14</a> and <a class="ref" href="https://www.sefaria.org/Numbers.5.8" target="_blank" rel="noopener">Numbers 5:8</a>, the dedication and the convert's restitution, both “to the priest”</li>
+          <li><a class="ref" href="https://www.sefaria.org/Mishneh_Torah,_Appraisals_and_Devoted_Property.6" target="_blank" rel="noopener">Mishneh Torah, Appraisals and Devoted Property 6</a>, the Rambam's rulings on dedications</li>
+          <li>Top commentaries:
+            {top.map((l, i) => (
+              <>{i > 0 && ' · '}<a class="ref" href={`https://www.sefaria.org/${(l.refs[0]?.ref || l.work).split(':')[0].replace(/ (\d+[ab])$/, '.$1').replace(/ /g, '_')}`} target="_blank" rel="noopener">{l.work}</a> <span class="t-mist">({l.count})</span></>
+            ))}
+          </li>
+          <li>28a:1 ends yesterday's auction: the owner's 21 plus a fifth beats a stranger's 26. Play <a class="ref" href="/daf/arakhin-27">The Treasurer's Auction</a>.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script is:inline>
+    const sref = (r, label) => `<a class="ref" href="https://www.sefaria.org/Arakhin.${r.replace(/–.*$/, (m) => '-' + m.slice(1))}" target="_blank" rel="noopener">${label || r}</a>`;
+    const $ = (id) => document.getElementById(id);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let score = 0, max = 0; const seen = new Set();
+    function award(key, ok) { if (seen.has(key)) return; seen.add(key); max++; if (ok) score++; $('score').textContent = score; $('max').textContent = max; }
+    function shake(el) { if (reduce) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+    let actx;
+    function chime(ok) {
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+        o.type = ok ? 'sine' : 'square'; o.frequency.setValueAtTime(ok ? 660 : 150, t); if (ok) o.frequency.setValueAtTime(880, t + .08);
+        g.gain.setValueAtTime(ok ? .18 : .08, t); g.gain.exponentialRampToValueAtTime(.001, t + .25);
+        o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .26);
+      } catch (e) {}
+    }
+    function quiz(boxId, items) {
+      const box = $(boxId);
+      box.innerHTML = items.map((it, i) => `<div class="qcard"><p class="t-ink leading-relaxed">${it.q}</p><div class="row mt-2">${it.o.map((o, j) => `<button class="btn" data-i="${i}" data-j="${j}">${o}</button>`).join('')}</div><div id="${boxId}f${i}"></div></div>`).join('');
+      box.querySelectorAll('button').forEach((b) => b.onclick = () => {
+        const it = items[+b.dataset.i], ok = +b.dataset.j === it.a;
+        box.querySelectorAll(`button[data-i="${b.dataset.i}"]`).forEach((x) => x.disabled = true);
+        b.classList.add(ok ? 'ok' : 'bad'); if (!ok) box.querySelector(`button[data-i="${b.dataset.i}"][data-j="${it.a}"]`).classList.add('ok');
+        award(boxId + b.dataset.i, ok);
+        $(`${boxId}f${b.dataset.i}`).innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${ok ? 'Right. ' : 'Not quite. '}${it.n}</div>`;
+      });
+    }
+
+    /* ---------- Station I: the sorting room ---------- */
+    const HOLES = [
+      { k: 'void', ic: '↩️', nm: 'Return to sender', he: 'אֵינָן מוּחְרָמִין', sub: 'not dedicated' },
+      { k: 'any', ic: '🙋', nm: 'Any priest he chooses', he: 'לְכׇל כֹּהֵן', sub: '' },
+      { k: 'watch', ic: '🕯️', nm: 'The watch on duty', he: 'לְאַנְשֵׁי מִשְׁמָר', sub: '' },
+      { k: 'bedek', ic: '🧱', nm: 'Temple upkeep', he: 'לְבֶדֶק הַבַּיִת', sub: '' },
+    ];
+    const PARCELS = [
+      { from: 'An Israelite farmer', seal: 'ח', lbl: '“Some of my sheep and some of my cattle: a <em>ḥerem</em> for the priests.”', a: 'any',
+        n: 'A man may dedicate <em>some</em> of his flock and herd (' + sref('28a:2') + '). It is movable property, so Rabbi Ḥiyya bar Avin says he may give it to any priest he wishes: “everything dedicated in Israel shall be yours”, Aaron and all his sons (' + sref('28a:17–28b:1') + ').' },
+      { from: 'A very pious man', seal: 'ח', lbl: '“All my flock, all my herd, all my slaves and all my ancestral field. Everything I own.” <span class="from">Ruling per Rabbi Eliezer</span>', a: 'void',
+        n: '“<em>Of</em> all that he has”, not all of it. And the verse opens with “notwithstanding” (<span class="he">אַךְ</span>) to teach that if he did dedicate everything, it isn’t dedicated (' + sref('28a:3–4') + ').' },
+      { from: 'A father', seal: 'ח', lbl: '“My son.”', a: 'void',
+        n: 'A man can’t dedicate what isn’t his (' + sref('28a:12') + '). The verse says “animal” to teach that only what he may sell, like an animal, can be dedicated (' + sref('28a:7') + ').' },
+      { from: 'A father', seal: 'ח', lbl: '“My minor daughter. I could sell her as a maidservant, so surely I can dedicate her?”', a: 'void',
+        n: 'Close, but “animal” means something he may <em>always</em> sell. He can sell his daughter only while she’s a minor (' + sref('28a:8') + ').' },
+      { from: 'A new landowner', seal: 'ח', lbl: '“The field I bought last year. A <em>ḥerem</em> for the priests.”', a: 'void',
+        n: 'A purchased field returns to its seller at the Jubilee, so he can’t always sell it. He can’t dedicate it either (' + sref('28a:8') + ', ' + sref('28a:12') + ').' },
+      { from: 'An Israelite', seal: 'ח', lbl: '“Part of my ancestral field, the one my grandfather left me: a <em>ḥerem</em> for the priests.”', a: 'watch',
+        n: 'Fields go to the watch serving that week: “its possession shall be <em>to the priest</em>” (Lev 27:21), read with “to the priest” in the convert’s restitution (Num 5:8), which goes to the watch on duty (' + sref('28b:1–3') + ').' },
+      { from: 'A priest', seal: 'כ', lbl: '“My ox.”', a: 'void',
+        n: 'Rabbi Yehuda and Rabbi Shimon agree: priests can’t dedicate, since every dedication is theirs anyway (' + sref('28a:12') + ').' },
+      { from: 'A Levite', seal: 'ל', lbl: '“My good cloak.” <span class="from">Ruling per Rabbi Yehuda</span>', a: 'void',
+        n: 'Rabbi Yehuda: Levites can’t dedicate their land, which is “their perpetual possession”. The verse sets movables beside land (“of man or animal, or of his ancestral field”), so they can’t dedicate movables either (' + sref('28a:14') + ').' },
+      { from: 'A Levite', seal: 'ל', lbl: '“My good cloak.” <span class="from">Ruling per Rabbi Shimon</span>', a: 'any',
+        n: 'Rabbi Shimon doesn’t set movables beside land, and dedications aren’t the Levites’ gift, so a Levite may dedicate a cloak (' + sref('28a:12') + ', ' + sref('28a:15') + '). Rabbi Ḥiyya bar Avin also doesn’t set them side by side, so it goes to any priest (' + sref('28b:9') + ').' },
+      { from: 'A Levite', seal: 'ל', lbl: '“The field in the open land around my city.” <span class="from">Ruling per Rabbi Shimon</span>', a: 'void',
+        n: 'Even Rabbi Shimon agrees here: the Levites’ fields are “their perpetual possession”. That’s how the Gemara reads Rabbi Yehuda HaNasi: Rabbi Yehuda is right about land even by Rabbi Shimon (' + sref('28a:15–16') + ').' },
+      { from: 'An Israelite', seal: 'ח', lbl: '“This silver cup is <em>ḥerem</em>.” Nothing more. <span class="from">Ruling per Rabbi Yehuda ben Beteira</span>', a: 'bedek',
+        n: 'Rabbi Yehuda ben Beteira: an unspecified ḥerem goes to Temple upkeep, since “every ḥerem is most sacred to the Lord” (' + sref('28b:10') + ').' },
+      { from: 'An Israelite', seal: 'ח', lbl: '“This silver cup is <em>ḥerem</em>.” Nothing more. <span class="from">Ruling per the Rabbis</span>', a: 'any',
+        n: 'The Rabbis: an unspecified ḥerem goes to the priests, as with the field, “as a field dedicated, its possession shall be to the priest” (' + sref('28b:11') + '). A cup is movable, so any priest will do (' + sref('28a:17') + ').' },
+      { from: 'An Israelite', seal: 'ח', lbl: '“This silver cup: a <em>ḥerem</em> for the priests.” <span class="from">Ruling per Ḥizkiyya bar Biluto’s challenge: movables are set beside land</span>', a: 'watch',
+        n: 'Ḥizkiyya bar Biluto asked Rabbi Abbahu: if the verse puts movables beside the ancestral field, shouldn’t movables also go to the watch on duty? Rabbi Abbahu: that’s a dispute among tannaim, and Rabbi Ḥiyya bar Avin follows those who don’t set them side by side (' + sref('28b:8–9') + ').' },
+    ];
+    $('pT').textContent = PARCELS.length;
+    let pi = 0, pLocked = false, pOk = 0; const hc = {};
+    function drawHoles() {
+      $('holes').innerHTML = HOLES.map((h, i) => `<button class="hole" data-h="${h.k}"><span class="ic" aria-hidden="true">${h.ic}</span><span class="nm">${i + 1}. ${h.nm}</span><span class="he">${h.he}</span><span class="cnt" id="hc-${h.k}">${hc[h.k] || 0} posted</span></button>`).join('');
+      $('holes').querySelectorAll('.hole').forEach((b) => b.onclick = () => post(b.dataset.h));
+    }
+    function drawParcel() {
+      const P = PARCELS[pi]; pLocked = false;
+      $('pN').textContent = pi + 1; $('pFb').innerHTML = ''; $('pNext').hidden = true;
+      $('parcelWrap').innerHTML = `<div class="parcel" id="parcel"><span class="seal" aria-hidden="true">${P.seal}</span><div class="lbl"><p class="from">From: ${P.from}</p><p class="frank text-lg mt-1 leading-snug">${P.lbl}</p></div></div>`;
+      $('holes').querySelectorAll('.hole').forEach((b) => { b.disabled = false; b.classList.remove('ok', 'bad'); });
+    }
+    function post(k) {
+      if (pLocked || pi >= PARCELS.length) return;
+      pLocked = true; const P = PARCELS[pi], ok = k === P.a;
+      award('p' + pi, ok); chime(ok); if (ok) { pOk++; $('pOk').textContent = pOk; }
+      const btn = $('holes').querySelector(`[data-h="${k}"]`), right = $('holes').querySelector(`[data-h="${P.a}"]`);
+      $('holes').querySelectorAll('.hole').forEach((b) => b.disabled = true);
+      btn.classList.add(ok ? 'ok' : 'bad'); right.classList.add('ok');
+      const parcel = $('parcel');
+      if (ok) {
+        hc[P.a] = (hc[P.a] || 0) + 1; $('hc-' + P.a).textContent = hc[P.a] + ' posted';
+        if (!reduce) { const a = parcel.getBoundingClientRect(), b = right.getBoundingClientRect(); parcel.style.transform = `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px, ${b.top - a.top}px) scale(.2)`; parcel.classList.add('fly'); }
+        right.classList.add('flash');
+      } else shake(parcel);
+      const name = HOLES.find((h) => h.k === P.a).nm;
+      $('pFb').innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${ok ? 'Posted.' : `It belongs in <strong>${name}</strong>.`} ${P.n}</div>`;
+      if (pi < PARCELS.length - 1) $('pNext').hidden = false;
+      else $('pFb').innerHTML += `<div class="note warn">Sorting room clear: ${pOk} of ${PARCELS.length} posted right.</div>`;
+    }
+    $('pNext').onclick = () => { pi++; drawParcel(); };
+    document.addEventListener('keydown', (e) => {
+      if (e.target.closest && e.target.closest('input, textarea')) return;
+      const n = +e.key; const r = $('parcelWrap').getBoundingClientRect();
+      if (n >= 1 && n <= 4 && r.top < innerHeight && r.bottom > 0) post(HOLES[n - 1].k);
+    });
+    drawHoles(); drawParcel();
+
+    /* ---------- Station II: the wheel ---------- */
+    const W = [
+      ['Yehoyariv', 'יְהוֹיָרִיב'], ['Yedaya', 'יְדַעְיָה'], ['Ḥarim', 'חָרִם'], ['Seorim', 'שְׂעֹרִים'], ['Malkiya', 'מַלְכִּיָּה'], ['Miyamin', 'מִיָּמִן'],
+      ['Hakotz', 'הַקּוֹץ'], ['Aviya', 'אֲבִיָּה'], ['Yeshua', 'יֵשׁוּעַ'], ['Shekhanyahu', 'שְׁכַנְיָהוּ'], ['Elyashiv', 'אֶלְיָשִׁיב'], ['Yakim', 'יָקִים'],
+      ['Ḥuppa', 'חֻפָּה'], ['Yeshevav', 'יֶשֶׁבְאָב'], ['Bilga', 'בִּלְגָּה'], ['Immer', 'אִמֵּר'], ['Ḥezir', 'חֵזִיר'], ['Hapitzetz', 'הַפִּצֵּץ'],
+      ['Petaḥya', 'פְתַחְיָה'], ['Yeḥezkel', 'יְחֶזְקֵאל'], ['Yakhin', 'יָכִין'], ['Gamul', 'גָּמוּל'], ['Delayahu', 'דְּלָיָהוּ'], ['Maazyahu', 'מַעַזְיָהוּ'],
+    ];
+    const CX = 160, CY = 160, R1 = 150, R0 = 48, STEP = 360 / 24;
+    const pt = (r, deg) => { const a = (deg - 90) * Math.PI / 180; return [CX + r * Math.cos(a), CY + r * Math.sin(a)]; };
+    $('wheelG').innerHTML = W.map(([en, he], i) => {
+      const a0 = i * STEP - STEP / 2, a1 = a0 + STEP;
+      const [x0, y0] = pt(R1, a0), [x1, y1] = pt(R1, a1), [x2, y2] = pt(R0, a1), [x3, y3] = pt(R0, a0);
+      const [tx, ty] = pt(112, i * STEP), [nx, ny] = pt(72, i * STEP);
+      const fill = i % 2 ? '#1d2440' : '#262f52';
+      return `<g class="wedge" data-w="${i}"><title>${i + 1}. ${en}</title><path d="M${x0},${y0} A${R1},${R1} 0 0 1 ${x1},${y1} L${x2},${y2} A${R0},${R0} 0 0 0 ${x3},${y3}Z" fill="${fill}"/>` +
+        `<text x="${tx}" y="${ty}" transform="rotate(${i * STEP} ${tx} ${ty})" text-anchor="middle" dominant-baseline="middle" fill="#ece6d8" font-size="11.5" font-family="Frank Ruhl Libre, serif" style="direction:rtl">${he}</text>` +
+        `<text x="${nx}" y="${ny}" transform="rotate(${i * STEP} ${nx} ${ny})" text-anchor="middle" dominant-baseline="middle" fill="#a9a7b8" font-size="9">${i + 1}</text></g>`;
+    }).join('');
+    let wIdx = 0, wAny = false, wTurns = 0;
+    function setWheel(i, any) {
+      const d = ((i - wIdx) % 24 + 24) % 24; wTurns += d > 12 ? d - 24 : d; wIdx = ((i % 24) + 24) % 24; wAny = !!any;
+      $('wheelG').style.transform = `rotate(${-wTurns * STEP}deg)`;
+      $('hub').setAttribute('fill', wAny ? '#5a3a22' : '#2a2238');
+      $('wSel').textContent = wAny ? 'Any priest he chooses' : `${wIdx + 1}. ${W[wIdx][0]} (${W[wIdx][1]})`;
+    }
+    $('wheelG').querySelectorAll('.wedge').forEach((g) => g.onclick = () => { if (!wLocked) setWheel(+g.dataset.w, false); });
+    $('wPrev').onclick = () => { if (!wLocked) setWheel(wIdx - 1, false); };
+    $('wNextW').onclick = () => { if (!wLocked) setWheel(wIdx + 1, false); };
+    const hubToggle = () => { if (!wLocked) setWheel(wIdx, !wAny); };
+    $('hub').onclick = hubToggle; $('hub').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hubToggle(); } };
+    const CASES = [
+      { story: 'An unredeemed consecrated field. Rosh HaShana of the Jubilee year falls on a <strong>Tuesday</strong>. This week’s watch is <strong>Ḥuppa</strong> (13); <strong>Yeshevav</strong> (14) comes in next Shabbat.',
+        strip: [['Mon', ''], ['Mon night: Jubilee begins', 'ev'], ['Tue', ''], ['Shabbat: watches change', 'rot']], a: 12,
+        n: 'The field goes to the watch serving when the Jubilee year begins: Ḥuppa (' + sref('28b:4') + ').' },
+      { story: 'An unredeemed consecrated field. This time Rosh HaShana of the Jubilee year falls on <strong>Shabbat</strong>, the changeover day. <strong>Bilga</strong> (15) is finishing its week; <strong>Immer</strong> (16) takes over Shabbat morning.',
+        strip: [['Fri', ''], ['Fri night: Jubilee begins', 'ev'], ['Shabbat morning: Immer in', 'rot'], ['Shabbat afternoon', '']], a: 14,
+        n: 'Rav Ḥiyya bar Ami in Ḥulfana’s name: to the watch that is <em>leaving</em>. The Jubilee takes effect that evening, and the watches change only in the morning, so on Friday night Bilga is still on duty (' + sref('28b:4–5') + ').' },
+      { story: 'The following Tuesday, with <strong>Immer</strong> (16) on duty, someone dedicates a <strong>silver cup</strong> to the priests.',
+        strip: [['Shabbat morning: Immer in', 'rot'], ['Sun', ''], ['Tue: cup dedicated', 'ev'], ['Wed', '']], a: 'any',
+        n: 'Movable dedications aren’t tied to a watch at all: the giver chooses any priest he likes (' + sref('28a:17–28b:1') + '). Don’t spin the wheel; press the center.' },
+      { story: 'One more Jubilee on Shabbat. <strong>Maazyahu</strong> (24), the last watch, is finishing its week; the cycle starts over with <strong>Yehoyariv</strong> (1) on Shabbat morning.',
+        strip: [['Fri', ''], ['Fri night: Jubilee begins', 'ev'], ['Shabbat morning: Yehoyariv in', 'rot'], ['Shabbat afternoon', '']], a: 23,
+        n: 'Still the outgoing watch: Maazyahu takes the field, even though the wheel turns back to the start that morning (' + sref('28b:4–5') + ').' },
+    ];
+    $('wT').textContent = CASES.length;
+    let wi = 0, wLocked = false;
+    function drawCase() {
+      const C = CASES[wi]; wLocked = false;
+      $('wN').textContent = wi + 1; $('wStory').innerHTML = C.story; $('wFb').innerHTML = ''; $('wMore').hidden = true; $('wGo').disabled = false;
+      $('strip').innerHTML = C.strip.map(([t, c]) => `<div class="${c}">${t}</div>`).join('');
+      setWheel(wi === 0 ? 0 : wIdx, false);
+    }
+    $('wGo').onclick = () => {
+      if (wLocked) return; wLocked = true; $('wGo').disabled = true;
+      const C = CASES[wi], ok = C.a === 'any' ? wAny : (!wAny && wIdx === C.a);
+      award('w' + wi, ok); chime(ok);
+      const ans = C.a === 'any' ? 'any priest he chooses' : `${W[C.a][0]} (${C.a + 1})`;
+      if (!ok) { shake($('wheelG').parentNode); setWheel(C.a === 'any' ? wIdx : C.a, C.a === 'any'); }
+      $('wFb').innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${ok ? 'Deed delivered.' : `It goes to <strong>${ans}</strong>.`} ${C.n}</div>`;
+      if (wi < CASES.length - 1) $('wMore').hidden = false;
+    };
+    $('wMore').onclick = () => { wi++; drawCase(); };
+    drawCase();
+    quiz('q2', [
+      { q: 'The baraita: Shemitta and Jubilee “abrogate at once”, “except that” the Jubilee abrogates at its beginning and Shemitta at its end. What does the Gemara do with “except that”?', o: ['Deletes the Jubilee clause', 'Reads it as “because”: they coincide <em>because</em> one ends where the other begins'], a: 1,
+        n: 'The 49th year ends with Shemitta’s release at the very moment the 50th begins with the Jubilee’s. So unredeemed fields fall to the priests that evening, before Shabbat morning’s changeover (' + sref('28b:5–6') + ').' },
+      { q: 'But the shofar of the Jubilee is blown on <strong>Yom Kippur</strong>, ten days in (Lev 25:9–10). Whose view says the Jubilee already acts from Rosh HaShana?', o: ['Rabbi Yishmael, son of Rabbi Yoḥanan ben Beroka', 'Rabbi Ḥiyya bar Avin'], a: 0,
+        n: 'Rabbi Yishmael, son of Rabbi Yoḥanan ben Beroka: the Jubilee year takes effect from Rosh HaShana, and the baraita follows him (' + sref('28b:7') + ').' },
+      { q: 'Why does the convert’s restitution (Num 5:8) go to the watch on duty and not to any priest?', o: ['It says “to the priest” twice', 'The same verse adds “besides the ram of atonement”: the priests offering the ram, those on duty now'], a: 1,
+        n: 'The ram is sacrificed by whoever is serving, so the restitution goes to them, and by the shared phrase “to the priest” so does a dedicated field (' + sref('28b:2–3') + ').' },
+    ]);
+
+    /* ---------- Station III: the scale ---------- */
+    const WEIGHTS = [
+      { k: 'full', t: '⚖️ The animal’s full value', ic: '💰' },
+      { k: 'benefit', t: '🪙 Only his benefit in it: what someone would pay for the right to offer it', ic: '🪙' },
+      { k: 'gift', t: '👴 What an Israelite would pay to give it to his grandson or nephew who is a priest', ic: '👴' },
+      { k: 'none', t: '🚫 Nothing: the dedication can’t touch an offering', ic: '🚫' },
+    ];
+    const ANIMALS = [
+      { ic: '🐂', story: 'He said “I take upon myself a burnt offering” (<span class="he">הֲרֵי עָלַי</span>), set aside this bull for it, and then dedicated it as ḥerem.', a: 'full',
+        n: 'A vow: if the bull dies he must bring another, so it is still his property, and he gives its value to the priests (' + sref('28b:12') + ').' },
+      { ic: '🐂', story: 'He said “<em>This</em> bull is a burnt offering” (<span class="he">הֲרֵי זוֹ</span>), a gift offering, then dedicated it as ḥerem.', a: 'benefit',
+        n: 'A gift offering: if it dies he owes nothing, so all he owns is his benefit in it. Estimate what a man would pay to offer this bull as his own voluntary burnt offering, even though he isn’t allowed to buy that (' + sref('28b:13') + ').' },
+      { ic: '🐑', story: 'A <strong>firstborn</strong> lamb, unblemished, which will go to a priest anyway. He dedicates it as ḥerem.', a: 'gift',
+        n: 'A firstborn, blemished or not, can be dedicated. Its value is what an Israelite would pay to give it to a priest who is his daughter’s son or sister’s son (' + sref('28b:14') + ').' },
+      { ic: '🐑', story: 'The same, but this firstborn has a <strong>blemish</strong>.', a: 'gift',
+        n: '“Whether unblemished or blemished”: the same estimate either way (' + sref('28b:14') + ').' },
+    ];
+    $('sT').textContent = ANIMALS.length;
+    let si = 0, sLocked = false;
+    function drawAnimal() {
+      const A = ANIMALS[si]; sLocked = false;
+      $('sN').textContent = si + 1; $('sStory').innerHTML = A.story; $('sFb').innerHTML = ''; $('sMore').hidden = true;
+      $('panL').textContent = A.ic; $('panR').textContent = '?'; $('beam').style.transform = 'rotate(-8deg)';
+      $('weights').innerHTML = WEIGHTS.map((w) => `<button class="btn" data-wt="${w.k}">${w.t}</button>`).join('');
+      $('weights').querySelectorAll('[data-wt]').forEach((b) => b.onclick = () => weigh(b.dataset.wt, b));
+    }
+    function weigh(k, b) {
+      if (sLocked) return; sLocked = true;
+      const A = ANIMALS[si], ok = k === A.a; award('s' + si, ok); chime(ok);
+      $('weights').querySelectorAll('[data-wt]').forEach((x) => { x.disabled = true; if (x.dataset.wt === A.a) x.classList.add('ok'); });
+      if (!ok) b.classList.add('bad');
+      $('panR').textContent = WEIGHTS.find((w) => w.k === k).ic;
+      $('beam').style.transform = ok ? 'rotate(0deg)' : 'rotate(9deg)';
+      $('sFb').innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${ok ? 'Balanced.' : 'The pans won’t settle.'} ${A.n}</div>`;
+      if (si < ANIMALS.length - 1) $('sMore').hidden = false;
+    }
+    $('sMore').onclick = () => { si++; drawAnimal(); };
+    drawAnimal();
+
+    /* ---------- Station IV: the fifth ---------- */
+    const DONORS = [
+      { who: 'Gives <strong>15%</strong> of all he owns to the poor', p: 15, ok: { e: true, a: true } },
+      { who: 'Gives <strong>40%</strong>, keeping the rest', p: 40, ok: { e: true, a: false } },
+      { who: 'Gives <strong>100%</strong>, every last coin', p: 100, ok: { e: false, a: false } },
+    ];
+    let psage = 'e', dDone = 0; const dRuled = {};
+    document.querySelectorAll('[data-psage]').forEach((b) => b.onclick = () => { psage = b.dataset.psage; document.querySelectorAll('[data-psage]').forEach((x) => x.classList.toggle('on', x === b)); drawDonors(); });
+    function drawDonors() {
+      $('donors').innerHTML = DONORS.map((d, i) => {
+        const key = psage + i, r = dRuled[key];
+        return `<div><p class="t-ink">${d.who}</p><div class="purse mt-2" aria-hidden="true"><span style="width:${d.p}%;background:#d58a4e"></span><span style="width:${100 - d.p}%;background:#2c3556"></span></div>` +
+          `<div class="row mt-2"><button class="btn ${r ? (r.v === 1 ? (r.ok ? 'ok' : 'bad') : '') : ''}" data-d="${i}" data-v="1" ${r ? 'disabled' : ''}>Allowed</button><button class="btn ${r ? (r.v === 0 ? (r.ok ? 'ok' : 'bad') : '') : ''}" data-d="${i}" data-v="0" ${r ? 'disabled' : ''}>Too much</button></div>${r ? `<div class="note ${r.ok ? 'ok' : 'no'}">${r.n}</div>` : ''}</div>`;
+      }).join('');
+      $('donors').querySelectorAll('[data-d]').forEach((b) => b.onclick = () => {
+        const i = +b.dataset.d, d = DONORS[i], key = psage + i; if (dRuled[key]) return;
+        const v = +b.dataset.v, ok = (v === 1) === d.ok[psage]; award('d' + key, ok); chime(ok);
+        const who = psage === 'e' ? 'Rabbi Eliezer' : 'Rabbi Elazar ben Azarya';
+        const n = (ok ? 'Right. ' : 'Not quite. ') + (d.ok[psage] ? `${who} allows it.` : `${who} says it’s too much.`) + ' ' +
+          (psage === 'a' ? 'The enactment of Usha: no more than a fifth (' + sref('28a:10') + ').' : (d.p === 100 ? 'Even Rabbi Eliezer wants him to keep a little for himself (' + sref('28a:10') + ').' : 'Rabbi Eliezer has no fifth limit, as long as something stays behind (' + sref('28a:10') + ').'));
+        dRuled[key] = { v, ok, n }; dDone++; $('dDone').textContent = dDone; drawDonors();
+      });
+    }
+    drawDonors();
+    quiz('q4', [
+      { q: 'Someone tried to give away more than a fifth, and a friend stopped him. Who were they?', o: ['Rabbi Yeshevav gave; Rabbi Akiva stopped him, or in another version a man gave and Rabbi Yeshevav stopped him', 'Rabbi Akiva gave; Rabbi Tarfon stopped him'], a: 0,
+        n: 'The Gemara has two versions: the friend was Rabbi Yeshevav, or the giver was Rabbi Yeshevav and the friend was Rabbi Akiva (' + sref('28a:11') + '). (Yeshevav is also the 14th priestly watch on the wheel above.)' },
+      { q: 'Why does the verse list “of all that he has”, “of man”, <em>and</em> “of his ancestral field”? Wouldn’t one be enough?', o: ['Each closes a loophole: all of one kind; slaves, which he needs to work; fields, which he could live without by sharecropping; and movables, which aren’t his livelihood', 'They are repeated for emphasis only'], a: 0,
+        n: 'With only “all that he has”, he could dedicate all of one kind. With only slaves, a field might be allowed, since he could sharecrop. With slaves and fields, which are livelihoods, movables might be allowed. So all are needed (' + sref('28a:5–6') + ').' },
+      { q: 'The mishna: a ḥerem for the priests has no redemption and is theirs in every way. Like what?', o: ['Like teruma', 'Like second tithe'], a: 0,
+        n: 'It is given to the priests and is like teruma (' + sref('28b:10') + ').' },
+    ]);
+  </script>
+</Layout>
