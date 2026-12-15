@@ -9,3 +9,5 @@ Running list for the next Workshop. Add builds, links and angles as they happen.
 
 - Recurring segments started on 14 December: In 30 seconds, Guess first (answer at the bottom), Easter egg of the week, Try this prompt, slim sponsor. Rotate the sponsor testimonial each week.
 - Easter egg follow-up: credit the first reply that found the footer's second trick (the cursor arrow beside the logo), if anyone did.
+
+- [How high is Israel?](/vayigash) — Rotate a globe to explore Chatam Sofer’s answer to Rashi on Vayigash, then compare Israel with 171 other places by elevation.
