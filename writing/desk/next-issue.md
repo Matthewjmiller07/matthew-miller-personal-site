@@ -15,3 +15,5 @@ Running list for the next Workshop. Add builds, links and angles as they happen.
 - [Tefillin Violation Tickets, now with the shiur on every ticket](/tefillin-violation-tickets/) — the joke receipt-printer citations are now 22 real issues from the SCP Hilchot Tefillin chabura, and each printed ticket carries a QR code that opens that exact stretch of the shiur: the ruling, the Sefaria sources, and the Sofer.ai transcript. Every code is its Shulchan Aruch siman and se'if (OC 27:9 is the shel rosh on the forehead). Codebook at /tefillin-violation-tickets/codebook. Why it's fun: the punchline is a source sheet.
 
 - [Jewish Home of the Future](/jewish-home-of-the-future/#hadar) — How do you open the shul door with a lulav in one hand and an etrog in the other? Tap HADAR in the entryway, rotate my version of Avraham Silam’s carrier and open the lid to see how the etrog comes out while the lulav stays docked.
+
+- [The dalet knot](/dalet-knot/) — Rotate the tefillin shel rosh knot to see where the strap passes behind, then follow the diagrams to make the head loop smaller or larger.
