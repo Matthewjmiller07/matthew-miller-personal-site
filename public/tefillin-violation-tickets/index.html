@@ -161,7 +161,7 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding-top:18px;color:v
       <h1>Tefillin<br>Violation<br><em>Tickets.</em></h1>
       <p class="lead">Every violation is an issue from the SCP chabura on Hilchot Tefillin, and every ticket prints with a QR code. The offender scans it and lands on that exact stretch of the shiur: the ruling, the sources, and the Sofer.ai transcript. No ink. No mercy. Real halacha.</p>
       <div class="hero-meta">
-        <span class="chip"><b>22</b> violations from <b>6</b> shiurim</span>
+        <span class="chip"><b>22</b> violations, coded by <b>siman</b> (OC 25–28)</span>
         <span class="chip">Every ticket: <b>QR → shiur</b></span>
         <span class="chip">Printer: <b>GOOJPRT — ₪69.77</b></span>
       </div>
@@ -171,9 +171,9 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding-top:18px;color:v
       <div class="printer-top"><div><strong>MINI<br>PRINTER</strong><br><span>BLUETOOTH • BATTERY • NO INK</span></div><div style="text-align:right;font-size:28px">🧾</div></div>
       <div class="mini-receipt">
         <div style="text-align:center;font-weight:700">*** CITATION ***</div>
-        <div style="text-align:center">TEFILLIN PATROL UNIT 613</div>
+        <div style="text-align:center">TEFILLIN PATROL · SIMANIM 25–28</div>
         <hr>
-        <span class="mini-qr"></span>VIOLATION 613.22:<br>SHEL ROSH ON THE FOREHEAD<br>
+        <span class="mini-qr"></span>VIOLATION OC 27:9:<br>SHEL ROSH ON THE FOREHEAD<br>
         AUTHORITY: SHIUR 8, 63:03<br>
         PENALTY: WHOLE BOX ABOVE THE HAIRLINE
         <hr>
@@ -209,7 +209,7 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding-top:18px;color:v
         <div><label for="time">Time observed</label><input id="time" type="text" value=""></div>
       </div>
 
-      <label>Violation — tap one or more <span style="text-transform:none;letter-spacing:0;font-weight:500">(grouped by shiur; each prints its own QR)</span></label>
+      <label>Violation — tap one or more <span style="text-transform:none;letter-spacing:0;font-weight:500">(grouped by siman; each prints its own QR)</span></label>
       <div class="violations" id="violations"><span style="color:var(--muted);font-size:14px">Loading the codebook…</span></div>
 
       <label>Severity</label>
@@ -231,9 +231,9 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding-top:18px;color:v
         <div class="slot"></div>
         <div class="receipt" id="receipt">
           <h3>TEFILLIN PATROL</h3>
-          <div class="center">OFFICIAL VIOLATION NOTICE<br>יחידת אכיפת תפילין • UNIT 613</div>
+          <div class="center">OFFICIAL VIOLATION NOTICE<br>יחידת אכיפת תפילין • או"ח כה–כח</div>
           <hr>
-          <div class="big" id="r-ticket">TV-2026-0613</div>
+          <div class="big" id="r-ticket">TV-2026-0000</div>
           <div class="center" id="r-sev">** OFFICIAL CITATION **</div>
           <hr>
           <div class="line"><span>DATE:</span><b id="r-date"></b></div>
@@ -327,10 +327,10 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding-top:18px;color:v
 // Violations come from tickets.json: each is an issue from a shiur of the SCP Hilchot Tefillin
 // chabura, and its QR code opens /tefillin-violation-tickets/<slug> (ruling, sources, transcript).
 var SITE="https://theothermatthewmiller.com/tefillin-violation-tickets/";
-var VIOLATIONS=[], SHIURIM={};
+var VIOLATIONS=[], SHIURIM={}, SIMANIM={};
 var selected=new Set();
 var severity="Official Citation";
-var ticketNo="TV-2026-0613";
+var ticketNo="TV-"+new Date().getFullYear()+"-"+String(Math.floor(1000+Math.random()*9000));
 var qrCache={};
 
 function $(id){return document.getElementById(id)}
@@ -358,7 +358,7 @@ function todayLabel(){
 function renderPills(){
   var html="", last=null;
   VIOLATIONS.forEach(function(v,i){
-    if(v.shiur!==last){ last=v.shiur; var m=SHIURIM[v.shiur]||{}; html+='<div class="shiur-group">Shiur '+v.shiur+' · '+esc(m.title||"")+'</div>'; }
+    if(v.siman!==last){ last=v.siman; var m=SIMANIM[v.siman]||{}; html+='<div class="shiur-group">Siman '+v.siman+' · '+esc(m.title||"")+' <span lang="he">'+esc(m.he||"")+'</span></div>'; }
     html+='<button type="button" class="vpill'+(selected.has(i)?' active':'')+'" data-i="'+i+'"><span>'+esc(v.code)+' — '+esc(v.title)+'</span><small>'+esc(v.he)+' • '+esc(v.desc)+'</small></button>';
   });
   $("violations").innerHTML=html;
@@ -452,7 +452,7 @@ $("dlBtn").onclick=function(){
   a.href=URL.createObjectURL(blob); a.download=ticketNo+".txt"; a.click(); URL.revokeObjectURL(a.href);
 };
 $("newBtn").onclick=function(){
-  ticketNo="TV-2026-"+String(Math.floor(1000+Math.random()*9000)); update();
+  ticketNo="TV-"+new Date().getFullYear()+"-"+String(Math.floor(1000+Math.random()*9000)); update();
 };
 // ---------- Printing: Web Bluetooth (Chrome) + RawBT (in-app) ----------
 var btDevice=null, btChar=null;
@@ -729,8 +729,8 @@ if(!navigator.bluetooth){
 $("time").value=todayLabel();
 fetch("/tefillin-violation-tickets/tickets.json").then(function(r){return r.json()}).then(function(d){
   SHIURIM=d.shiurim;
-  VIOLATIONS=d.tickets.slice().sort(function(a,b){return a.shiur-b.shiur||a.start-b.start});
-  VIOLATIONS.forEach(function(v,i){ if(v.code==="613.22"||v.code==="613.5") selected.add(i); });
+  VIOLATIONS=d.tickets.slice(); SIMANIM=d.simanim||{};
+  VIOLATIONS.forEach(function(v,i){ if(v.code==="OC 27:9"||v.code==="OC 25:9a") selected.add(i); });
   if(!selected.size) selected.add(0);
   suggestPenalty();
   $("codebook").innerHTML=VIOLATIONS.map(function(v){

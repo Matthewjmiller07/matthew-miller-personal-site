@@ -11,12 +11,13 @@ const DIR = path.join(process.cwd(), 'public', 'tefillin-violation-tickets');
 export interface Source { ref: string; he: string; en: string }
 export interface Ticket {
   code: string; slug: string; title: string; he: string; desc: string; penalty: string;
-  shiur: number; start: number; end: number; ruling: string; sources: Source[];
+  siman: number; seif: number; shiur: number; start: number; end: number; ruling: string; sources: Source[];
 }
 export interface ShiurMeta { date: string; title: string; he: string; minutes: number }
 export interface Para { t: number; text: string }
 
-interface Data { series: string; transcribedBy: string; shiurim: Record<string, ShiurMeta>; tickets: Ticket[] }
+export interface SimanMeta { title: string; he: string }
+interface Data { series: string; transcribedBy: string; shiurim: Record<string, ShiurMeta>; simanim: Record<string, SimanMeta>; tickets: Ticket[] }
 
 let cache: Data | null = null;
 export function ticketData(): Data {

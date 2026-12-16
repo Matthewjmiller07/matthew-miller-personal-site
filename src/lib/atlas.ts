@@ -159,7 +159,7 @@ const KEYWORDS: Record<string, string> = {
   '/tefillin-trials': 'tefillin game hineni shiur yad keha hefsek chatzitzah amputee 3d',
   '/tefillin-trials/knots': 'tefillin knot kesher yud shel yad retzuot straps chabad sefard ashkenaz 3d model',
   '/tefillin-trials/lite': 'tefillin game vr virtual reality headset quest webxr lite fast shiur',
-  '/tefillin-violation-tickets/codebook': 'tefillin violation tickets citation joke receipt printer qr code shiur transcript sofer hefsek shel rosh hairline',
+  '/tefillin-violation-tickets/codebook': 'tefillin violation tickets citation joke receipt printer qr code shiur transcript sofer hefsek shel rosh hairline siman shulchan aruch orach chayim 25 27',
 };
 
 const PAGES_DIR = path.join(process.cwd(), 'src', 'pages');
