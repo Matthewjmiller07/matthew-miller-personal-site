@@ -1,0 +1,203 @@
+// One shared turntable, created only when a visitor asks to inspect an object.
+export function setupInspector(items, on, visit) {
+  const dialog = document.querySelector('#cabinet');
+  const el = selector => dialog.querySelector(selector);
+  const body = el('.cab-body'), info = el('#info'), detail = el('#detail');
+  const input = el('input'), filter = el('select'), results = [...el('.results').children];
+  const stage = el('#object-stage'), orbit = el('#orbit'), status = el('#loading');
+  let limit = 12, active, viewer, request = 0, savedScroll = 0;
+  function filterList() {
+    const query = input.value.toLowerCase().trim();
+    let count = 0;
+    for (const row of results) {
+      const match = (!filter.value || filter.value === row.dataset.bay) && row.dataset.search.includes(query);
+      row.hidden = !match || ++count > limit;
+      const img = row.querySelector('img');
+      if (!row.hidden && !img.hasAttribute('src')) img.src = img.dataset.src;
+    }
+    el('#count').textContent = count ? count + (count === 1 ? ' invention' : ' inventions') : 'No matches. Try another room or search term.';
+    el('#more').hidden = count <= limit;
+  }
+  function clear() {
+    request++;
+    viewer?.clear();
+    info.replaceChildren();
+  }
+  function panel(title, showingDetail) {
+    el('#cabinet-title').textContent = title;
+    el('#back-list').hidden = !showingDetail;
+    el('#catalog').hidden = showingDetail;
+    detail.hidden = !showingDetail;
+    if (!dialog.open) dialog.showModal();
+    body.scrollTop = showingDetail ? 0 : savedScroll;
+    el('#close-cab').focus({ preventScroll:true });
+  }
+  function browse() {
+    clear();
+    filterList();
+    panel('Collection', false);
+  }
+  function photo(index) {
+    const image = el('.main-image');
+    const buttons = [...el('.thumbs').children];
+    const thumb = buttons[index].querySelector('img');
+    image.src = thumb.src; image.alt = thumb.alt;
+    image.hidden = false;
+    stage.hidden = true;
+    detail.classList.add('photos');
+    el('.spin').hidden = false;
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+    body.scrollTop = 0;
+  }
+  function spin() {
+    stage.hidden = false;
+    detail.classList.remove('photos');
+    el('.main-image').hidden = el('.spin').hidden = true;
+    el('.thumbs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));
+    viewer?.resize();
+    body.scrollTop = 0;
+  }
+  async function inspect(id) {
+    const item = items.find(o=>o.id===id);
+    if (!item) return;
+    if (dialog.open && !el('#catalog').hidden) savedScroll = body.scrollTop;
+    clear();
+    const token = request;
+    active = item;
+    const template = [...document.querySelectorAll('template[data-study]')].find(t=>t.dataset.study===id);
+    info.append(template.content.cloneNode(true));
+    panel(item.name,true);
+    status.textContent='Loading model…';
+    status.hidden=false;
+    el('.actions').hidden=true;
+    el('#lid').hidden=el('#focus-part').hidden=id!=='hadar';
+    el('#lid').textContent='Open lid';
+    spin();
+    try {
+      const [T,{GLTFLoader},{OrbitControls}] = await Promise.all([import('three'),import('three/examples/jsm/loaders/GLTFLoader.js'),import('three/examples/jsm/controls/OrbitControls.js')]);
+      if(token!==request)return;
+      viewer ||= turntable(T,OrbitControls,orbit);
+      const {scene} = await new GLTFLoader().loadAsync('/future-home/'+id+'/model.glb');
+      if(token!==request){viewer.release(scene);return}
+      scene.userData.hadar = id === 'hadar';
+      viewer.mount(scene);
+      status.hidden=true;
+      el('.actions').hidden=false;
+    } catch(error) {
+      if(token!==request)return;
+      console.warn('3D inspection unavailable',error);
+      photo(0);
+      el('.spin').hidden=true;
+    }
+  }
+  on(input,'input',()=>{limit=12;filterList()});
+  on(filter,'change',()=>{limit=12;filterList()});
+  on(el('#more'),'click',()=>{limit+=12;filterList()});
+  on(el('#back-list'),'click',browse);
+  on(el('#close-cab'),'click',()=>dialog.close());
+  on(dialog,'close',()=>{
+    clear();
+    if(items.some(o=>location.hash==='#'+o.id)) history.replaceState(history.state,'',location.pathname+location.search);
+  });
+  document.querySelectorAll('.house [data-browse]').forEach(b=>on(b,'click',()=>{
+    input.value=filter.value='';savedScroll=0;limit=12;browse();
+  }));
+  document.querySelectorAll('.house [data-open]').forEach(b=>on(b,'click',()=>inspect(b.dataset.open)));
+  on(info,'click',e=>{
+    const b=e.target.closest('button');
+    if(!b)return;
+    if(b.matches('.visit')){dialog.close();visit(active.room,active.id)}
+    else if(b.matches('.spin'))spin();
+    else if(b.matches('.thumbs button'))photo([...b.parentElement.children].indexOf(b));
+  });
+  on(el('#reset'),'click',()=>{viewer.reset();el('#lid').textContent='Open lid'});
+  on(el('#lid'),'click',()=>{el('#lid').textContent=viewer.toggle()?'Close lid':'Open lid'});
+  on(el('#focus-part'),'click',()=>viewer.dock());
+  on(el('#plus'),'click',()=>viewer.zoom(.72));
+  on(el('#minus'),'click',()=>viewer.zoom(1.4));
+  const hash = ()=>{const id=location.hash.slice(1);if(id)inspect(id);else if(dialog.open)dialog.close()};
+  on(window,'hashchange',hash);
+  hash();
+  return {inspect,dispose(){clear();viewer?.dispose();dialog.close()}};
+}
+
+function turntable(T,OrbitControls,host) {
+  const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  const canvas=renderer.domElement;
+  canvas.setAttribute('aria-label','Drag to rotate, pinch to zoom. Arrow keys rotate the object.');
+  canvas.tabIndex=0;
+  host.replaceChildren(canvas);
+  const scene=new T.Scene(), camera=new T.PerspectiveCamera(36,1,.001,100);
+  const controls=new OrbitControls(camera,canvas);
+  controls.screenSpacePanning=true;
+  const key=new T.DirectionalLight(0xfff5e4,2);
+  key.position.set(3,5,4);
+  scene.add(key,new T.HemisphereLight(0xffffff,0xb6aea5,2.3));
+  let model, pivot, center, size, open=false;
+  const draw=()=>renderer.render(scene,camera);
+  controls.addEventListener('change',draw);
+  function resize(){
+    const w=host.clientWidth,h=host.clientHeight;
+    if(!w||!h)return;
+    renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();draw();
+  }
+  const observer=new ResizeObserver(resize);observer.observe(host);
+  function aim(target,distance,angle){
+    controls.target.copy(target);
+    camera.position.copy(target).addScaledVector(angle.normalize(),distance);
+    controls.update();draw();
+  }
+  function reset(){
+    if(!model)return;
+    open=false;
+    if(pivot)pivot.rotation.z=0;
+    aim(center,size*1.85/Math.min(1,camera.aspect),new T.Vector3(.54,.28,1));
+  }
+  function dock(){
+    aim(new T.Vector3(.03,.115,.08),.63/Math.min(1,camera.aspect),new T.Vector3(-.38,.59,1));
+  }
+  function release(root){
+    root.traverse(o=>{
+      if(!o.isMesh)return;
+      o.geometry.dispose();
+      for(const m of [].concat(o.material)){
+        for(const v of Object.values(m))if(v?.isTexture)v.dispose();
+        m.dispose();
+      }
+    });
+  }
+  function clear(){
+    if(model){scene.remove(model);release(model);model=pivot=null;draw()}
+  }
+  canvas.onkeydown=e=>{
+    if(!e.key.startsWith('Arrow'))return;
+    e.preventDefault();
+    const delta=camera.position.clone().sub(controls.target);
+    const s=new T.Spherical().setFromVector3(delta);
+    s.theta+=e.key==='ArrowLeft'?-.18:e.key==='ArrowRight' ? .18 : 0;
+    s.phi+=e.key==='ArrowUp'?-.18:e.key==='ArrowDown' ? .18 : 0;
+    s.makeSafe();
+    camera.position.copy(controls.target).add(delta.setFromSpherical(s));controls.update();
+  };
+  return {clear,release,reset,dock,resize,
+    mount(root){
+      model=root;scene.add(root);
+      const bounds=new T.Box3().setFromObject(root);
+      center=bounds.getCenter(new T.Vector3());size=bounds.getSize(new T.Vector3()).length();
+      controls.minDistance=size*.05;controls.maxDistance=size*8;
+      camera.near=size*.001;camera.far=size*30;camera.updateProjectionMatrix();
+      if(root.userData.hadar && root.getObjectByName('Lid')){
+        pivot=new T.Group();pivot.position.set(.088,.095,0);root.add(pivot);
+        for(const o of [...root.children])if(o.name.startsWith('Lid'))pivot.attach(o);
+      }
+      resize();reset();
+    },
+    toggle(){
+      if(!pivot)return false;
+      open=!open;pivot.rotation.z=open?-104*Math.PI/180:0;dock();return open;
+    },
+    zoom(factor){camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target);controls.update()},
+    dispose(){clear();observer.disconnect();controls.dispose();renderer.dispose();canvas.remove()}
+  };
+}

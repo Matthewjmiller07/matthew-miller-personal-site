@@ -1,3 +1,4 @@
+import { setupInspector } from './home-inspector.js';
 // Metres. Four adjacent bays, with a walkable cross-aisle through the middle.
 const rooms = {
   'Entryway': [-2.6, 0, -1],
@@ -16,10 +17,9 @@ export function startHouse() {
   const events = new AbortController();
   const on = (el, type, fn) => el.addEventListener(type,fn,{signal:events.signal});
   let game, loading;
-  function reveal(id) {
-    location.hash = id;
-    document.getElementById(id)?.scrollIntoView({block:'start'});
-  }
+  const cabinet=setupInspector(items,on,enter);
+  const inspect=id=>{game?.stopMoving();cabinet.inspect(id)};
+  on(get('#inspect'),'click',()=>inspect(get('#inspect').dataset.id));
   function exit() {
     game?.pause();
     viewport.hidden = controls.hidden = true;
@@ -35,7 +35,7 @@ export function startHouse() {
         get('#enter').textContent = 'Opening house…';
         const [T,{GLTFLoader}] = await Promise.all([import('three'),import('three/examples/jsm/loaders/GLTFLoader.js')]);
         if (events.signal.aborted) return;
-        game = build(T,new GLTFLoader(),viewport,items,on,get,show => {exit();reveal(show)});
+        game = build(T,new GLTFLoader(),viewport,items,on,get,inspect);
       }
       launch.hidden = get('#poster').hidden = true;
       viewport.hidden = controls.hidden = false;
@@ -45,24 +45,14 @@ export function startHouse() {
       console.warn('House unavailable', e);
       exit();
       help.textContent = 'The 3D tour needs WebGL. Explore the product shots and original drawings below.';
-      if (id) reveal(id);
+      if(id)inspect(id);
     } finally { loading=false;get('#enter').textContent='Enter the 3D house'; }
   }
   on(get('#enter'),'click',()=>enter(items[0].room,items[0].id));
   on(get('#exit'),'click',exit);
   tour.querySelectorAll('[data-room]').forEach(b=>on(b,'click',()=>enter(b.dataset.room)));
-  for (const item of items) {
-    const el=document.getElementById(item.id);
-    on(el.querySelector('.visit'),'click',()=>enter(item.room,item.id));
-    const buttons=el.querySelectorAll('.thumbs button');
-    buttons.forEach(btn=>on(btn,'click',()=>{
-      const img=btn.querySelector('img'), main=el.querySelector('.main-image');
-      main.src=img.src; main.alt=img.alt;
-      buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
-    }));
-  }
   document.addEventListener('astro:before-swap',()=>{
-    events.abort(); game?.dispose();delete tour.dataset.ready;
+    events.abort(); cabinet.dispose(); game?.dispose();delete tour.dataset.ready;
   },{once:true});
 }
 
@@ -194,7 +184,7 @@ function build(T,loader,viewport,items,on,get,inspect) {
     get('#place').textContent=room;
     const id=selection.get(room),item=items.find(i=>i.id===id);
     get('#inspect').hidden=!item;
-    if(item){get('#inspect').href='#'+id;get('#inspect').textContent='Inspect '+item.name}
+    if(item){get('#inspect').dataset.id=id;get('#inspect').textContent='Inspect '+item.name}
     document.querySelectorAll('#tour [data-room]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.room===room)));
   }
   function tick(now){
@@ -235,7 +225,7 @@ function build(T,loader,viewport,items,on,get,inspect) {
   return {
     visit(room,id){
       live=true;keys.clear();
-      for(const r in slots)show(r,r===room?id:selection.get(r));
+      for(const r in slots)show(r,r===room&&id?id:selection.get(r));
       const {x,z,dir}=slots[room];
       camera.position.set(x,1.53,z-dir*(room==='Dining room'?1.57:room==='Living room' ? .65 : 2.28));
       if(room==='Dining room'){camera.position.x=.88;camera.position.z=-1.99}
@@ -243,6 +233,7 @@ function build(T,loader,viewport,items,on,get,inspect) {
       yaw=Math.atan2(camera.position.x-x,camera.position.z-z);pitch=room==='Entryway'?-.08:-.18;
       label(room);resize();canvas.focus({preventScroll:true});
     },
+    stopMoving(){keys.clear();drag=null},
     pause,
     dispose(){dead=true;pause();observer.disconnect();release(scene);renderer.dispose();canvas.remove()}
   };
