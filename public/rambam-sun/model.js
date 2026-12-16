@@ -187,8 +187,39 @@ export function start(root){
   const slider=one('.cube input')
   slider.oninput=()=>{
     const n=Number(slider.value)
-    one('output').textContent=[n,n,n].join(' × ')+' = '+(n**3).toLocaleString('en-US',{maximumFractionDigits:3})+' Earth volumes'
+    one('#cube-result').textContent=[n,n,n].join(' × ')+' = '+(n**3).toLocaleString('en-US',{maximumFractionDigits:3})+' Earth volumes'
   }
+  const shadow=one('#shadow-size')
+  function eclipse(){
+    const width=Number(shadow.value)
+    // Almagest V.15 gives the Moon's radius as 0;17,33 in sexagesimal.
+    const moon=17/60+33/3600
+    const umbra=width*moon
+    const excess=moon+umbra-1
+    const distanceRatio=1/excess
+    const solarRadius=distanceRatio*moon
+    const radius=width*20
+    const half=48*umbra
+    one('#umbra').setAttribute('d','M48 52L162 '+(100-half)+'V'+(100+half)+'L48 148Z')
+    one('#cross').setAttribute('d','M162 '+(100-half)+'V'+(100+half))
+    one('#shadow-disc').setAttribute('r',radius)
+    one('#eclipsed').setAttribute('transform','translate(0 '+(-radius)+')')
+    one('#bite').setAttribute('cy',100+radius)
+    one('#bite').setAttribute('r',radius)
+    one('#width-label').textContent=width.toFixed(3)+' Moon widths'
+    one('#shadow-result').textContent='Sun at '+format(distanceRatio)+' lunar distances ≈ '+
+      format(Math.round(distanceRatio*(64+1/6)))+' Earth radii. Solar diameter ≈ '+
+      format(solarRadius)+' Earths. Volume ≈ '+format(Math.round(solarRadius**3))+' Earths.'
+    one('#equation').textContent='k = 1 ÷ (m + u − 1) ≈ 1 ÷ '+excess.toFixed(6)+' ≈ '+format(distanceRatio)
+    root.querySelectorAll('[data-width]').forEach(button=>{
+      button.setAttribute('aria-pressed',String(Number(button.dataset.width)===width))
+    })
+  }
+  root.querySelectorAll('[data-width]').forEach(button=>{
+    button.onclick=()=>{shadow.value=button.dataset.width;eclipse()}
+  })
+  shadow.oninput=eclipse
+  eclipse()
   const observer=new ResizeObserver(()=>{
     const d=Math.min(2,window.devicePixelRatio)
     canvas.width=canvas.clientWidth*d;canvas.height=canvas.clientHeight*d;schedule()
