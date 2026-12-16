@@ -92,7 +92,7 @@ function build(T,loader,viewport,items,on,get,inspect) {
   function cylinder(x,y,z,r,h,c){return add(new T.CylinderGeometry(r,r,h,28),c,x,y,z)}
   function table(x,z,w,d,h){
     box(x,h-.04,z,w,.08,d,oak,true);
-    for(const a of [-1,1])for(const b of [-1,1])box(x+a*(w/2-.09),h/2,z+b*(d/2-.09),.065,h,.065,dark);
+    for(const a of [-1,1])for(const b of [-1,1])box(x+a*(w/2-.09),(h-.08)/2,z+b*(d/2-.09),.065,h-.08,.065,dark);
   }
   // Oak floor, plaster walls, mullioned windows and two timber portals.
   for(let i=0;i<40;i++)box(i*.25-4.875,-.05,0,.249,.1,9,[0xc49971,0xd0a77e,0xc69d75][i%3]);
@@ -150,7 +150,7 @@ function build(T,loader,viewport,items,on,get,inspect) {
       box(x,1.68,dir*4.26,1.58,.48,.02,pine);
     }
   }
-  scene.add(new T.HemisphereLight(0xfff9ef,0xdac5b2,1.6));
+  scene.add(new T.HemisphereLight(0xfff9ef,0xdac5b2,2.1));
   const sun=new T.DirectionalLight(0xffedd0,1.75);sun.position.set(7,6,3);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.1,far:24});
   sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.008;scene.add(sun);
@@ -237,10 +237,10 @@ function build(T,loader,viewport,items,on,get,inspect) {
       live=true;keys.clear();
       for(const r in slots)show(r,r===room?id:selection.get(r));
       const {x,z,dir}=slots[room];
-      camera.position.set(x,1.53,z-dir*(room==='Dining room'?1.57:room==='Living room' ? .65 : 1.85));
+      camera.position.set(x,1.53,z-dir*(room==='Dining room'?1.57:room==='Living room' ? .65 : 2.28));
       if(room==='Dining room'){camera.position.x=.88;camera.position.z=-1.99}
       if(room==='Living room'){camera.position.x=-.68;camera.position.z=1.88}
-      yaw=Math.atan2(camera.position.x-x,camera.position.z-z);pitch=-.18;
+      yaw=Math.atan2(camera.position.x-x,camera.position.z-z);pitch=room==='Entryway'?-.08:-.18;
       label(room);resize();canvas.focus({preventScroll:true});
     },
     pause,
