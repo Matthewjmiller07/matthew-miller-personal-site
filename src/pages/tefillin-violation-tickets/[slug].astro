@@ -1,0 +1,155 @@
+---
+// Where a printed Tefillin Violation Ticket's QR code lands: the issue, the shiur's ruling, the
+// sources, and that section of the shiur's Sofer.ai transcript (the whole shiur loads on demand).
+import { ticketData, excerpt, clock, safeTranscript, sefariaUrl, type Ticket } from '../../lib/tefillin-tickets';
+
+export function getStaticPaths() {
+  return ticketData().tickets.map((t) => ({ params: { slug: t.slug }, props: { ticket: t } }));
+}
+
+const { ticket } = Astro.props as { ticket: Ticket };
+const data = ticketData();
+const meta = data.shiurim[String(ticket.shiur)];
+const paras = excerpt(ticket);
+const all = data.tickets;
+const i = all.findIndex((t) => t.slug === ticket.slug);
+const prev = all[(i - 1 + all.length) % all.length];
+const next = all[(i + 1) % all.length];
+const sameShiur = all.filter((t) => t.shiur === ticket.shiur && t.slug !== ticket.slug);
+const date = new Date(meta.date + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+const title = `${ticket.code} ${ticket.title} | Tefillin Violation Tickets`;
+const description = `${ticket.desc} What Shiur ${ticket.shiur} of the SCP Hilchot Tefillin chabura says, with the sources and the transcript.`;
+const url = `https://theothermatthewmiller.com/tefillin-violation-tickets/${ticket.slug}`;
+---
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={url} />
+  <meta property="og:type" content="article" />
+  <link rel="canonical" href={url} />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;900&family=IBM+Plex+Mono:wght@400;600;700&family=Inter:wght@400;500;600&family=Frank+Ruhl+Libre:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root{--bg:#f4f1ea;--surface:#fffdf8;--ink:#141310;--muted:#6b675e;--line:#e2ddd1;--navy:#0f2040;--orange:#e85d1a;--soft:#fff0e8;--receipt:#fffef9}
+    @media (prefers-color-scheme: dark){:root{--bg:#0e0f11;--surface:#17181a;--ink:#f2efe8;--muted:#a8a29a;--line:#2c2d30;--soft:#2a1a12}}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.55}
+    a{color:inherit}
+    .wrap{max-width:820px;margin:0 auto;padding:18px 18px 64px}
+    .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.06em}
+    .top a{text-decoration:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 12px;display:inline-block}
+    .stub{background:var(--receipt);color:#111;font-family:"IBM Plex Mono",monospace;padding:22px 20px 26px;margin-top:16px;border-radius:3px;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+    .stub:after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:9px;background:linear-gradient(-45deg,transparent 7px,var(--receipt) 0) 0 0/18px 18px,linear-gradient(45deg,transparent 7px,var(--receipt) 0) 9px 0/18px 18px}
+    .stub .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#555}
+    .stub h1{font-family:Archivo,system-ui,sans-serif;font-weight:900;font-size:clamp(28px,6vw,44px);line-height:1;letter-spacing:-.02em;margin:8px 0 6px}
+    .stub .he{font-family:"Frank Ruhl Libre",serif;font-size:22px;direction:rtl}
+    .stub hr{border:none;border-top:1.5px dashed #222;margin:14px 0}
+    .stub .line{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+    .stub .line b{text-align:right}
+    h2{font-family:Archivo,system-ui,sans-serif;font-size:24px;letter-spacing:-.01em;margin:40px 0 10px}
+    .ruling{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:12px;padding:16px 18px;font-size:16.5px}
+    .src{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:10px}
+    .src .ref{font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:700;color:var(--orange)}
+    .src .he{font-family:"Frank Ruhl Libre",serif;font-size:19px;line-height:1.7;direction:rtl;text-align:right;margin:8px 0 6px}
+    .src .en{color:var(--muted);font-size:14.5px;margin:0}
+    .meta{color:var(--muted);font-size:14px;margin:0 0 12px}
+    .tx p{margin:0;padding:10px 0 10px 64px;position:relative;border-top:1px solid var(--line);font-size:15.5px}
+    .tx p .ts{position:absolute;left:0;top:11px;font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--orange);font-weight:700}
+    .tx p.ctx{opacity:.55}
+    .tx p.hit{background:var(--soft)}
+    .btn{display:inline-block;border:none;border-radius:12px;padding:12px 16px;font-weight:700;font-size:14px;cursor:pointer;background:var(--navy);color:#fff;text-decoration:none;min-height:44px;margin-top:14px}
+    .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+    .more{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+    .more a{display:block;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;font-size:14px}
+    .more a b{font-family:"IBM Plex Mono",monospace;color:var(--orange);font-size:12px;display:block}
+    footer{margin-top:44px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:13px}
+    @media(max-width:560px){.tx p{padding-left:0;padding-top:28px}.more{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="top">
+    <a href="/tefillin-violation-tickets/codebook">← The codebook</a>
+    <a href="/tefillin-violation-tickets/">🧾 Issue a ticket</a>
+  </nav>
+
+  <section class="stub">
+    <div class="k">Tefillin Patrol · Unit 613 · Citation lookup</div>
+    <h1>{ticket.code} {ticket.title}</h1>
+    <div class="he">{ticket.he}</div>
+    <hr />
+    <div class="line"><span>OFFENCE</span><b>{ticket.desc}</b></div>
+    <div class="line"><span>PENALTY</span><b>{ticket.penalty}</b></div>
+    <div class="line"><span>AUTHORITY</span><b>Shiur {ticket.shiur}, {clock(ticket.start)}–{clock(ticket.end)}</b></div>
+  </section>
+
+  <h2>What the shiur says</h2>
+  <div class="ruling">{ticket.ruling}</div>
+
+  <h2>Sources</h2>
+  {ticket.sources.map((s) => {
+    const href = sefariaUrl(s.ref);
+    return (
+      <div class="src">
+        <div class="ref">{href ? <a href={href} target="_blank" rel="noopener">{s.ref} ↗</a> : s.ref}</div>
+        {s.he && <p class="he" lang="he">{s.he}</p>}
+        <p class="en">{s.en}</p>
+      </div>
+    );
+  })}
+
+  <h2>The shiur, {clock(ticket.start)}–{clock(ticket.end)}</h2>
+  <p class="meta">Shiur {ticket.shiur}: {meta.title} · {date} · SCP Hilchot Tefillin chabura · transcribed by Sofer.ai, unedited</p>
+  <div class="tx" id="tx" data-shiur={ticket.shiur} data-start={ticket.start} data-end={ticket.end}>
+    {paras.map((p) => (
+      <p class="hit" data-t={p.t}><span class="ts">{clock(p.t)}</span><span set:html={safeTranscript(p.text)} /></p>
+    ))}
+  </div>
+  <button class="btn ghost" id="whole" type="button">Read the whole shiur ({meta.minutes} min)</button>
+
+  {sameShiur.length > 0 && (
+    <>
+      <h2>Also from Shiur {ticket.shiur}</h2>
+      <div class="more">
+        {sameShiur.map((t) => <a href={`/tefillin-violation-tickets/${t.slug}`}><b>{t.code}</b>{t.title}</a>)}
+      </div>
+    </>
+  )}
+  <div class="more" style="margin-top:22px">
+    <a href={`/tefillin-violation-tickets/${prev.slug}`}><b>← {prev.code}</b>{prev.title}</a>
+    <a href={`/tefillin-violation-tickets/${next.slug}`} style="text-align:right"><b>{next.code} →</b>{next.title}</a>
+  </div>
+
+  <footer>Tefillin Violation Tickets: a joke ticket with a real shiur behind it. The rulings are summaries of the SCP Hilchot Tefillin chabura; for a practical question, ask your rav.</footer>
+</div>
+<script is:inline>
+  (function () {
+    var tx = document.getElementById('tx'), btn = document.getElementById('whole');
+    var start = +tx.dataset.start, end = +tx.dataset.end, n = tx.dataset.shiur;
+    function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/&lt;i&gt;/g, '<i>').replace(/&lt;\/i&gt;/g, '</i>'); }
+    function clock(s) { var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); }
+    btn.onclick = function () {
+      btn.disabled = true; btn.textContent = 'Loading…';
+      fetch('/tefillin-violation-tickets/shiurim/shiur-' + n + '.json').then(function (r) { return r.json(); }).then(function (paras) {
+        tx.innerHTML = paras.map(function (p) {
+          var hit = p.t >= start && p.t < end;
+          return '<p class="' + (hit ? 'hit' : 'ctx') + '" data-t="' + p.t + '"><span class="ts">' + clock(p.t) + '</span><span>' + esc(p.text) + '</span></p>';
+        }).join('');
+        btn.remove();
+        var first = tx.querySelector('.hit'); if (first) first.scrollIntoView({ block: 'start' });
+      }).catch(function () { btn.disabled = false; btn.textContent = 'Couldn’t load it. Try again'; });
+    };
+  })();
+</script>
+</body>
+</html>
