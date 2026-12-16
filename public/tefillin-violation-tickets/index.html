@@ -394,8 +394,7 @@ function update(){
 // The GOOJPRT reads raw text bytes with a legacy single-byte code page, so a
 // UTF-8 em-dash (3 bytes) prints as three garbage glyphs. Anything that goes
 // to the printer as text (RawBT, clipboard, share, .txt) is flattened to
-// plain ASCII first. The on-screen receipt and the Web Bluetooth raster
-// bitmap keep the real characters — they render fine.
+// plain ASCII first. Only the on-screen receipt keeps the real characters.
 function asciiSafe(s){
   return s
     .replace(/[—–]/g,"-")
@@ -481,56 +480,66 @@ function wrapLine(line,ctx,maxW){
   return out;
 }
 
-// The printed ticket is one raster bitmap (GS v 0), so the QR codes print on any 58mm ESC/POS
-// printer: text lines wrapped to 384 dots, and under each violation its QR at 4 dots a module.
+// What goes to the printer: the text in the printer's own font (small and crisp, the way the
+// plain-text tickets always printed), and under each violation its QR code as a small raster
+// image. The QR is sent in strips of 16 dot rows, each its own GS v 0 command: over Bluetooth a
+// dropped byte used to skew the whole 70 KB one-bitmap ticket and spill image bytes out as
+// gibberish; now it can spoil at most one strip, and the printer resyncs at the next.
+function qrRasterBytes(url){
+  var q=qrFor(url), QPX=4, QUIET=3, W=384, BPR=W/8;
+  var size=(q.n+QUIET*2)*QPX, x0=Math.floor((W-size)/2);
+  var rows=[];
+  for(var y=0;y<size;y++){
+    var row=new Uint8Array(BPR), r=Math.floor(y/QPX)-QUIET;
+    if(r>=0&&r<q.n) for(var c=0;c<q.n;c++) if(q.dark(r,c)){
+      for(var k=0;k<QPX;k++){ var x=x0+(c+QUIET)*QPX+k; row[x>>3]|=(1<<(7-(x&7))); }
+    }
+    rows.push(row);
+  }
+  var out=[], STRIP=16;
+  for(var s0=0;s0<rows.length;s0+=STRIP){
+    var h=Math.min(STRIP,rows.length-s0);
+    out.push(0x1D,0x76,0x30,0x00,BPR&0xFF,(BPR>>8)&0xFF,h&0xFF,(h>>8)&0xFF);
+    for(var j=0;j<h;j++) for(var b=0;b<BPR;b++) out.push(rows[s0+j][b]);
+  }
+  return out;
+}
+function textBytes(str){
+  var t=asciiSafe(str), out=[];
+  for(var i=0;i<t.length;i++) out.push(t.charCodeAt(i)&0x7F);
+  return out;
+}
+// Word-wrap to 31 of the printer's 32 columns, so it doesn't break mid-word and a full
+// 32-character line doesn't auto-wrap and then add a blank line on the newline. Continuation
+// lines keep the line's indent; rules (==== / ----) are cut to 31.
+function wrap32(line){
+  var COLS=31;
+  if(/^([=-])\1+$/.test(line)) return [line.slice(0,COLS)];
+  if(line.length<=COLS) return [line];
+  var indent=(line.match(/^ */)[0]).slice(0,10), out=[], cur="";
+  line.trim().split(/ +/).forEach(function(w){
+    if(!cur){ cur=indent+w; }
+    else if((cur+" "+w).length<=COLS){ cur+=" "+w; }
+    else { out.push(cur); cur=indent+w; }
+    while(cur.length>COLS){ out.push(cur.slice(0,COLS)); cur=indent+cur.slice(COLS); }
+  });
+  if(cur) out.push(cur);
+  return out;
+}
 function buildEscPos(){
-  var W=384, bytesPerRow=W/8; // 48
-  var canvas=document.createElement("canvas"); canvas.width=W;
-  var ctx=canvas.getContext("2d");
-  var font='18px "Courier New", monospace';
-  ctx.font=font;
-  var maxW=W-8, blocks=[], lineH=25, padY=10, QPX=4, QUIET=3;
+  var out=[0x1B,0x40];                                   // ESC @ init
   ticketText().split("\n").forEach(function(line){
     var m=line.match(/^  Shiur (\d+), ([\d:]+): (https?:\S+)$/);
     if(m){
-      wrapLine("  Shiur "+m[1]+", "+m[2]+" - scan:",ctx,maxW).forEach(function(l){ blocks.push({t:"text",s:l}); });
-      blocks.push({t:"qr",url:m[3]});
+      out=out.concat(textBytes("  Shiur "+m[1]+", "+m[2]+" - scan:\n"));
+      out=out.concat(qrRasterBytes(m[3]));
+      out.push(0x0A);
       return;
     }
-    wrapLine(line,ctx,maxW).forEach(function(l){ blocks.push({t:"text",s:l}); });
+    wrap32(asciiSafe(line)).forEach(function(l){ out=out.concat(textBytes(l+"\n")); });
   });
-  var H=padY*2;
-  blocks.forEach(function(bk){ if(bk.t==="text") H+=lineH; else { bk.q=qrFor(bk.url); H+=(bk.q.n+QUIET*2)*QPX; } });
-  canvas.height=H;
-  ctx=canvas.getContext("2d");
-  ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,W,H);
-  ctx.fillStyle="#000000"; ctx.font=font; ctx.textBaseline="top";
-  var y=padY;
-  blocks.forEach(function(bk){
-    if(bk.t==="text"){ ctx.fillText(bk.s,4,y); y+=lineH; return; }
-    var size=(bk.q.n+QUIET*2)*QPX, x0=Math.floor((W-size)/2);
-    for(var r=0;r<bk.q.n;r++) for(var c=0;c<bk.q.n;c++)
-      if(bk.q.dark(r,c)) ctx.fillRect(x0+(c+QUIET)*QPX, y+(r+QUIET)*QPX, QPX, QPX);
-    y+=size;
-  });
-  var data=ctx.getImageData(0,0,W,H).data;
-  var bitmap=new Uint8Array(bytesPerRow*H);
-  for(var yy=0;yy<H;yy++){
-    for(var x=0;x<W;x++){
-      var idx=(yy*W+x)*4;
-      var gray=(data[idx]*299+data[idx+1]*587+data[idx+2]*114)/1000;
-      if(data[idx+3]<128) gray=255;
-      if(gray<128) bitmap[yy*bytesPerRow+(x>>3)] |= (1<<(7-(x&7)));
-    }
-  }
-  var out=new Uint8Array(2+8+bitmap.length+3), o=0;
-  out[o++]=0x1B; out[o++]=0x40;                       // ESC @ init
-  out[o++]=0x1D; out[o++]=0x76; out[o++]=0x30; out[o++]=0x00; // GS v 0 raster
-  out[o++]=bytesPerRow&0xFF; out[o++]=(bytesPerRow>>8)&0xFF;  // xL=48, xH=0
-  out[o++]=H&0xFF; out[o++]=(H>>8)&0xFF;              // yL, yH
-  out.set(bitmap,o); o+=bitmap.length;
-  out[o++]=0x1B; out[o++]=0x64; out[o++]=0x04;        // ESC d 4 — feed, tear off (no cutter)
-  return out;
+  out.push(0x1B,0x64,0x04);                              // ESC d 4: feed to tear off (no cutter)
+  return new Uint8Array(out);
 }
 
 var PRINTER_SERVICES=[0xff00,0xffe0,0x18f0,
