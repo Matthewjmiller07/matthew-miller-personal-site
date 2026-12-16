@@ -257,6 +257,8 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding-top:18px;color:v
         <button class="btn btn-ghost" id="copyBtn">Copy (backup)</button>
         <button class="btn btn-secondary" id="dlBtn">Download .txt</button>
         <button class="btn btn-ghost" id="newBtn">↻ New №</button>
+        <button class="btn btn-ghost" id="qrTestBtn" type="button">🧪 QR test print</button>
+        <label class="note" style="grid-column:1/-1;margin:0">QR style: <select id="qrMode" style="font:inherit"></select></label>
       </div>
       <p class="note" id="copyNote">Tap Print ticket — first time, pick Printer_xxxx / MTP-II once; after that it just prints.</p>
       <div class="print-help" id="printHelp" hidden>
@@ -480,29 +482,64 @@ function wrapLine(line,ctx,maxW){
   return out;
 }
 
-// What goes to the printer: the text in the printer's own font (small and crisp, the way the
-// plain-text tickets always printed), and under each violation its QR code as a small raster
-// image. The QR is sent in strips of 16 dot rows, each its own GS v 0 command: over Bluetooth a
-// dropped byte used to skew the whole 70 KB one-bitmap ticket and spill image bytes out as
-// gibberish; now it can spoil at most one strip, and the printer resyncs at the next.
-function qrRasterBytes(url){
-  var q=qrFor(url), QPX=4, QUIET=3, W=384, BPR=W/8;
-  var size=(q.n+QUIET*2)*QPX, x0=Math.floor((W-size)/2);
+// What goes to the printer: the text in the printer's own font (small and crisp), and under
+// each violation its QR code. A QR is solid black, which a thermal head prints slowly (slower
+// still on a low battery), so a full-width 4-dots-a-module image (7.5 KB) overran the
+// printer's buffer and came out smeared. The default QR is now sent at 2 dots a module, only as
+// wide as the code, centred by the printer and doubled in size by it (GS v 0 mode 3): about
+// 600 bytes, in strips of 8 rows so a lost byte spoils one strip. QR_MODE also offers the
+// printer's own QR command (it draws the code itself from ~80 bytes) and the plain image;
+// the "QR test print" button prints all three so we can see which this printer reads.
+var QR_MODES={
+  compact:{label:"A: small image, doubled"},
+  native:{label:"B: printer's own QR"},
+  image:{label:"C: full-size image"}
+};
+var QR_MODE=(function(){ try{ return localStorage.getItem("tvt-qr-mode")||"compact"; }catch(e){ return "compact"; } })();
+function qrRasterBytes(url, mode){
+  mode=mode||QR_MODE;
+  if(mode==="native") return qrNativeBytes(url);
+  var q=qrFor(url), QUIET=2;
+  var QPX=mode==="image"?4:2, m=mode==="image"?0:3;          // mode 3 = double width & height
+  var size=(q.n+QUIET*2)*QPX, BPR=Math.ceil(size/8);
   var rows=[];
   for(var y=0;y<size;y++){
     var row=new Uint8Array(BPR), r=Math.floor(y/QPX)-QUIET;
     if(r>=0&&r<q.n) for(var c=0;c<q.n;c++) if(q.dark(r,c)){
-      for(var k=0;k<QPX;k++){ var x=x0+(c+QUIET)*QPX+k; row[x>>3]|=(1<<(7-(x&7))); }
+      for(var k=0;k<QPX;k++){ var x=(c+QUIET)*QPX+k; row[x>>3]|=(1<<(7-(x&7))); }
     }
     rows.push(row);
   }
-  var out=[], STRIP=16;
+  var out=[0x1B,0x61,0x01], STRIP=8;                          // ESC a 1: centre
   for(var s0=0;s0<rows.length;s0+=STRIP){
     var h=Math.min(STRIP,rows.length-s0);
-    out.push(0x1D,0x76,0x30,0x00,BPR&0xFF,(BPR>>8)&0xFF,h&0xFF,(h>>8)&0xFF);
+    out.push(0x1D,0x76,0x30,m,BPR&0xFF,(BPR>>8)&0xFF,h&0xFF,(h>>8)&0xFF);
     for(var j=0;j<h;j++) for(var b=0;b<BPR;b++) out.push(rows[s0+j][b]);
   }
+  out.push(0x1B,0x61,0x00);                                   // ESC a 0: back to left
   return out;
+}
+function qrNativeBytes(url){
+  var d=[]; for(var i=0;i<url.length;i++) d.push(url.charCodeAt(i)&0x7F);
+  var L=d.length+3;
+  return [0x1B,0x61,0x01,
+    0x1D,0x28,0x6B,0x04,0x00,0x31,0x41,0x32,0x00,              // model 2
+    0x1D,0x28,0x6B,0x03,0x00,0x31,0x43,0x05,                   // module size 5 dots
+    0x1D,0x28,0x6B,0x03,0x00,0x31,0x45,0x31,                   // error correction M
+    0x1D,0x28,0x6B,L&0xFF,(L>>8)&0xFF,0x31,0x50,0x30].concat(d,  // store the URL
+    [0x1D,0x28,0x6B,0x03,0x00,0x31,0x51,0x30,                  // print it
+     0x0A,0x1B,0x61,0x00]);
+}
+function qrTestBytes(){
+  var url=SITE+"27-9", out=[0x1B,0x40];
+  out=out.concat(textBytes("QR TEST - scan each code.\nTell us which letters work.\n\n"));
+  Object.keys(QR_MODES).forEach(function(k){
+    out=out.concat(textBytes(QR_MODES[k].label+"\n"));
+    out=out.concat(qrRasterBytes(url,k));
+    out=out.concat(textBytes("\n"));
+  });
+  out.push(0x1B,0x64,0x04);
+  return new Uint8Array(out);
 }
 function textBytes(str){
   var t=asciiSafe(str), out=[];
@@ -624,7 +661,7 @@ async function writeChunks(charac, bytes){
   var canResp = !!charac.properties.write;
   var canNoResp = !!charac.properties.writeWithoutResponse && typeof charac.writeValueWithoutResponse==="function";
   var useNoResp = !canResp && canNoResp;
-  var CHUNK=100, DELAY=useNoResp?30:5;
+  var CHUNK=100, DELAY=useNoResp?40:20;   // give a slow thermal head time to keep up
   for(var off=0; off<bytes.length; off+=CHUNK){
     var chunk=bytes.slice(off, off+CHUNK);
     try{
@@ -644,19 +681,20 @@ async function writeChunks(charac, bytes){
 // works from inside the Muse app where Web Bluetooth is blocked.
 var rawbtLeftPage=false;
 document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="hidden") rawbtLeftPage=true; });
-function ticketBytes64(){
-  // The raster (with the QR codes), not plain text: RawBT passes these ESC/POS bytes straight
-  // to the printer.
-  var bytes=buildEscPos();
+function ticketBytes64(bytes){
+  // ESC/POS bytes (text plus the QR codes), not plain text: RawBT passes them straight to
+  // the printer.
+  bytes=bytes||buildEscPos();
   var bin="";
   for(var i=0;i<bytes.length;i++) bin+=String.fromCharCode(bytes[i]);
   return btoa(bin);
 }
-function openRawbt(){
+function openRawbt(bytes){
+  if(!(bytes instanceof Uint8Array)) bytes=null;
   rawbtLeftPage=false;
   setStatus("Opening RawBT — it sends the ticket straight to the GOOJPRT…");
   var a=document.createElement("a");
-  a.href="rawbt:base64,"+encodeURIComponent(ticketBytes64());
+  a.href="rawbt:base64,"+encodeURIComponent(ticketBytes64(bytes));
   a.style.display="none";
   document.body.appendChild(a);
   a.click();
@@ -668,7 +706,27 @@ function openRawbt(){
     }
   },1600);
 }
-$("rawbtBtn").onclick=openRawbt;
+$("rawbtBtn").onclick=function(){ openRawbt(); };
+(function(){
+  var sel=$("qrMode");
+  sel.innerHTML=Object.keys(QR_MODES).map(function(k){ return '<option value="'+k+'"'+(k===QR_MODE?" selected":"")+'>'+QR_MODES[k].label+'</option>'; }).join("");
+  sel.onchange=function(){ QR_MODE=sel.value; try{ localStorage.setItem("tvt-qr-mode",QR_MODE); }catch(e){} setStatus("QR style set to "+QR_MODES[QR_MODE].label+". It's remembered on this phone."); };
+})();
+// QR test: one short slip with the same QR in all three styles. Direct Bluetooth when this
+// browser has it, otherwise RawBT.
+$("qrTestBtn").onclick=async function(){
+  var bytes=qrTestBytes();
+  if(!navigator.bluetooth){ openRawbt(bytes); return; }
+  try{
+    setStatus("Connecting to printer for the QR test…");
+    var charac=await getPrinterCharacteristic();
+    await writeChunks(charac, bytes);
+    setStatus("Test printed. Scan A, B and C, then pick the one that works under QR style.");
+  }catch(e){
+    if(e && e.name==="NotFoundError"){ setStatus("No printer picked."); return; }
+    setStatus("Direct Bluetooth failed, trying RawBT…"); openRawbt(bytes);
+  }
+};
 
 async function fallbackPrint(){
   var t=printText();
