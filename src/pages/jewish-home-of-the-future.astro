@@ -12,7 +12,7 @@ const asset = (id:string, file:string) => '/future-home/' + id + '/' + file;
       <header>
         <a href="/projects#design">The Workshop / Design &amp; Making</a>
         <h1>Jewish Home <em>of the Future</em></h1>
-        <p>I take Jewish inventions from patent drawings and imagine how they might look in a home. Walk inside or pick an object to see what I changed.</p>
+        <p>I take Jewish inventions from patent drawings and imagine how they might look in a home. Each room displays one invention at a time. Walk inside, turn an object in 3D or swap it for another from the collection.</p>
       </header>
       <section id="tour" aria-label="Walk through the house" data-items={JSON.stringify(objects.map(({id,room,name})=>({id,room,name})))}>
         <div class="stage">
@@ -24,35 +24,76 @@ const asset = (id:string, file:string) => '/future-home/' + id + '/' + file;
             <a href={'#'+latest.id}>Explore {latest.name}</a>
           </div>
           <div class="controls" hidden>
-            <div class="bar"><span id="place" aria-live="polite"></span><button id="exit">Exit tour</button></div>
+            <div class="bar"><span id="place" aria-live="polite"></span><button data-browse>Collection</button><button id="exit">Exit tour</button></div>
             <div class="pad">
               {['Forward','Turn left','Back','Turn right'].map((name,i)=><button aria-label={name} data-key={['w','a','s','d'][i]}>{['↑','↶','↓','↷'][i]}</button>)}
             </div>
-            <a id="inspect" href={'#'+latest.id}>Inspect {latest.name}</a>
+            <button id="inspect">Inspect {latest.name}</button>
           </div>
         </div>
-        <p id="help" role="status">Enter to walk with WASD or the on-screen controls. Drag to look around. Tap an object to inspect it.</p>
+        <p id="help" role="status">Enter to walk with WASD or the on-screen controls. Drag to look around. Tap an object to inspect it without leaving the room.</p>
         <nav aria-label="Jump to room">{rooms.map(r=><button data-room={r}>{r}</button>)}</nav>
       </section>
       <section class="collection">
         <h2>Inside the house</h2>
-        <nav aria-label="Object index">{objects.map(o=><a href={'#'+o.id}>{o.name} · {o.room}</a>)}</nav>
-        {objects.map(o=><article id={o.id}>
+        <div class="shelf">
+          <button data-browse>Browse collection ({objects.length})</button>
+          {objects.slice(0,5).map(o=><button class="quick" data-open={o.id}>{o.name} · {o.room}</button>)}
+        </div>
+        <dialog id="cabinet" aria-labelledby="cabinet-title">
+          <div class="cab-head">
+            <button id="back-list">Collection</button>
+            <strong id="cabinet-title">Collection</strong>
+            <button id="close-cab">Close</button>
+          </div>
+          <div class="cab-body">
+            <div id="catalog">
+              <div class="filters">
+                <input type="search" aria-label="Search inventions" placeholder="Name, inventor or patent" />
+                <select aria-label="Filter by room"><option value="">All rooms</option>{rooms.map(room=><option>{room}</option>)}</select>
+              </div>
+              <p id="count" role="status"></p>
+              <div class="results">
+                {objects.map(o=><button data-open={o.id} data-bay={o.room} data-search={[o.name,o.title,o.inventor,o.source,o.room,o.original].join(' ').toLowerCase()}>
+                  <img loading="lazy" data-src={asset(o.id,o.images[0][0])} alt="" />
+                  <span><small>{o.room}</small><b>{o.name}</b>{o.title}</span>
+                </button>)}
+              </div>
+              <button id="more">Show more</button>
+            </div>
+            <div id="detail" hidden>
+              <div id="object-stage">
+                <div id="orbit"></div>
+                <span id="loading" role="status">Loading model…</span>
+                <div class="actions">
+                  <button id="lid">Open lid</button>
+                  <button id="focus-part">Dock</button>
+                  <button id="minus" aria-label="Zoom out">−</button>
+                  <button id="plus" aria-label="Zoom in">+</button>
+                  <button id="reset">Reset</button>
+                </div>
+              </div>
+              <div id="info"></div>
+            </div>
+          </div>
+        </dialog>
+        {objects.map(o=><template data-study={o.id}><article>
           <div class="visual">
+            <button class="spin">Rotate in 3D</button>
             <img loading="lazy" class="main-image" src={asset(o.id,o.images[0][0])} alt={o.images[0][1]}/>
             <div class="thumbs">{o.images.map(([file,alt],i)=><button aria-label={alt} aria-pressed={i===0?'true':'false'}><img loading="lazy" src={asset(o.id,file)} alt={alt}/></button>)}</div>
-            <button class="visit" data-visit={o.id}>See {o.name} in the {o.room.toLowerCase()}</button>
+            <button class="visit" data-visit={o.id}>Display in {o.room.toLowerCase()}</button>
           </div>
           <div>
             <small>{o.room} · Digital concept · <time datetime={o.date}>{o.date}</time></small>
             <h2>{o.name}</h2><h3>{o.title}</h3>
             <p>{o.original}</p>
-            <a class="source" href={o.url}>{o.inventor} · {o.source}</a>
+            <a class="source" target="_blank" rel="noopener" href={o.url}>{o.inventor} · {o.source}</a>
             <h4>My version</h4><p>{o.design}</p>
             <h4>What I’d test</h4><p>{o.test}</p>
-            <div class="links">{o.showcase && <a href={o.showcase}>Product showcase &amp; CAD</a>}<a download href={asset(o.id,'model.glb')}>Download 3D model</a></div>
+            <div class="links">{o.showcase && <a target="_blank" rel="noopener" href={o.showcase}>Product showcase &amp; CAD</a>}<a download href={asset(o.id,'model.glb')}>Download 3D model</a></div>
           </div>
-        </article>)}
+        </article></template>)}
       </section>
       <p class="note">These are my interpretations of published designs. The images are renders, and the mechanisms haven’t been physically tested. Each source link opens the original publication.</p>
     </div>
@@ -87,4 +128,39 @@ button,nav a,.links a,#inspect{display:inline-flex;cursor:pointer;align-items:ce
 .thumbs{margin:14px 0 22px}.thumbs button{width:19%;padding:3px}.thumbs img{width:100%;aspect-ratio:1.3;object-fit:cover;border-radius:6px}
 h3{font-size:1.6rem;letter-spacing:-.025em}h4{margin:24px 0 0}.source{color:#76ddec;text-decoration:underline;text-underline-offset:4px}.links{margin-top:26px}.note{border-top:1px solid var(--line);padding-top:26px}
 @media(max-width:760px){article{grid-template-columns:1fr;gap:26px}.launch{gap:12px;background:linear-gradient(transparent 38%,#050908eb)}.stage{height:435px}#poster{object-position:44% center}nav button{flex:1 0 42%}.pad{left:8px}#inspect{right:8px;padding:10px}#enter{width:100%}}
+
+.shelf,.filters,.actions,.cab-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar{gap:5px;align-items:flex-start}.bar span{margin-right:auto}.shelf [data-browse],.visit,.spin{background:var(--amber);color:#10141c}
+#cabinet{background:#10141c;color:#f0ece2;border:1px solid #3f4652;border-radius:18px;padding:0;margin:auto;width:min(1050px,96vw);max-width:96vw;max-height:92dvh;overflow:hidden}
+#cabinet[open]{display:flex;flex-direction:column}
+#cabinet::backdrop{background:#05070bba;backdrop-filter:blur(4px)}
+:global(html:has(#cabinet[open])){overflow:hidden}
+.cab-head{flex-wrap:nowrap;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line)}
+.cab-head strong{font:700 1.25rem 'Space Grotesk',system-ui;overflow-wrap:anywhere}
+.cab-body{overflow:auto;overscroll-behavior:contain;padding:20px}
+.filters input,.filters select{background:#171b25;color:white;border:1px solid #515969;border-radius:9px;font-size:1rem;padding:12px;min-width:0}
+.filters input{flex:1 1 200px}.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+.results button{display:grid;grid-template-columns:108px 1fr;gap:14px;text-align:left;padding:10px;font-weight:400;line-height:1.45}
+.results button:hover{background:#222934;color:white}.results b{display:block;font-size:1.15rem}
+.results img{width:108px;height:112px;object-fit:cover;border-radius:6px}#more{margin-top:18px}
+#detail{display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:auto 1fr;gap:16px 24px;position:relative}
+#info{display:contents}article{display:contents}
+.visual{grid-column:1;grid-row:2;min-width:0}
+article>div:last-child{grid-column:2;grid-row:1/3;min-width:0}
+#object-stage{grid-area:1/1;position:relative;border-radius:12px;overflow:hidden;background:radial-gradient(#fcfaf1,#d8d2c1);height:clamp(320px,48vh,540px)}
+#orbit{position:absolute;inset:0 0 53px}#orbit :global(canvas){display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#loading{position:absolute;top:44%;width:100%;text-align:center;color:#172434}
+.actions{position:absolute;bottom:7px;left:0;right:0;justify-content:center;gap:5px}.actions button{padding:8px 12px}
+#info .main-image{aspect-ratio:1.35}#detail.photos .visual{grid-row:1/3}
+#info h2{font-size:2.4rem;margin-bottom:8px}
+.thumbs button[aria-pressed=true]{outline:2px solid var(--amber)}
+@media(max-width:760px){
+  .bar{padding:8px}.bar button,.bar span,.cab-head button{font-size:.82rem;padding:9px}
+  .bar span{letter-spacing:0}.cab-body,.cab-head{padding:10px}
+  #detail{display:flex;flex-direction:column;gap:12px}
+  #object-stage{height:41dvh;min-height:280px}
+  .actions button{padding:6px 9px;font-size:.82rem;min-width:36px}
+  .thumbs{margin:0 0 12px}.main-image,.spin{margin-bottom:12px}
+  .cab-head strong{font-size:1rem}.filters select{flex-grow:1}
+}
 </style>
