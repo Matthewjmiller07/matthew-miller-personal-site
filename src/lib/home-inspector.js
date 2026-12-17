@@ -57,6 +57,11 @@ export function setupInspector(items, on, visit) {
     viewer?.resize();
     body.scrollTop = 0;
   }
+  function labelControl(turned) {
+    el('#lid').textContent = active.id === 'sahar'
+      ? (turned ? 'Open shutter' : 'Close shutter')
+      : (turned ? 'Close lid' : 'Open lid');
+  }
   async function inspect(id) {
     const item = items.find(o=>o.id===id);
     if (!item) return;
@@ -70,8 +75,9 @@ export function setupInspector(items, on, visit) {
     status.textContent='Loading model…';
     status.hidden=false;
     el('.actions').hidden=true;
-    el('#lid').hidden=el('#focus-part').hidden=id!=='hadar';
-    el('#lid').textContent='Open lid';
+    el('#focus-part').hidden=id!=='hadar';
+    el('#lid').hidden=id!=='hadar' && id!=='sahar';
+    labelControl(false);
     spin();
     try {
       const [T,{GLTFLoader},{OrbitControls}] = await Promise.all([import('three'),import('three/examples/jsm/loaders/GLTFLoader.js'),import('three/examples/jsm/controls/OrbitControls.js')]);
@@ -110,8 +116,8 @@ export function setupInspector(items, on, visit) {
     else if(b.matches('.spin'))spin();
     else if(b.matches('.thumbs button'))photo([...b.parentElement.children].indexOf(b));
   });
-  on(el('#reset'),'click',()=>{viewer.reset();el('#lid').textContent='Open lid'});
-  on(el('#lid'),'click',()=>{el('#lid').textContent=viewer.toggle()?'Close lid':'Open lid'});
+  on(el('#reset'),'click',()=>{viewer.reset();labelControl(false)});
+  on(el('#lid'),'click',()=>{labelControl(viewer.toggle())});
   on(el('#focus-part'),'click',()=>viewer.dock());
   on(el('#plus'),'click',()=>viewer.zoom(.72));
   on(el('#minus'),'click',()=>viewer.zoom(1.4));
@@ -187,6 +193,7 @@ function turntable(T,OrbitControls,host) {
       center=bounds.getCenter(new T.Vector3());size=bounds.getSize(new T.Vector3()).length();
       controls.minDistance=size*.05;controls.maxDistance=size*8;
       camera.near=size*.001;camera.far=size*30;camera.updateProjectionMatrix();
+      pivot=root.getObjectByName('Shutter') || null;
       if(root.userData.hadar && root.getObjectByName('Lid')){
         pivot=new T.Group();pivot.position.set(.088,.095,0);root.add(pivot);
         for(const o of [...root.children])if(o.name.startsWith('Lid'))pivot.attach(o);
@@ -195,7 +202,15 @@ function turntable(T,OrbitControls,host) {
     },
     toggle(){
       if(!pivot)return false;
-      open=!open;pivot.rotation.z=open?-104*Math.PI/180:0;dock();return open;
+      open=!open;
+      if(pivot.name==='Shutter'){
+        pivot.rotation.z=open ? -Math.PI/6 : 0;
+        draw();
+      } else {
+        pivot.rotation.z=open ? -104*Math.PI/180 : 0;
+        dock();
+      }
+      return open;
     },
     zoom(factor){camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target);controls.update()},
     dispose(){clear();observer.disconnect();controls.dispose();renderer.dispose();canvas.remove()}
