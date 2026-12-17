@@ -1,6 +1,6 @@
 -- Live video slots for /mega-bible. One row per chapter (verse null) or per verse.
 -- Add a row and it shows up on the page immediately, no deploy needed.
--- src: an mp4 URL (e.g. /video/929-music/x.mp4 or any https URL) or a YouTube link (?t= honored).
+-- src: an mp4 URL (e.g. /video/929-music/x.mp4 or any https URL) a YouTube or Vimeo link (YouTube ?t= honored), or any direct mp4 URL.
 create table if not exists public.bible_videos (
   id bigint generated always as identity primary key,
   book text not null,            -- e.g. 'Genesis'

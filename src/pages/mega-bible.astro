@@ -2661,9 +2661,14 @@ async function loadLiveVideos(book: string): Promise<LiveVideo[]> {
 }
 function youtubeEmbed(src: string): string | null {
   const m = src.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([\w-]{11})/);
-  if (!m) return null;
-  const t = src.match(/[?&](?:t|start)=(\d+)/);
-  return `https://www.youtube.com/embed/${m[1]}${t ? `?start=${t[1]}` : ''}`;
+  if (m) {
+    const t = src.match(/[?&](?:t|start)=(\d+)/);
+    return `https://www.youtube.com/embed/${m[1]}${t ? `?start=${t[1]}` : ''}`;
+  }
+  // Vimeo: vimeo.com/123456789, vimeo.com/123456789/abcdef (unlisted hash), player.vimeo.com/video/123456789
+  const v = src.match(/vimeo\.com\/(?:video\/)?(\d+)(?:\/([0-9a-f]+))?/i);
+  if (v) return `https://player.vimeo.com/video/${v[1]}${v[2] ? `?h=${v[2]}` : ''}`;
+  return null;
 }
 function buildLiveVideoBar(v: LiveVideo): HTMLElement {
   const bar = document.createElement('div');
@@ -2672,7 +2677,7 @@ function buildLiveVideoBar(v: LiveVideo): HTMLElement {
   const sub = escHtml(v.sub || (v.verse != null ? `Verse ${v.verse}` : 'The chapter as a song'));
   const yt = youtubeEmbed(v.src);
   const player = yt
-    ? `<iframe src="${escHtml(yt)}" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;max-width:800px;aspect-ratio:16/9;border:1px solid var(--border)"></iframe>`
+    ? `<iframe src="${escHtml(yt)}" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" style="width:100%;max-width:800px;aspect-ratio:16/9;border:1px solid var(--border)"></iframe>`
     : `<video controls preload="metadata" playsinline src="${escHtml(v.src)}"${v.poster ? ` poster="${escHtml(v.poster)}"` : ''}></video>`;
   bar.innerHTML = `<div class="mb-video-head"><span class="mb-audio-label">${label}</span><span class="mb-audio-sub">${sub}</span></div>${player}`;
   return bar;
