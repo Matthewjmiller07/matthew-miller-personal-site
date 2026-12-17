@@ -2641,6 +2641,43 @@ function buildFullAudioBar(book: string, ch: number): HTMLElement | null {
   return bar;
 }
 
+// Live video slots (Supabase `bible_videos`): one row per chapter (verse null) or
+// per verse. Added without a deploy; the static JSON files above still work.
+type LiveVideo = { chapter: number; verse: number | null; src: string; poster?: string | null; sub?: string | null; kind?: string | null };
+const liveVideoCache = new Map<string, LiveVideo[]>();
+async function loadLiveVideos(book: string): Promise<LiveVideo[]> {
+  if (liveVideoCache.has(book)) return liveVideoCache.get(book)!;
+  let rows: LiveVideo[] = [];
+  if (SUPABASE_URL && SUPABASE_KEY) {
+    try {
+      const r = await fetch(
+        `${SUPABASE_URL}/rest/v1/bible_videos?select=chapter,verse,src,poster,sub,kind&book=eq.${encodeURIComponent(book)}&order=position,id`,
+        { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
+      if (r.ok) rows = await r.json();
+    } catch { /* table missing or offline: no live videos */ }
+  }
+  liveVideoCache.set(book, rows);
+  return rows;
+}
+function youtubeEmbed(src: string): string | null {
+  const m = src.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([\w-]{11})/);
+  if (!m) return null;
+  const t = src.match(/[?&](?:t|start)=(\d+)/);
+  return `https://www.youtube.com/embed/${m[1]}${t ? `?start=${t[1]}` : ''}`;
+}
+function buildLiveVideoBar(v: LiveVideo): HTMLElement {
+  const bar = document.createElement('div');
+  bar.className = 'mb-video-bar music-video' + (v.verse != null ? ' verse-video' : '');
+  const label = v.kind === 'lipsync' ? '🎬 Watch' : v.kind === 'music' || !v.kind ? '🎵 Music video' : '🎬 Video';
+  const sub = escHtml(v.sub || (v.verse != null ? `Verse ${v.verse}` : 'The chapter as a song'));
+  const yt = youtubeEmbed(v.src);
+  const player = yt
+    ? `<iframe src="${escHtml(yt)}" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;max-width:800px;aspect-ratio:16/9;border:1px solid var(--border)"></iframe>`
+    : `<video controls preload="metadata" playsinline src="${escHtml(v.src)}"${v.poster ? ` poster="${escHtml(v.poster)}"` : ''}></video>`;
+  bar.innerHTML = `<div class="mb-video-head"><span class="mb-audio-label">${label}</span><span class="mb-audio-sub">${sub}</span></div>${player}`;
+  return bar;
+}
+
 function buildLipsyncVideoBar(book: string, ch: number): HTMLElement | null {
   const src = videoLipsyncMap?.[`${book} ${ch}`];
   if (!src) return null;
@@ -5278,6 +5315,9 @@ async function renderRange(
       await loadMusicVideo();
       const musicBar = buildMusicVideoBar(book, sc);
       if (musicBar) main.appendChild(musicBar);
+      for (const lv of (await loadLiveVideos(book)).filter(x => x.chapter === sc && x.verse == null)) {
+        main.appendChild(buildLiveVideoBar(lv));
+      }
       // Deep links to chapter audio and music videos.
       if (pendingAudio) {
         const target = pendingAudio === 'full' ? fullBar
@@ -5400,6 +5440,10 @@ async function renderRange(
       if (cbStrip) main.appendChild(cbStrip);
     }
     verseBlocks.forEach(b => main.appendChild(b));
+    for (const lv of (await loadLiveVideos(book)).filter(x => x.verse != null && x.chapter >= sc && x.chapter <= ec)) {
+      const blk = main.querySelector(`.verse-block[data-verse-ref="${CSS.escape(`${book} ${lv.chapter}:${lv.verse}`)}"]`);
+      if (blk) blk.insertAdjacentElement('afterend', buildLiveVideoBar(lv));
+    }
     markSheetHapax(rangeSheets);
     markGenNames(rangeGen);
 
