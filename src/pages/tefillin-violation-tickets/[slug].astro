@@ -67,6 +67,11 @@ const url = `https://theothermatthewmiller.com/tefillin-violation-tickets/${tick
     .tx p .ts{position:absolute;left:0;top:11px;font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--orange);font-weight:700}
     .tx p.ctx{opacity:.55}
     .tx p.hit{background:var(--soft)}
+    .tx p.now{outline:2px solid var(--orange);outline-offset:-2px;border-radius:6px}
+    .tx p .ts{cursor:pointer}
+    .listen{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:18px;position:sticky;top:8px;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+    .listen .lk{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--orange);margin-bottom:8px}
+    .listen audio{width:100%}
     .btn{display:inline-block;border:none;border-radius:12px;padding:12px 16px;font-weight:700;font-size:14px;cursor:pointer;background:var(--navy);color:#fff;text-decoration:none;min-height:44px;margin-top:14px}
     .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
     .more{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
@@ -92,6 +97,14 @@ const url = `https://theothermatthewmiller.com/tefillin-violation-tickets/${tick
     <div class="line"><span>PENALTY</span><b>{ticket.penalty}</b></div>
     <div class="line"><span>AUTHORITY</span><b>Shiur {ticket.shiur}, {clock(ticket.start)}–{clock(ticket.end)}</b></div>
   </section>
+
+  {ticket.audio && (
+    <div class="listen">
+      <div class="lk">▶ Hear it from the shiur · {clock(ticket.end - ticket.start)}</div>
+      <audio id="clip" controls preload="metadata" src={ticket.audio}></audio>
+      <p class="meta" style="margin:6px 0 0">The transcript below follows along; tap a time to jump there.</p>
+    </div>
+  )}
 
   <h2>What the shiur says</h2>
   <div class="ruling">{ticket.ruling}</div>
@@ -133,6 +146,25 @@ const url = `https://theothermatthewmiller.com/tefillin-violation-tickets/${tick
   <footer>Tefillin Violation Tickets: a joke ticket with a real shiur behind it. The rulings are summaries of the SCP Hilchot Tefillin chabura; for a practical question, ask your rav.</footer>
 </div>
 <script is:inline>
+  // The clip covers start..end of the shiur: highlight the paragraph being heard, and let a
+  // paragraph's time seek the clip (paragraphs outside the clip, from "whole shiur", don't).
+  (function () {
+    var a = document.getElementById('clip'), tx = document.getElementById('tx');
+    if (!a) return;
+    var start = +tx.dataset.start, end = +tx.dataset.end;
+    a.addEventListener('timeupdate', function () {
+      var t = start + a.currentTime, cur = null;
+      tx.querySelectorAll('p[data-t]').forEach(function (p) { if (+p.dataset.t <= t) cur = p; });
+      tx.querySelectorAll('p.now').forEach(function (p) { if (p !== cur) p.classList.remove('now'); });
+      if (cur && !cur.classList.contains('now')) cur.classList.add('now');
+    });
+    tx.addEventListener('click', function (e) {
+      var ts = e.target.closest('.ts'); if (!ts) return;
+      var t = +ts.parentNode.dataset.t;
+      if (t > end) return;
+      a.currentTime = Math.max(0, t - start); a.play();
+    });
+  })();
   (function () {
     var tx = document.getElementById('tx'), btn = document.getElementById('whole');
     var start = +tx.dataset.start, end = +tx.dataset.end, n = tx.dataset.shiur;

@@ -11,7 +11,7 @@ const DIR = path.join(process.cwd(), 'public', 'tefillin-violation-tickets');
 export interface Source { ref: string; he: string; en: string }
 export interface Ticket {
   code: string; slug: string; title: string; he: string; desc: string; penalty: string;
-  siman: number; seif: number; shiur: number; start: number; end: number; ruling: string; sources: Source[];
+  siman: number; seif: number; shiur: number; start: number; end: number; ruling: string; sources: Source[]; audio?: string;
 }
 export interface ShiurMeta { date: string; title: string; he: string; minutes: number }
 export interface Para { t: number; text: string }
