@@ -1,0 +1,465 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/arakhin-30.json';
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary').slice(0, 5);
+---
+
+<Layout
+  title="The Way Back — Daf Yomi Game: Arakhin 30"
+  description="Arakhin 30: tap the price a sold field (or a sold Hebrew slave) is redeemed at according to Rebbi and Rabbi Dostai, bring five kinds of money to the buyer's window and the Temple's window, and watch Rabbi Yosei bar Ḥanina's sinner lose everything, until the verse brings him back."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;700;900&display=swap" />
+
+  <style is:global>
+    :root { --night:#0d0f12; --card:#171b20; --line:#353d47; --ink:#eae4d6; --mist:#a3a8ae; --olive:#b8b26a; --gold:#e9c46a; --red:#e06a5f; --sage:#8fcf9e; --slot:#11151a; --sky:#7fb3d5; }
+    .frank { font-family: 'Frank Ruhl Libre', serif; }
+    .t-ink { color: var(--ink) !important; } .t-mist { color: var(--mist) !important; } .t-gold { color: var(--gold) !important; }
+    .t-red { color: var(--red) !important; } .t-sage { color: var(--sage) !important; } .t-olive { color: var(--olive) !important; } .t-sky { color: var(--sky) !important; }
+    a.ref { color: var(--gold) !important; text-decoration: underline; text-underline-offset: 2px; }
+    .stn { border-top: 1px solid var(--line); padding: 2.25rem 0; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; }
+    .btn { border: 1px solid var(--line); border-radius: .4rem; padding: .5rem .8rem; font-size: .95rem; line-height: 1.4; background: transparent; color: var(--ink) !important; cursor: pointer; text-align: start; }
+    .btn:hover:not(:disabled) { background: #222a33; }
+    .btn:disabled { cursor: default; opacity: .55; }
+    .btn.primary { border-color: var(--gold); color: var(--gold) !important; }
+    .btn.on { border-color: var(--gold); background: #2b2a1e; }
+    .btn.ok { border-color: var(--sage); opacity: 1; } .btn.bad { border-color: var(--red); opacity: 1; }
+    button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .note { border-inline-start: 3px solid var(--line); padding: .3rem .8rem; font-size: .93rem; line-height: 1.65; margin-top: .75rem; color: var(--ink) !important; }
+    .note * { color: inherit; }
+    .note.ok { border-color: var(--sage); } .note.no { border-color: var(--red); } .note.warn { border-color: var(--gold); }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .kicker { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--mist) !important; }
+    .he { font-family: 'Frank Ruhl Libre', serif; direction: rtl; unicode-bidi: isolate; }
+    .qcard { border-top: 1px solid var(--line); padding-top: .9rem; margin-top: .9rem; }
+    .qcard:first-of-type { border-top: 0; padding-top: 0; margin-top: .5rem; }
+    .num { font-variant-numeric: tabular-nums; }
+    .shake { animation: shake .35s; } @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+    /* price chart */
+    #chart { width: 100%; height: auto; display: block; background: var(--slot); border: 1px solid var(--line); border-radius: .5rem; }
+    #chart text { fill: var(--mist); font-size: 12px; font-family: system-ui, sans-serif; }
+    #chart .val { fill: var(--ink); font-size: 14px; font-weight: 700; }
+    #chart .pt { cursor: pointer; }
+    #chart .pt circle.dot { fill: var(--card); stroke: var(--gold); stroke-width: 3; transition: r .2s, fill .2s; }
+    #chart .pt:hover circle.dot, #chart .pt:focus circle.dot { r: 11; }
+    #chart .pt.ok circle.dot { fill: var(--sage); stroke: var(--sage); }
+    #chart .pt.bad circle.dot { fill: var(--red); stroke: var(--red); }
+    #chart .pt:focus { outline: none; }
+    #chart .pt:focus circle.ring { stroke: var(--gold); }
+    #chart path.line { fill: none; stroke: var(--olive); stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 1000; stroke-dashoffset: 0; transition: stroke-dashoffset 1s ease; }
+    #chart .baseline { stroke: var(--sage); stroke-width: 2; stroke-dasharray: 6 5; opacity: 0; transition: opacity .4s; }
+    #chart .baseline.on { opacity: 1; }
+
+    /* windows */
+    .purse { display: grid; grid-template-columns: auto 1fr; gap: .75rem; align-items: center; background: var(--slot); border: 1px solid var(--line); border-radius: .5rem; padding: .8rem .9rem; }
+    .windows { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+    .win { background: var(--card); border: 1px solid var(--line); border-radius: .6rem .6rem .3rem .3rem; padding: .7rem; text-align: center; }
+    .win h3 { font-size: .95rem; font-weight: 700; }
+    .stamp { display: inline-block; margin-top: .5rem; font-weight: 900; letter-spacing: .08em; border: 3px solid currentColor; border-radius: .3rem; padding: .1rem .5rem; transform: rotate(-6deg) scale(1); transition: transform .2s; }
+    .stamp.pop { animation: pop .3s ease; } @keyframes pop { 0% { transform: rotate(-6deg) scale(1.7); opacity: 0; } 100% { transform: rotate(-6deg) scale(1); opacity: 1; } }
+    .seesaw { width: 100%; max-width: 420px; height: auto; display: block; margin: .5rem auto 0; }
+    .seesaw #beam { transition: transform .8s cubic-bezier(.4,0,.2,1); transform-origin: 210px 110px; transform-box: view-box; }
+    .seesaw text { fill: var(--ink); font-size: 13px; font-family: system-ui, sans-serif; }
+    .chip { border: 1px solid var(--line); border-radius: .35rem; padding: .15rem .45rem; font-size: 1.35rem; background: transparent; color: var(--ink) !important; cursor: pointer; }
+    .chip:hover:not(:disabled) { background: #222a33; }
+    .chip.target { border-color: var(--gold); color: var(--gold) !important; }
+    .chip.ok { border-color: var(--sage); background: #1d2b22; } .chip.bad { border-color: var(--red); }
+
+    /* house */
+    .house { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .5rem; }
+    .tile { background: var(--slot); border: 1px solid var(--line); border-radius: .5rem; padding: .6rem .4rem; text-align: center; cursor: pointer; transition: opacity .5s, transform .5s, filter .5s; color: var(--ink) !important; }
+    .tile b { display: block; font-size: 1.9rem; font-weight: 400; }
+    .tile span { font-size: .82rem; line-height: 1.3; display: block; }
+    .tile:hover:not(:disabled) { border-color: var(--gold); }
+    .tile.lost { opacity: .28; filter: grayscale(1); transform: translateY(6px) scale(.95); cursor: default; }
+    .tile.back { opacity: 1; filter: none; transform: none; border-color: var(--sage); }
+    .ladder { display: flex; gap: .25rem; margin-top: .75rem; }
+    .ladder i { flex: 1; height: .45rem; border-radius: .2rem; background: var(--line); transition: background .4s; }
+    .ladder i.on { background: var(--red); } .ladder.saved i { background: var(--sage); }
+    @media (prefers-reduced-motion: reduce) { .shake, .stamp.pop { animation: none; } .tile, .ladder i, #chart path.line, #chart .baseline, .seesaw #beam { transition: none; } }
+  </style>
+
+  <main class="min-h-screen" style="background: radial-gradient(ellipse at top, #1e2420 0%, var(--night) 60%);">
+    <div class="max-w-3xl mx-auto px-4 py-10">
+      <p class="kicker"><a class="ref" href="/daf/">Daf Yomi Arcade</a> · Arakhin 30 · ערכין ל׳</p>
+      <h1 class="frank text-4xl md:text-5xl font-black mt-2 t-ink">The Way Back</h1>
+      <p class="he text-2xl mt-2 t-gold">גְּאֻלָּה תִּהְיֶה לּוֹ</p>
+      <p class="t-mist mt-4 leading-relaxed">
+        A man who sells his ancestral field, or himself, can buy his way back. Arakhin 30 asks at what price, with what money, and why the Torah is so generous to him.
+        Read the price chart, bring money to two windows, and follow Rabbi Yosei bar Ḥanina’s sinner as he loses everything, then hear Abaye on why he still gets back.
+      </p>
+      <p class="mt-3 t-mist">Score: <span id="score" class="num t-gold font-bold">0</span> / <span id="max" class="num">0</span></p>
+
+      <!-- Station I -->
+      <section class="stn" aria-labelledby="h1s">
+        <p class="kicker">Station I · <a class="ref" href="https://www.sefaria.org/Arakhin.30a.7-19" target="_blank" rel="noopener">30a:7–19</a> · <a class="ref" href="https://www.sefaria.org/Arakhin.30b.13-16" target="_blank" rel="noopener">30b:13–16</a></p>
+        <h2 id="h1s" class="text-2xl font-bold t-ink mt-1">Tap the redemption price</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          When the original owner buys back his field, he pays for the years left until the Jubilee, but figured on <em>which</em> price?
+          Leviticus 25:27 says he “returns the remainder <strong>to the man</strong> to whom he sold it.” Rebbi reads it about a chain of buyers; Rabbi Dostai ben Yehuda about a field that rose or fell in value.
+          Each chart shows what happened. Tap the dot whose price the redemption is figured on.
+        </p>
+        <div class="card mt-4">
+          <div class="row" style="justify-content: space-between;">
+            <p class="kicker">Case <span id="cNo" class="num">1</span> of <span id="cOf" class="num">7</span> · according to <span id="cSage" class="t-gold"></span></p>
+            <span id="cIcon" class="text-2xl" aria-hidden="true">🌾</span>
+          </div>
+          <p id="cText" class="t-ink mt-2 leading-relaxed"></p>
+          <svg id="chart" class="mt-3" viewBox="0 0 600 250" role="group" aria-label="Price chart"></svg>
+          <div id="cFb" aria-live="polite"></div>
+          <div class="row mt-3"><button id="cNext" class="btn primary" hidden>Next case →</button></div>
+        </div>
+      </section>
+
+      <!-- Station II -->
+      <section class="stn" aria-labelledby="h2s">
+        <p class="kicker">Station II · <a class="ref" href="https://www.sefaria.org/Arakhin.30a.9" target="_blank" rel="noopener">30a:9</a> · <a class="ref" href="https://www.sefaria.org/Arakhin.30b.17-23" target="_blank" rel="noopener">30b:17–23</a></p>
+        <h2 id="h2s" class="text-2xl font-bold t-ink mt-1">Two windows</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          He has come up with the money. Will it be taken? Window one: the <strong>buyer</strong>, who bought his ancestral field. Window two: the <strong>Temple treasurer</strong>, holding the field he consecrated.
+          Stamp each window <span class="t-sage">TAKEN</span> or <span class="t-red">REFUSED</span>, then submit.
+        </p>
+        <div class="card mt-4">
+          <p class="kicker">Purse <span id="pNo" class="num">1</span> of 5</p>
+          <div id="purse" class="purse mt-2"></div>
+          <div class="windows mt-3">
+            <div class="win"><h3 class="t-ink">🧑‍🌾 The buyer</h3><div class="row mt-2" style="justify-content:center"><button class="btn" data-w="b" data-v="1">Take</button><button class="btn" data-w="b" data-v="0">Refuse</button></div><div id="stB" aria-live="polite"></div></div>
+            <div class="win"><h3 class="t-ink">🏛️ The Temple treasurer</h3><div class="row mt-2" style="justify-content:center"><button class="btn" data-w="t" data-v="1">Take</button><button class="btn" data-w="t" data-v="0">Refuse</button></div><div id="stT" aria-live="polite"></div></div>
+          </div>
+          <div class="row mt-3"><button id="pGo" class="btn primary" disabled>Submit both windows</button><button id="pNext" class="btn primary" hidden>Next purse →</button></div>
+          <div id="pFb" aria-live="polite"></div>
+        </div>
+
+        <h3 class="text-xl font-bold t-ink mt-8">Rabbi Shimon’s seesaw</h3>
+        <p class="t-mist mt-2 leading-relaxed">Why is the Temple so much easier? Rabbi Shimon: what the Torah gives on one side, it takes on the other. For each owner, tap the side the Torah <em>strengthened</em>.</p>
+        <div class="card mt-3">
+          <div class="row"><button class="btn on" data-own="sold">🧑‍🌾 He sold the field</button><button class="btn" data-own="cons">🏛️ He consecrated it</button></div>
+          <svg class="seesaw" viewBox="0 0 420 150" aria-hidden="true">
+            <polygon points="210,112 190,145 230,145" fill="#4a5560" />
+            <g id="beam">
+              <rect x="20" y="104" width="380" height="8" rx="4" fill="#8a7a4a" />
+              <rect x="20" y="62" width="120" height="42" rx="6" fill="#222a33" stroke="#353d47" />
+              <text x="80" y="80" text-anchor="middle">At the Jubilee</text><text id="sL" x="80" y="97" text-anchor="middle">?</text>
+              <rect x="280" y="62" width="120" height="42" rx="6" fill="#222a33" stroke="#353d47" />
+              <text x="340" y="80" text-anchor="middle">Ways to redeem</text><text id="sR" x="340" y="97" text-anchor="middle">?</text>
+            </g>
+          </svg>
+          <div class="row mt-2" style="justify-content:center"><button class="btn" data-side="jub">Strengthened: the Jubilee</button><button class="btn" data-side="red">Strengthened: the ways to redeem</button></div>
+          <div id="sFb" aria-live="polite"></div>
+        </div>
+
+        <h3 class="text-xl font-bold t-ink mt-8">The word “finds”</h3>
+        <p class="t-mist mt-2 leading-relaxed">
+          “And finds (<span class="he">וּמָצָא</span>) sufficient means” excludes money he already had. But for the accidental killer, “and finds his fellow” means a person who was there <em>from the start</em>. Rava: read each “finds” by its neighbor in the verse.
+          In each verse, tap the word that sets the meaning of <span class="he t-gold">וּמָצָא</span>.
+        </p>
+        <div class="card mt-3">
+          <p class="kicker">The field · <a class="ref" href="https://www.sefaria.org/Leviticus.25.26" target="_blank" rel="noopener">Lev. 25:26</a></p>
+          <div id="v1" class="row he mt-2" dir="rtl"></div>
+          <div id="v1Fb" aria-live="polite"></div>
+          <p class="kicker mt-5">The killer · <a class="ref" href="https://www.sefaria.org/Deuteronomy.19.5" target="_blank" rel="noopener">Deut. 19:5</a></p>
+          <div id="v2" class="row he mt-2" dir="rtl"></div>
+          <div id="v2Fb" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Station III -->
+      <section class="stn" aria-labelledby="h3s">
+        <p class="kicker">Station III · <a class="ref" href="https://www.sefaria.org/Arakhin.30b.3-12" target="_blank" rel="noopener">30b:3–12</a></p>
+        <h2 id="h3s" class="text-2xl font-bold t-ink mt-1">The emptying house</h2>
+        <p class="t-mist mt-2 leading-relaxed">
+          Rabbi Yosei bar Ḥanina reads Leviticus 25 as one man’s story. He trades in Sabbatical-year produce, a minor-looking offense, and each time he fails to repent the next passage happens to him.
+          Here is everything he has. Tap what he loses <strong>next</strong>.
+        </p>
+        <div class="card mt-4">
+          <div id="house" class="house"></div>
+          <div id="ladder" class="ladder" aria-hidden="true"></div>
+          <div id="hFb" aria-live="polite"></div>
+          <div class="row mt-3"><button id="hSave" class="btn primary" hidden>Is he lost for good? →</button></div>
+          <div id="hSaveFb"></div>
+        </div>
+        <div id="q3" class="mt-4"></div>
+      </section>
+
+      <!-- Station IV -->
+      <section class="stn" aria-labelledby="h4s">
+        <p class="kicker">Station IV · the rest of the page</p>
+        <h2 id="h4s" class="text-2xl font-bold t-ink mt-1">The mouse, the hole, and the bread</h2>
+        <div id="q4" class="mt-2"></div>
+      </section>
+
+      <section class="stn" aria-labelledby="hl">
+        <p class="kicker">Learn the real daf</p>
+        <h2 id="hl" class="text-2xl font-bold t-ink mt-1">Open the page</h2>
+        <ul class="t-mist mt-3 space-y-2 leading-relaxed">
+          <li><a class="ref" href="https://www.sefaria.org/Arakhin.30a" target="_blank" rel="noopener">Arakhin 30a</a> and <a class="ref" href="https://www.sefaria.org/Arakhin.30b" target="_blank" rel="noopener">30b</a> on Sefaria</li>
+          <li><a class="ref" href="https://www.sefaria.org/Leviticus.25.13-55" target="_blank" rel="noopener">Leviticus 25:13–55</a>, the chapter Rabbi Yosei bar Ḥanina reads as one man’s fall</li>
+          <li><a class="ref" href="https://www.sefaria.org/Leviticus.25.50-52" target="_blank" rel="noopener">Leviticus 25:50–52</a>, “many in the years… few in the years”</li>
+          <li><a class="ref" href="https://www.sefaria.org/Leviticus.27.19" target="_blank" rel="noopener">Leviticus 27:19</a>, “if he will indeed redeem” the consecrated field</li>
+          <li>Top commentaries:
+            {top.map((l, i) => (
+              <>{i > 0 && ' · '}<a class="ref" href={`https://www.sefaria.org/${(l.refs[0]?.ref || l.work).split(':')[0].replace(/ (\d+[ab])$/, '.$1').replace(/ /g, '_')}`} target="_blank" rel="noopener">{l.work}</a> <span class="t-mist">({l.count})</span></>
+            ))}
+          </li>
+          <li>Yesterday: which years count before a field may be redeemed. Play <a class="ref" href="/daf/arakhin-29">The Tally Stick</a>.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script is:inline>
+    const sref = (r, label) => `<a class="ref" href="https://www.sefaria.org/Arakhin.${r.replace(/–.*$/, (m) => '-' + m.slice(1))}" target="_blank" rel="noopener">${label || r}</a>`;
+    const vref = (book, r) => `<a class="ref" href="https://www.sefaria.org/${book}.${r.replace(':', '.')}" target="_blank" rel="noopener">${book.replace('_', ' ')} ${r}</a>`;
+    const $ = (id) => document.getElementById(id);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let score = 0, max = 0; const seen = new Set();
+    function award(key, ok) { if (seen.has(key)) return; seen.add(key); max++; if (ok) score++; $('score').textContent = score; $('max').textContent = max; }
+    function shake(el) { if (reduce) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+    let actx;
+    function tone(freq, dur, type, vol, when) {
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        const t = actx.currentTime + (when || 0), o = actx.createOscillator(), g = actx.createGain();
+        o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(vol || .15, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+        o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + .02);
+      } catch (e) {}
+    }
+    function chime(ok) { if (ok) { tone(660, .15); tone(880, .2, 'sine', .15, .08); } else tone(150, .25, 'square', .07); }
+    function quiz(boxId, items) {
+      const box = $(boxId);
+      box.innerHTML = items.map((it, i) => `<div class="qcard"><p class="t-ink leading-relaxed">${it.q}</p><div class="row mt-2">${it.o.map((o, j) => `<button class="btn" data-i="${i}" data-j="${j}">${o}</button>`).join('')}</div><div id="${boxId}f${i}"></div></div>`).join('');
+      box.querySelectorAll('button').forEach((b) => b.onclick = () => {
+        const it = items[+b.dataset.i], ok = +b.dataset.j === it.a;
+        box.querySelectorAll(`button[data-i="${b.dataset.i}"]`).forEach((x) => x.disabled = true);
+        b.classList.add(ok ? 'ok' : 'bad'); if (!ok) box.querySelector(`button[data-i="${b.dataset.i}"][data-j="${it.a}"]`).classList.add('ok');
+        award(boxId + b.dataset.i, ok); chime(ok);
+        $(`${boxId}f${b.dataset.i}`).innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${ok ? 'Right. ' : 'Not quite. '}${it.n}</div>`;
+      });
+    }
+
+    /* ---------- Station I: price chart ---------- */
+    // points: [label, value, kind]  kind: 'sale' (a price paid) or 'value' (what it is worth now)
+    const CASES = [
+      { sage: 'Rebbi', icon: '🌾', text: 'Reuven sells his field to Shimon for 100 dinars. Shimon resells it to Levi for 200. Now Reuven redeems it from Levi.',
+        pts: [['Reuven → Shimon', 100, 'sale'], ['Shimon → Levi', 200, 'sale'], ['Reuven redeems', null]], ans: [0],
+        n: 'He figures only with the first buyer, “to whom <strong>he</strong> sold it”: Reuven sold for 100, and Shimon’s markup is not his problem (' + sref('30a:7') + ', ' + sref('30a:10') + ').' },
+      { sage: 'Rebbi', icon: '🌾', text: 'This time Reuven sold to Shimon for 200, and Shimon resold to Levi for only 100. Reuven redeems from Levi.',
+        pts: [['Reuven → Shimon', 200, 'sale'], ['Shimon → Levi', 100, 'sale'], ['Reuven redeems', null]], ans: [1],
+        n: 'Now he figures with the last buyer. The extra words “<strong>to the man</strong>” point to the man who holds the field now, Levi, who paid 100 (' + sref('30a:8') + ', ' + sref('30a:11') + ').' },
+      { sage: 'Rabbi Dostai ben Yehuda', icon: '🌾', text: 'One sale only: Reuven sells to Shimon for 100. While Shimon holds it, the field climbs in value to 200.',
+        pts: [['Reuven → Shimon', 100, 'sale'], ['Worth now', 200, 'value'], ['Reuven redeems', null]], ans: [0],
+        n: 'He returns “the remainder” of what is in his hand: what remains of the 100 he received. The rise in value is ignored (' + sref('30a:12') + ').' },
+      { sage: 'Rabbi Dostai ben Yehuda', icon: '🌾', text: 'Reuven sells to Shimon for 200. The field loses value and is now worth 100.',
+        pts: [['Reuven → Shimon', 200, 'sale'], ['Worth now', 100, 'value'], ['Reuven redeems', null]], ans: [1],
+        n: '“The remainder” is now read as what remains of the <em>land’s</em> value: 100 (' + sref('30a:13') + '). Either way, the seller gets the lower number.' },
+      { sage: 'Rebbi', icon: '⚖️', text: 'Where they disagree: sold to Shimon for 200, resold to Levi for 100 when it was worth 100, and by redemption it is worth 200 again.',
+        pts: [['Reuven → Shimon', 200, 'sale'], ['Shimon → Levi', 100, 'sale'], ['Worth now', 200, 'value']], ans: [1],
+        n: 'Rebbi: the man holding it is Levi, who paid 100, so 100 (' + sref('30a:14') + ').' },
+      { sage: 'Rabbi Dostai ben Yehuda', icon: '⚖️', text: 'Same field, same history. Rabbi Dostai doesn’t care about the chain of buyers: only Reuven’s own sale price and the field’s value now.',
+        pts: [['Reuven → Shimon', 200, 'sale'], ['Shimon → Levi', 100, 'sale'], ['Worth now', 200, 'value']], ans: [0, 2],
+        n: 'Rabbi Dostai: the remainder of the original payment is 200, and what the land is worth now is also 200. Either way, 200 (' + sref('30a:14') + '). This is the practical difference between them. Both agree the verse is read to <em>help</em> the seller, learned from the Hebrew slave by the word “redemption” (' + sref('30a:15–16') + ').' },
+      { sage: 'Rav Naḥman bar Yitzḥak', icon: '⛓️', text: 'A Hebrew slave was sold for 100. During his years of service he became more valuable: 200. He redeems himself for the years left.',
+        pts: [['Sold himself', 100, 'sale'], ['Worth now', 200, 'value'], ['Redeems himself', null]], ans: [0],
+        n: '“If there are yet many <em>in</em> the years… from the money he was bought for”: if his value grew, he pays by the purchase price. And “if few remain <em>in</em> the years… according to his years”: if it fell, by his value now. Why “in the years” and not just “many years”? Because the verse is about value rising and falling over the years, not the number of years left (' + sref('30b:13–16') + '). Rav Yosef: “as if from Sinai.” The slave always pays the lower sum.' },
+    ];
+    const W = 600, H = 250, X0 = 80, X1 = 540, Y = (v) => 205 - (v / 200) * 150;
+    let ci = 0, cDone = false;
+    $('cOf').textContent = CASES.length;
+    function drawCase() {
+      const c = CASES[ci]; cDone = false;
+      $('cNo').textContent = ci + 1; $('cSage').textContent = c.sage; $('cIcon').textContent = c.icon; $('cText').textContent = c.text;
+      $('cFb').innerHTML = ''; $('cNext').hidden = true;
+      const xs = c.pts.map((_, i) => X0 + (i * (X1 - X0)) / (c.pts.length - 1));
+      const known = c.pts.map((p, i) => [xs[i], p[1]]).filter((p) => p[1] != null);
+      let s = '';
+      [0, 100, 200].forEach((v) => { s += `<line x1="50" x2="570" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a3139" /><text x="44" y="${Y(v) + 4}" text-anchor="end">${v}</text>`; });
+      s += `<text x="14" y="20">dinars</text>`;
+      s += `<path class="line" d="M${known.map((p) => p[0] + ',' + Y(p[1])).join(' L')}" />`;
+      s += `<line id="base" class="baseline" x1="50" x2="570" y1="0" y2="0" />`;
+      c.pts.forEach((p, i) => {
+        const x = xs[i];
+        s += `<text x="${x}" y="236" text-anchor="middle">${p[0]}</text>`;
+        if (p[1] == null) {
+          s += `<text x="${x}" y="${Y(100) + 4}" text-anchor="middle" style="font-size:26px">❓</text>`;
+        } else {
+          const y = Y(p[1]);
+          s += `<g class="pt" tabindex="0" role="button" data-i="${i}" aria-label="${p[0]}: ${p[1]} dinars"><circle class="ring" cx="${x}" cy="${y}" r="18" fill="transparent" stroke="transparent" stroke-width="2" /><circle class="dot" cx="${x}" cy="${y}" r="9" /><text class="val" x="${x}" y="${y - 16}" text-anchor="middle">${p[1]}${p[2] === 'sale' ? ' 🤝' : ' 📈'}</text></g>`;
+        }
+      });
+      const svg = $('chart'); svg.innerHTML = s;
+      const path = svg.querySelector('path.line');
+      if (!reduce) { path.style.transition = 'none'; path.style.strokeDashoffset = 1000; void path.getBoundingClientRect(); path.style.transition = ''; path.style.strokeDashoffset = 0; }
+      svg.querySelectorAll('.pt').forEach((g) => {
+        g.onclick = () => pickPoint(g);
+        g.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickPoint(g); } };
+      });
+    }
+    function pickPoint(g) {
+      if (cDone) return;
+      const c = CASES[ci], i = +g.dataset.i, ok = c.ans.includes(i);
+      award('c' + ci, ok); chime(ok);
+      if (!ok) { g.classList.add('bad'); shake($('chart')); }
+      cDone = true;
+      $('chart').querySelectorAll('.pt').forEach((x) => { if (c.ans.includes(+x.dataset.i)) x.classList.add('ok'); });
+      const v = c.pts[c.ans[0]][1], base = $('base');
+      base.setAttribute('y1', Y(v)); base.setAttribute('y2', Y(v)); base.classList.add('on');
+      $('cFb').innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${ok ? 'Right: ' : 'Not quite: '}<strong>${v} dinars.</strong> ${c.n}</div>`;
+      if (ci < CASES.length - 1) $('cNext').hidden = false;
+      else $('cFb').insertAdjacentHTML('beforeend', '<div class="note warn">The pattern: every reading lands on the <strong>lower</strong> number. The Torah is lenient with the one who redeems, whether field or slave. And the baraita extends it from a slave sold to a gentile to one sold to a Jew, via “hired worker” in both passages (' + sref('30a:19') + ').</div>');
+    }
+    $('cNext').onclick = () => { ci++; drawCase(); };
+    drawCase();
+
+    /* ---------- Station II: windows ---------- */
+    const PURSES = [
+      { i: '🌱', t: '<strong>A good season.</strong> His own earnings, money he didn’t have when he sold.', b: 1, tt: 1,
+        n: 'Both windows take it. This is exactly “and his hand <em>prospers</em> and he <em>finds</em> sufficient means” (' + sref('30b:17–18') + ').' },
+      { i: '🤝', t: '<strong>A loan from a friend.</strong> He borrows the full price.', b: 0, tt: 1,
+        n: '“His hand prospers”: his <em>own</em> hand, so he may not borrow to redeem from the buyer (' + sref('30b:17') + '). But for a consecrated field, “if he will <em>indeed</em> redeem” (<span class="he">גָּאֹל יִגְאַל</span>) allows a loan (' + sref('30b:21') + ').' },
+      { i: '🧭', t: '<strong>He sells a distant field</strong> he already owned, to redeem the one he sold nearby.', b: 0, tt: 1,
+        n: '“And <em>finds</em>” excludes means he already had when he sold (' + sref('30b:18') + '). The Temple takes it: “in any of these ways” (' + sref('30a:9') + ').' },
+      { i: '🪨', t: '<strong>He sells a poor field</strong> he already owned, to redeem his good one.', b: 0, tt: 1,
+        n: 'Same rule: existing property, not newly found means (' + sref('30b:18') + '). The Temple takes it (' + sref('30a:9') + ').' },
+      { i: '½', t: '<strong>Half now,</strong> half next year.', b: 0, tt: 1,
+        n: '“<em>Sufficient</em> means to redeem it”: enough for all of it. No partial redemption from the buyer (' + sref('30b:18') + '). From the Temple, “indeed redeem” permits partial redemption (' + sref('30b:21') + ').' },
+    ];
+    let pi = 0, pick = { b: null, t: null }, pDone = false;
+    function stampHtml(v, ok) { return `<span class="stamp pop ${v ? 't-sage' : 't-red'}">${v ? 'TAKEN' : 'REFUSED'}</span>${ok === undefined ? '' : `<div class="text-sm mt-1 ${ok ? 't-sage' : 't-red'}">${ok ? '✓' : '✗ wrong window'}</div>`}`; }
+    function drawPurse() {
+      const p = PURSES[pi]; pick = { b: null, t: null }; pDone = false;
+      $('pNo').textContent = pi + 1;
+      $('purse').innerHTML = `<span class="text-4xl" aria-hidden="true">${p.i}</span><span class="t-ink leading-relaxed">${p.t}</span>`;
+      $('stB').innerHTML = ''; $('stT').innerHTML = ''; $('pFb').innerHTML = ''; $('pGo').disabled = true; $('pGo').hidden = false; $('pNext').hidden = true;
+      document.querySelectorAll('[data-w]').forEach((b) => { b.classList.remove('on'); b.disabled = false; });
+    }
+    document.querySelectorAll('[data-w]').forEach((btn) => btn.onclick = () => {
+      if (pDone) return;
+      const w = btn.dataset.w, v = +btn.dataset.v; pick[w] = v;
+      document.querySelectorAll(`[data-w="${w}"]`).forEach((x) => x.classList.toggle('on', x === btn));
+      $(w === 'b' ? 'stB' : 'stT').innerHTML = stampHtml(v);
+      tone(v ? 220 : 110, .12, 'triangle', .2);
+      $('pGo').disabled = pick.b === null || pick.t === null;
+    });
+    $('pGo').onclick = () => {
+      const p = PURSES[pi], okB = pick.b === p.b, okT = pick.t === p.tt; pDone = true;
+      award('p' + pi, okB && okT); chime(okB && okT);
+      $('stB').innerHTML = stampHtml(pick.b, okB); $('stT').innerHTML = stampHtml(pick.t, okT);
+      document.querySelectorAll('[data-w]').forEach((b) => b.disabled = true);
+      $('pFb').innerHTML = `<div class="note ${okB && okT ? 'ok' : 'no'}">Buyer: <strong>${p.b ? 'taken' : 'refused'}</strong>. Temple: <strong>${p.tt ? 'taken' : 'refused'}</strong>. ${p.n}</div>`;
+      $('pGo').hidden = true;
+      if (pi < PURSES.length - 1) $('pNext').hidden = false;
+      else $('pFb').insertAdjacentHTML('beforeend', '<div class="note warn">The mishna’s summary: here the law is stricter for redeeming from an ordinary person than from the Temple treasury (' + sref('30a:9') + '). Why? Ask Rabbi Shimon, below.</div>');
+    };
+    $('pNext').onclick = () => { pi++; drawPurse(); };
+    drawPurse();
+
+    // seesaw
+    const OWN = {
+      sold: { ans: 'jub', tilt: -9, L: 'returns to him ✓', R: 'restricted ✗',
+        n: 'The seller’s power was strengthened at the Jubilee: unredeemed, the field comes back to him anyway. So his power was weakened in redeeming: no loan, no partial payment (' + sref('30b:22') + ').' },
+      cons: { ans: 'red', tilt: 9, L: 'goes to priests ✗', R: 'loan, partial ✓',
+        n: 'The consecrator’s power was weakened at the Jubilee: unredeemed, the field goes to the priests and never returns to him. So his power was strengthened in redeeming: he may borrow and redeem part (' + sref('30b:23') + ').' },
+    };
+    let own = 'sold';
+    document.querySelectorAll('[data-own]').forEach((b) => b.onclick = () => {
+      own = b.dataset.own; document.querySelectorAll('[data-own]').forEach((x) => x.classList.toggle('on', x === b));
+      $('beam').style.transform = ''; $('sL').textContent = '?'; $('sR').textContent = '?'; $('sFb').innerHTML = '';
+      document.querySelectorAll('[data-side]').forEach((x) => { x.disabled = false; x.classList.remove('ok', 'bad'); });
+    });
+    document.querySelectorAll('[data-side]').forEach((b) => b.onclick = () => {
+      const o = OWN[own], ok = b.dataset.side === o.ans;
+      award('s' + own, ok); chime(ok);
+      document.querySelectorAll('[data-side]').forEach((x) => { x.disabled = true; if (x.dataset.side === o.ans) x.classList.add('ok'); });
+      if (!ok) b.classList.add('bad');
+      $('beam').style.transform = `rotate(${o.tilt}deg)`; $('sL').textContent = o.L; $('sR').textContent = o.R;
+      $('sFb').innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${ok ? 'Right. ' : 'Not quite. '}${o.n}${own === 'sold' ? ' Now try “He consecrated it.”' : ''}</div>`;
+    });
+
+    // finds
+    function verse(boxId, words, target, n, key) {
+      const box = $(boxId); let done = false;
+      box.innerHTML = words.map((w, i) => `<button class="chip" data-i="${i}"${w === 'וּמָצָא' ? ' disabled style="border-color:var(--gold);color:var(--gold)!important;cursor:default"' : ''}>${w}</button>`).join('');
+      box.querySelectorAll('button:not([disabled])').forEach((b) => b.onclick = () => {
+        if (done) return; done = true;
+        const ok = target.includes(+b.dataset.i);
+        award(key, ok); chime(ok);
+        b.classList.add(ok ? 'ok' : 'bad');
+        box.querySelectorAll('button').forEach((x) => { if (target.includes(+x.dataset.i)) x.classList.add('ok'); x.disabled = true; });
+        $(boxId + 'Fb').innerHTML = `<div class="note ${ok ? 'ok' : 'no'}">${ok ? 'Right. ' : 'Not quite. '}${n}</div>`;
+      });
+    }
+    verse('v1', ['וְהִשִּׂיגָה', 'יָדוֹ', 'וּמָצָא', 'כְּדֵי', 'גְאֻלָּתוֹ'], [0],
+      'Like “<span class="he">וְהִשִּׂיגָה יָדוֹ</span>” (his hand prospers), which is something that happens <em>now</em>, “finds” here means money that came to him now, not property he already had (' + sref('30b:20') + ').', 'v1');
+    verse('v2', ['וַאֲשֶׁר', 'יָבֹא', 'אֶת', 'רֵעֵהוּ', 'בַיַּעַר', 'לַחְטֹב', 'עֵצִים', '…', 'וּמָצָא', 'אֶת', 'רֵעֵהוּ', 'וָמֵת'], [4],
+      'Like “<span class="he">בַיַּעַר</span>” (the forest), which is there from the start, “finds” here means a person who was there from the start. So Rabbi Eliezer exempts from exile one who stuck his head out after the stone left the thrower’s hand (' + sref('30b:19–20') + ').', 'v2');
+
+    /* ---------- Station III: the emptying house ---------- */
+    const STEPS = [
+      { i: '🏺', t: 'His movables', v: 'Lev. 25:14', n: 'Right after “in this Jubilee year you shall return” comes “if you sell something to your neighbor or buy <em>from your neighbor’s hand</em>”: something passed hand to hand, movables (' + sref('30b:4') + ').' },
+      { i: '🌾', t: 'His ancestral field', v: 'Lev. 25:25', n: 'He feels no remorse, so: “if your brother becomes poor and sells part of his ancestral land” (' + sref('30b:5') + ').' },
+      { i: '🏠', t: 'His house', v: 'Lev. 25:29', n: '“If a man sells a dwelling house in a walled city” (' + sref('30b:6') + '). Why does the text switch from “no remorse” to “no awareness” here? Rav Huna: once a man sins and repeats it, it becomes <em>as if</em> permitted to him. He no longer notices (' + sref('30b:6–7') + ').' },
+      { i: '👧', t: 'His daughter, as a maidservant', v: 'Ex. 21:7', trap: 4, n: 'She isn’t in Leviticus at all, yet she comes <em>before</em> the loan. A man would rather sell his daughter than borrow at interest: her redemption price shrinks every year, while an interest debt only grows. So anyone who borrows at interest has already sold his daughter (' + sref('30b:9') + ').' },
+      { i: '📜', t: 'He borrows at interest', v: 'Lev. 25:35–36', n: '“If your brother becomes poor… you shall take no interest” (' + sref('30b:8') + ').' },
+      { i: '🧑', t: 'Himself, to a Jew', v: 'Lev. 25:39', n: '“If your brother becomes poor with you and sells himself to you” (' + sref('30b:10') + ').' },
+      { i: '🧳', t: 'Himself, to a convert', v: 'Lev. 25:47', n: 'Not just to a born Jew: “and sells himself to the <em>stranger</em>” (' + sref('30b:10') + ').' },
+      { i: '🏕️', t: 'Himself, to a ger toshav', v: 'Lev. 25:47', n: '“…to a <em>resident</em> stranger with you”: a gentile who keeps the seven Noahide laws (' + sref('30b:10') + ').' },
+      { i: '👥', t: 'Himself, to a ger’s idolatrous family', v: 'Lev. 25:47', n: '“Or to the offshoot of a stranger’s family”: the ger toshav’s gentile relatives, who worship idols (' + sref('30b:11') + ').' },
+      { i: '🗿', t: 'Himself, as a servant of an idol’s temple', v: 'Lev. 25:47', n: '“To the <em>eker</em> (root) of a stranger’s family”: he is sold to work for idolatry itself. The bottom (' + sref('30b:11') + ').' },
+    ];
+    let hi = 0; const order = STEPS.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    $('house').innerHTML = order.map((i) => `<button class="tile" data-i="${i}"><b aria-hidden="true">${STEPS[i].i}</b><span>${STEPS[i].t}</span></button>`).join('');
+    $('ladder').innerHTML = STEPS.map(() => '<i></i>').join('');
+    $('hFb').innerHTML = '<div class="note warn">He has just traded in Sabbatical-year produce, and hasn’t repented. What goes first?</div>';
+    $('house').querySelectorAll('.tile').forEach((b) => b.onclick = () => {
+      const i = +b.dataset.i; if (b.disabled) return;
+      if (i === hi) {
+        award('h' + hi, !seen.has('hx' + hi)); chime(true);
+        b.classList.add('lost'); b.disabled = true; b.setAttribute('aria-label', STEPS[i].t + ': lost');
+        $('ladder').children[hi].classList.add('on');
+        tone(330 - hi * 22, .35, 'triangle', .12);
+        $('hFb').innerHTML = `<div class="note ok"><strong>${STEPS[i].i} ${STEPS[i].t}</strong> · ${STEPS[i].v}. ${STEPS[i].n}</div>`;
+        hi++;
+        if (hi === STEPS.length) $('hSave').hidden = false;
+      } else {
+        if (!seen.has('hx' + hi)) { seen.add('hx' + hi); }
+        chime(false); shake(b);
+        const hint = (STEPS[hi].trap && i === STEPS[hi].trap)
+          ? 'Not yet. Leviticus mentions the loan next, but the Gemara says something else goes before it. Think: which debt shrinks, and which grows?'
+          : 'Not yet. Follow the order of the passages in Leviticus 25.';
+        $('hFb').innerHTML = `<div class="note no">${hint}</div>`;
+      }
+    });
+    $('hSave').onclick = () => {
+      $('hSave').hidden = true; $('ladder').classList.add('saved');
+      $('house').querySelectorAll('.tile').forEach((t, k) => setTimeout(() => t.classList.add('back'), reduce ? 0 : k * 90));
+      [523, 659, 784, 1046].forEach((f, k) => tone(f, .3, 'sine', .12, k * .12));
+      $('hSaveFb').innerHTML = '<div class="note ok">No. The school of Rabbi Yishmael: since he sold himself to an idol’s temple, should we throw a stone after the fallen? The verse says “<span class="he">גְּאֻלָּה תִּהְיֶה לּוֹ</span>”, he shall have redemption (' + sref('30b:12') + '). Abaye’s point: the Torah wants him back, so it is lenient with him, and the field’s redemption learns from his.</div>';
+    };
+    quiz('q3', [
+      { q: 'A Sage pushed back on Abaye: this man fell <em>because of his sins</em>. So shouldn’t his redemption be figured strictly?', o: ['Yes, and the Gemara accepts that', 'Rav Naḥman bar Yitzḥak: “many <em>in</em> the years” proves the slave pays the lower sum', 'Abaye answers that slaves never sin'], a: 1,
+        n: 'The Gemara grants that “redemption shall be his” might only keep him from assimilating, so the proof comes from the verses’ wording: “in the years” means value rising or falling in the years (' + sref('30b:12–16') + ').' },
+      { q: 'Rav Huna: “once a person commits a transgression and repeats it, it is permitted to him.” Permitted?', o: ['Yes, a second violation removes the prohibition', 'No: it becomes <em>as if</em> permitted to him. He stops feeling it as a sin'], a: 1,
+        n: 'Can it enter your mind that it’s actually permitted? Rather, it becomes like something permitted in his eyes (' + sref('30b:7') + ').' },
+      { q: 'Before all this, Abaye’s proof that the Torah favors the slave: “because he fares well <em>with you</em>” (Deut. 15:16). What does it require?', o: ['His food, drink and bedding equal to the master’s', 'That he live in the master’s house', 'That he be paid a wage'], a: 0,
+        n: 'No fine bread for you and coarse bread for him, no aged wine for you and new wine for him, no soft bed for you and straw for him. Hence: one who buys a Hebrew slave buys a master for himself (' + sref('30b:2') + ').' },
+    ]);
+
+    /* ---------- Station IV ---------- */
+    quiz('q4', [
+      { q: 'A Jew sells his slave abroad, and the buyer must free him without a refund. Abaye: why fine the buyer and not the seller? Rav Yosef: “It is not the mouse that steals, it is the <span class="he">חוֹרָא</span>, the hole.” Abaye: “If not for the mouse, how would the hole get it?” How does Rav Yosef settle it?', o: ['Penalize the seller: he started it', 'Penalize where the forbidden thing is now: the buyer holds the slave', 'Split the loss'], a: 1,
+        n: 'Both are at fault, but it is reasonable to impose the fine where the prohibited item is found: with the buyer, who has the slave (' + sref('30a:2–3') + ').' },
+      { q: 'Why didn’t Rav Anan learn anything from Shmuel’s “a field sold in the Jubilee year is not sold”?', o: ['He didn’t know which Jubilee', 'Shmuel might mean the money is a <em>gift</em>, as Shmuel says when a man “betroths” his sister', 'Shmuel retracted it'], a: 1,
+        n: 'For a man who “betroths” his sister, Rav says the money is returned and Shmuel says it is a gift. So Shmuel’s ruling on the field is ambiguous. And Rav Anan hadn’t learned the baraita that settles it (' + sref('30a:1') + ').' },
+      { q: 'If a fallow year counts toward the buyer’s two years, why must the mishna also say a plowed-but-unsown year counts?', o: ['It doesn’t need to', 'So you won’t think the seller must pay the buyer for the plowing before he leaves', 'Plowing is forbidden'], a: 1,
+        n: 'The mishna teaches that the seller owes nothing for the improvement (' + sref('30a:4–5') + ').' },
+      { q: 'Rabbi Eliezer: sold full of produce before Rosh HaShana, redeemed after two years. Can the seller say “leave it full, as I left it for you”?', o: ['Yes', 'No: “by the number of <em>years</em> of crops”. Sometimes a buyer eats three crops in two years'], a: 1,
+        n: 'The price is by years, not by crops (' + sref('30a:6') + ', on Lev. 25:15).' },
+      { q: 'Field sold for 100 dinars with 10 years to the Jubilee; the owner redeems with 4 years left. What does he pay?', o: ['100', '60', '40'], a: 2,
+        n: 'The mishna: he figures 10 dinars a year and pays for the years left, 4 × 10 = 40 (' + sref('30a:7') + ').' },
+    ]);
+  </script>
+</Layout>
