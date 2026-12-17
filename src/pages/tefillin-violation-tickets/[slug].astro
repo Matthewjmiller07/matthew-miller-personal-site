@@ -1,6 +1,7 @@
 ---
 // Where a printed Tefillin Violation Ticket's QR code lands: the issue, the shiur's ruling, the
 // sources, and that section of the shiur's Sofer.ai transcript (the whole shiur loads on demand).
+import Layout from '../../layouts/Layout.astro';
 import { ticketData, excerpt, clock, safeTranscript, sefariaUrl, type Ticket } from '../../lib/tefillin-tickets';
 
 export function getStaticPaths() {
@@ -20,75 +21,58 @@ const date = new Date(meta.date + 'T12:00:00Z').toLocaleDateString('en-GB', { da
 
 const title = `${ticket.code} ${ticket.title} | Tefillin Violation Tickets`;
 const description = `${ticket.desc} What Shiur ${ticket.shiur} of the SCP Hilchot Tefillin chabura says, with the sources and the transcript.`;
-const url = `https://theothermatthewmiller.com/tefillin-violation-tickets/${ticket.slug}`;
 ---
 
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="color-scheme" content="light dark" />
-  <title>{title}</title>
-  <meta name="description" content={description} />
-  <meta property="og:title" content={title} />
-  <meta property="og:description" content={description} />
-  <meta property="og:url" content={url} />
-  <meta property="og:type" content="article" />
-  <link rel="canonical" href={url} />
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;900&family=IBM+Plex+Mono:wght@400;600;700&family=Inter:wght@400;500;600&family=Frank+Ruhl+Libre:wght@400;500&display=swap" rel="stylesheet" />
-  <style>
-    :root{--bg:#f4f1ea;--surface:#fffdf8;--ink:#141310;--muted:#6b675e;--line:#e2ddd1;--navy:#0f2040;--orange:#e85d1a;--soft:#fff0e8;--receipt:#fffef9}
-    @media (prefers-color-scheme: dark){:root{--bg:#0e0f11;--surface:#17181a;--ink:#f2efe8;--muted:#a8a29a;--line:#2c2d30;--soft:#2a1a12}}
-    *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.55}
-    a{color:inherit}
-    .wrap{max-width:820px;margin:0 auto;padding:18px 18px 64px}
-    .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.06em}
-    .top a{text-decoration:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 12px;display:inline-block}
-    .stub{background:var(--receipt);color:#111;font-family:"IBM Plex Mono",monospace;padding:22px 20px 26px;margin-top:16px;border-radius:3px;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.12)}
-    .stub:after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:9px;background:linear-gradient(-45deg,transparent 7px,var(--receipt) 0) 0 0/18px 18px,linear-gradient(45deg,transparent 7px,var(--receipt) 0) 9px 0/18px 18px}
-    .stub .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#555}
-    .stub h1{font-family:Archivo,system-ui,sans-serif;font-weight:900;font-size:clamp(28px,6vw,44px);line-height:1;letter-spacing:-.02em;margin:8px 0 6px}
-    .stub .he{font-family:"Frank Ruhl Libre",serif;font-size:22px;direction:rtl}
-    .stub hr{border:none;border-top:1.5px dashed #222;margin:14px 0}
-    .stub .line{display:flex;justify-content:space-between;gap:12px;font-size:13px}
-    .stub .line b{text-align:right}
-    h2{font-family:Archivo,system-ui,sans-serif;font-size:24px;letter-spacing:-.01em;margin:40px 0 10px}
-    .ruling{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:12px;padding:16px 18px;font-size:16.5px}
-    .src{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:10px}
-    .src .ref{font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:700;color:var(--orange)}
-    .src .he{font-family:"Frank Ruhl Libre",serif;font-size:19px;line-height:1.7;direction:rtl;text-align:right;margin:8px 0 6px}
-    .src .en{color:var(--muted);font-size:14.5px;margin:0}
-    .meta{color:var(--muted);font-size:14px;margin:0 0 12px}
-    .tx p{margin:0;padding:10px 0 10px 64px;position:relative;border-top:1px solid var(--line);font-size:15.5px}
-    .tx p .ts{position:absolute;left:0;top:11px;font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--orange);font-weight:700}
-    .tx p.ctx{opacity:.55}
-    .tx p.hit{background:var(--soft)}
-    .tx p.now{outline:2px solid var(--orange);outline-offset:-2px;border-radius:6px}
-    .tx p .ts{cursor:pointer}
-    .listen{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:18px;position:sticky;top:8px;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.06)}
-    .listen .lk{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--orange);margin-bottom:8px}
-    .listen audio{width:100%}
-    .btn{display:inline-block;border:none;border-radius:12px;padding:12px 16px;font-weight:700;font-size:14px;cursor:pointer;background:var(--navy);color:#fff;text-decoration:none;min-height:44px;margin-top:14px}
-    .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
-    .more{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-    .more a{display:block;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;font-size:14px}
-    .more a b{font-family:"IBM Plex Mono",monospace;color:var(--orange);font-size:12px;display:block}
-    footer{margin-top:44px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:13px}
-    @media(max-width:560px){.tx p{padding-left:0;padding-top:28px}.more{grid-template-columns:1fr}}
-  </style>
-</head>
-<body>
+<Layout title={title} description={description}>
+<style is:global>
+.tvt{--bg:transparent;--surface:#1f2937;--surface2:#273244;--ink:#f3f4f6;--muted:#9ca3af;--line:#374151;--navy:#0e7490;--orange:#fb923c;--orange-soft:#3a2416;--soft:#3a2416;--gold:#fbbf24;--receipt:#fffef9;--receipt-ink:#111;--radius:18px;}
+.tvt,.tvt *{box-sizing:border-box}
+.tvt{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.55}
+.tvt a{color:inherit}
+.tvt .wrap{max-width:820px;margin:0 auto;padding:18px 18px 64px}
+.tvt .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;letter-spacing:.06em}
+.tvt .top a{text-decoration:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 12px;display:inline-block}
+.tvt .stub{background:var(--receipt);color:#111;font-family:"JetBrains Mono",ui-monospace,monospace;padding:22px 20px 26px;margin-top:16px;border-radius:3px;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.tvt .stub:after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:9px;background:linear-gradient(-45deg,transparent 7px,var(--receipt) 0) 0 0/18px 18px,linear-gradient(45deg,transparent 7px,var(--receipt) 0) 9px 0/18px 18px}
+.tvt .stub .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#555}
+.tvt .stub h1{font-family:Inter,system-ui,sans-serif;font-weight:900;font-size:clamp(28px,6vw,44px);line-height:1;letter-spacing:-.02em;margin:8px 0 6px}
+.tvt .stub .he{font-family:"Frank Ruhl Libre",serif;font-size:22px;direction:rtl}
+.tvt .stub hr{border:none;border-top:1.5px dashed #222;margin:14px 0}
+.tvt .stub .line{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.tvt .stub .line b{text-align:right}
+.tvt h2{font-family:Inter,system-ui,sans-serif;font-size:24px;letter-spacing:-.01em;margin:40px 0 10px}
+.tvt .ruling{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:12px;padding:16px 18px;font-size:16.5px}
+.tvt .src{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:10px}
+.tvt .src .ref{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;font-weight:700;color:var(--orange)}
+.tvt .src .he{font-family:"Frank Ruhl Libre",serif;font-size:19px;line-height:1.7;direction:rtl;text-align:right;margin:8px 0 6px}
+.tvt .src .en{color:var(--muted);font-size:14.5px;margin:0}
+.tvt .meta{color:var(--muted);font-size:14px;margin:0 0 12px}
+.tvt .tx p{margin:0;padding:10px 0 10px 64px;position:relative;border-top:1px solid var(--line);font-size:15.5px}
+.tvt .tx p .ts{position:absolute;left:0;top:11px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;color:var(--orange);font-weight:700}
+.tvt .tx p.ctx{opacity:.55}
+.tvt .tx p.hit{background:var(--soft)}
+.tvt .tx p.now{outline:2px solid var(--orange);outline-offset:-2px;border-radius:6px}
+.tvt .tx p .ts{cursor:pointer}
+.tvt .listen{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:18px;position:sticky;top:8px;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+.tvt .listen .lk{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--orange);margin-bottom:8px}
+.tvt .listen audio{width:100%}
+.tvt .btn{display:inline-block;border:none;border-radius:12px;padding:12px 16px;font-weight:700;font-size:14px;cursor:pointer;background:var(--navy);color:#fff;text-decoration:none;min-height:44px;margin-top:14px}
+.tvt .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.tvt .more{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tvt .more a{display:block;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;font-size:14px}
+.tvt .more a b{font-family:"JetBrains Mono",ui-monospace,monospace;color:var(--orange);font-size:12px;display:block}
+.tvt footer{margin-top:44px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:13px}
+@media(max-width:560px){.tvt .tx p{padding-left:0;padding-top:28px}
+.tvt .more{grid-template-columns:1fr}}
+</style>
+<main class="tvt">
 <div class="wrap">
   <nav class="top">
     <a href="/tefillin-violation-tickets/codebook">← The codebook</a>
     <a href="/tefillin-violation-tickets/">🧾 Issue a ticket</a>
   </nav>
 
-  <section class="stub">
+  <section class="stub on-light">
     <div class="k">Tefillin Patrol · Citation lookup</div>
     <h1>{ticket.code} {ticket.title}</h1>
     <div class="he">{ticket.he}</div>
@@ -183,5 +167,5 @@ const url = `https://theothermatthewmiller.com/tefillin-violation-tickets/${tick
     };
   })();
 </script>
-</body>
-</html>
+</main>
+</Layout>

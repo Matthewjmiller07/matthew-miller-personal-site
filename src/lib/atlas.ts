@@ -72,7 +72,7 @@ const RULES: [RegExp, string][] = [
   [/^\/(929|parasha-sheet)(\/|$)|^\/3d\/(parsha|plagues)$/, 'tanakh'],
   [/^\/(mega-bible|mega-bible\/ki|literary-bible|painted-torah|genealogies|kings-names|kohelet|psalm-emotions|haftarah-explorer|parsha-art|parsha-explorer|parasha|shnayim|bible-coins|biblical-timelines|graetz|sefaria-memory|my-brothers)$/, 'tanakh'],
   [/^\/(zmanim-widget|3d-print-tools\/leshem-yichud|calendars)(\/|$)/, 'practice'],
-  [/^\/(mega|mega-siddur|siddur|mega-mishnah|mega-maimonides|rambam-sun|yad|omer|zmanim|zmanim-watchface|bracha|kosher-scanner|kashrus-publications|cheese|tefillin-trials|tefillin-trials\/lite|tefillin-trials\/knots|tefillin-violation-tickets\/codebook|jewish-learning-hub|moreh|coffee)$/, 'practice'],
+  [/^\/(mega|mega-siddur|siddur|mega-mishnah|mega-maimonides|rambam-sun|yad|omer|zmanim|zmanim-watchface|bracha|kosher-scanner|kashrus-publications|cheese|tefillin-trials|tefillin-trials\/lite|tefillin-trials\/knots|tefillin-violation-tickets|tefillin-violation-tickets\/codebook|jewish-learning-hub|moreh|coffee)$/, 'practice'],
   [/^\/(israel|kolnoa|balashon|aptonyms)(\/|$)/, 'israel'],
   [/^\/(kosher-cafes|imported-foods|tourism-library|oleh-car|kids-in-wartime|lost-in-translation|trees|produce)$/, 'israel'],
   [/^\/(air-quality|arxiv-feed|chess-puzzle|chicago-pulse|crypto-vibes|github-trending|hn-live|iss-now|live-sports|on-this-day|quake-watch|radio-world|sky-above|solar-watch|wiki-pulse|world-pulse|weather|weather-avatar)$/, 'pulse'],
@@ -93,7 +93,7 @@ const BRIGHT: Record<string, 2 | 3> = {
   '/jewish-home-of-the-future': 3, '/micrography': 2, '/shas-art': 2, '/about': 3, '/projects': 2, '/newsletter': 3, '/writings': 2,
   '/services': 2, '/parenting': 2, '/kids': 2, '/ross': 2, '/videos': 2, '/books': 2, '/calendars': 2,
   '/warmhouse': 2, '/ready-set-go': 2, '/literary-bible': 2, '/phds-on-the-parsha': 2, '/thanksgiving': 2,
-  '/my-brothers': 2,
+  '/my-brothers': 2, '/tefillin-violation-tickets': 2,
 };
 
 const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
@@ -105,6 +105,8 @@ const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
   '/trees': { title: 'Israel’s Urban Forest', desc: 'Tree canopy data for Israeli cities.' },
   '/jj': { title: 'Against the Thirteen Principles', desc: 'The Podcast of Jewish Ideas, sorted by which of the Thirteen Principles each episode pushes on.' },
   '/tefillin-trials': { title: 'Hineni: The Tefillin Trials' },
+  '/tefillin-violation-tickets': { title: 'Tefillin Violation Tickets', desc: 'Print a joke ticket for a tefillin mistake on a pocket printer; its QR code opens the shiur on it, with sources, audio and transcript.' },
+  '/tefillin-violation-tickets/codebook': { title: 'The Tefillin Violation Codebook', desc: 'Every tefillin violation ticket by Shulchan Aruch siman, each with its shiur section.' },
   '/tefillin-trials/knots': { title: 'The Knot Explorer', desc: 'Every way to tie the shel yad and keep its yud by the bayit, on a 3D arm: Ashkenaz, Sefard, Chabad, the Chazon Ish and more.' },
   '/tefillin-trials/lite': { title: 'Hineni Lite (and VR)', desc: 'The Tefillin Trials on plain three.js: every shiur a level, fast on any phone, playable in a VR headset.' },
   '/transcriptions/breitowitz-qa': { title: 'Rabbi Breitowitz Q&A', desc: 'Rabbi Yitzchak Breitowitz’s Q&A sessions, transcribed and searchable.' },
@@ -161,6 +163,7 @@ const KEYWORDS: Record<string, string> = {
   '/tefillin-trials': 'tefillin game hineni shiur yad keha hefsek chatzitzah amputee 3d',
   '/tefillin-trials/knots': 'tefillin knot kesher yud shel yad retzuot straps chabad sefard ashkenaz 3d model',
   '/tefillin-trials/lite': 'tefillin game vr virtual reality headset quest webxr lite fast shiur',
+  '/tefillin-violation-tickets': 'tefillin violation tickets citation ticket joke receipt thermal printer goojprt bluetooth qr code shiur audio gabbai',
   '/tefillin-violation-tickets/codebook': 'tefillin violation tickets citation joke receipt printer qr code shiur transcript sofer hefsek shel rosh hairline siman shulchan aruch orach chayim 25 27',
 };
 
