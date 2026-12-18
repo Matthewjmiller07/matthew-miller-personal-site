@@ -4,13 +4,15 @@ const objects=JSON.parse(readFileSync('src/data/future-home.json','utf8'));
 const ids=new Set(), families=new Set();
 assert(objects.length);
 for(const o of objects){
-  for(const key of ['id','name','title','room','source','inventor','family','date','original','design','test','url'])assert(o[key]?.trim(),key);
+  for(const key of ['id','name','title','room','date','original','design','test',...(o.concept?[]:['source','inventor','family','url'])])assert(o[key]?.trim(),key);
   assert(/^[a-z][a-z0-9-]*$/.test(o.id)&&!ids.has(o.id),o.id);
   ids.add(o.id);
-  const family=o.family.replace(/[^a-z0-9]/gi,'').toUpperCase();
-  assert(family&&!families.has(family),family);
-  families.add(family);
-  assert(['Entryway','Kitchen','Living room','Dining room'].includes(o.room));
+  if(!o.concept){
+    const family=o.family.replace(/[^a-z0-9]/gi,'').toUpperCase();
+    assert(family&&!families.has(family),family);
+    families.add(family);
+  }
+  assert(['Home Shul','Entryway','Kitchen','Living room','Dining room'].includes(o.room));
   for(const url of [o.url,o.showcase].filter(Boolean))assert.equal(new URL(url).protocol,'https:');
   const dir='public/future-home/'+o.id+'/';
   assert(o.images.length>=2);

@@ -58,7 +58,9 @@ export function setupInspector(items, on, visit) {
     body.scrollTop = 0;
   }
   function labelControl(turned) {
-    el('#lid').textContent = active.id === 'sahar'
+    el('#lid').textContent = active.id === 'yad' ? (turned ? 'Turn back' : 'Turn reel')
+      : active.id === 'amud' ? (turned ? 'Raise book' : 'Tilt book')
+      : active.id === 'sahar'
       ? (turned ? 'Open shutter' : 'Close shutter')
       : active.id === 'kesher'
         ? (turned ? 'Unfold fastener' : 'Fold fastener')
@@ -78,7 +80,7 @@ export function setupInspector(items, on, visit) {
     status.hidden=false;
     el('.actions').hidden=true;
     el('#focus-part').hidden=id!=='hadar';
-    el('#lid').hidden=id!=='hadar' && id!=='sahar' && id!=='kesher';
+    el('#lid').hidden=!['hadar','sahar','kesher','yad','amud'].includes(id);
     labelControl(false);
     spin();
     try {
@@ -160,7 +162,8 @@ function turntable(T,OrbitControls,host) {
     if(!model)return;
     open=false;
     if(pivot){
-      if(pivot.name==='KesherFlap')pivot.rotation.y=0;
+      if(pivot.name==='BookTilt')pivot.rotation.x=-.32;
+      else if(['KesherFlap','Reel'].includes(pivot.name))pivot.rotation.y=0;
       else pivot.rotation.z=0;
     }
     aim(center,size*1.85/Math.min(1,camera.aspect),new T.Vector3(.54,.28,1));
@@ -198,7 +201,7 @@ function turntable(T,OrbitControls,host) {
       center=bounds.getCenter(new T.Vector3());size=bounds.getSize(new T.Vector3()).length();
       controls.minDistance=size*.05;controls.maxDistance=size*8;
       camera.near=size*.001;camera.far=size*30;camera.updateProjectionMatrix();
-      pivot=root.getObjectByName('Shutter') || root.getObjectByName('KesherFlap') || null;
+      pivot=root.getObjectByName('Reel') || root.getObjectByName('BookTilt') || root.getObjectByName('Shutter') || root.getObjectByName('KesherFlap') || null;
       if(root.userData.hadar && root.getObjectByName('Lid')){
         pivot=new T.Group();pivot.position.set(.088,.095,0);root.add(pivot);
         for(const o of [...root.children])if(o.name.startsWith('Lid'))pivot.attach(o);
@@ -211,7 +214,10 @@ function turntable(T,OrbitControls,host) {
       if(pivot.name==='Shutter'){
         pivot.rotation.z=open ? -Math.PI/6 : 0;
         draw();
-      } else if(pivot.name==='KesherFlap'){
+      } else if(pivot.name==='BookTilt'){
+        pivot.rotation.x=open ? -.85 : -.32;
+        draw();
+      } else if(['KesherFlap','Reel'].includes(pivot.name)){
         pivot.rotation.y=open ? Math.PI : 0;
         draw();
       } else {
