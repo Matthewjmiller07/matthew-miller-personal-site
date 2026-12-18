@@ -58,13 +58,18 @@ export function setupInspector(items, on, visit) {
     body.scrollTop = 0;
   }
   function labelControl(turned) {
-    el('#lid').textContent = active.id === 'yad' ? (turned ? 'Turn back' : 'Turn reel')
-      : active.id === 'amud' ? (turned ? 'Raise book' : 'Tilt book')
-      : active.id === 'sahar'
-      ? (turned ? 'Open shutter' : 'Close shutter')
-      : active.id === 'kesher'
-        ? (turned ? 'Unfold fastener' : 'Fold fastener')
-        : (turned ? 'Close lid' : 'Open lid');
+    const labels = {
+      achiza: ['Lift guide','Lower guide'],
+      magen: ['Open case','Close case'],
+      yashar: ['Slide strap','Return strap'],
+      yad: ['Turn reel','Turn back'],
+      amud: ['Tilt book','Raise book'],
+      sahar: ['Close shutter','Open shutter'],
+      kesher: ['Fold fastener','Unfold fastener'],
+      hadar: ['Open lid','Close lid']
+    }[active.id];
+    el('#lid').hidden=!labels;
+    if(labels)el('#lid').textContent=labels[Number(turned)];
   }
   async function inspect(id) {
     const item = items.find(o=>o.id===id);
@@ -80,7 +85,6 @@ export function setupInspector(items, on, visit) {
     status.hidden=false;
     el('.actions').hidden=true;
     el('#focus-part').hidden=id!=='hadar';
-    el('#lid').hidden=!['hadar','sahar','kesher','yad','amud'].includes(id);
     labelControl(false);
     spin();
     try {
@@ -162,7 +166,9 @@ function turntable(T,OrbitControls,host) {
     if(!model)return;
     open=false;
     if(pivot){
-      if(pivot.name==='BookTilt')pivot.rotation.x=-.32;
+      if(pivot.name==='Sample')pivot.position.y=0;
+      else if(['Shell','Guide'].includes(pivot.name))pivot.rotation.x=0;
+      else if(pivot.name==='BookTilt')pivot.rotation.x=-.32;
       else if(['KesherFlap','Reel'].includes(pivot.name))pivot.rotation.y=0;
       else pivot.rotation.z=0;
     }
@@ -201,7 +207,7 @@ function turntable(T,OrbitControls,host) {
       center=bounds.getCenter(new T.Vector3());size=bounds.getSize(new T.Vector3()).length();
       controls.minDistance=size*.05;controls.maxDistance=size*8;
       camera.near=size*.001;camera.far=size*30;camera.updateProjectionMatrix();
-      pivot=root.getObjectByName('Reel') || root.getObjectByName('BookTilt') || root.getObjectByName('Shutter') || root.getObjectByName('KesherFlap') || null;
+      pivot=root.getObjectByName('Guide') || root.getObjectByName('Shell') || root.getObjectByName('Sample') || root.getObjectByName('Reel') || root.getObjectByName('BookTilt') || root.getObjectByName('Shutter') || root.getObjectByName('KesherFlap') || null;
       if(root.userData.hadar && root.getObjectByName('Lid')){
         pivot=new T.Group();pivot.position.set(.088,.095,0);root.add(pivot);
         for(const o of [...root.children])if(o.name.startsWith('Lid'))pivot.attach(o);
@@ -211,7 +217,13 @@ function turntable(T,OrbitControls,host) {
     toggle(){
       if(!pivot)return false;
       open=!open;
-      if(pivot.name==='Shutter'){
+      if(pivot.name==='Sample'){
+        pivot.position.y=open ? .024 : 0;
+        draw();
+      } else if(['Shell','Guide'].includes(pivot.name)){
+        pivot.rotation.x=open ? (pivot.name==='Shell' ? -1.32 : -1.12) : 0;
+        draw();
+      } else if(pivot.name==='Shutter'){
         pivot.rotation.z=open ? -Math.PI/6 : 0;
         draw();
       } else if(pivot.name==='BookTilt'){
