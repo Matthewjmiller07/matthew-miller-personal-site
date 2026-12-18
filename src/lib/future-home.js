@@ -1,6 +1,7 @@
 import { setupInspector } from './home-inspector.js';
-// Metres. Four adjacent bays, with a walkable cross-aisle through the middle.
+// Metres. Four adjacent bays and a prayer alcove, with a walkable cross-aisle through the middle.
 const rooms = {
+  'Home Shul': [-4.47, 0, 0],
   'Entryway': [-2.6, 0, -1],
   'Dining room': [2.6, 0, -1],
   'Kitchen': [2.6, 0, 1],
@@ -129,6 +130,25 @@ function build(T,loader,viewport,items,on,get,inspect) {
   // Each bay has a display ledge. Keep older models off the GPU until selected.
   const slots = {};
   for(const [name,[x,,dir]] of Object.entries(rooms)){
+    if(name==='Home Shul'){
+      const z=-1.22;
+      slots[name]={x,y:.82,z,dir};
+      table(x,z,.54,1.84,.82);
+      box(-4.87,1.85,z,.08,2.08,2.14,pine);
+      for(const side of [-1,1]){
+        box(-4.81,1.85,z+side*.98,.06,2.08,.025,brass);
+        for(let row=0;row<3;row++){
+          const y=1.2+row*.43;
+          box(-4.71,y,z+side*.78,.26,.035,.36,oak);
+          for(let i=0;i<5;i++){
+            const h=.24+.026*(i%3),at=z+side*(.65+i*.065);
+            box(-4.71,y+h/2+.02,at,.2,h,.058,i%2?dark:oak);
+            box(-4.605,y+.08,at,.01,.014,.058,brass);
+          }
+        }
+      }
+      continue;
+    }
     const z=dir*(name==='Living room'?3.67:3.38);
     const y=name==='Kitchen'?1.04:.82;
     if(name!=='Kitchen')table(x,z,1.88,.53,y);
@@ -163,7 +183,7 @@ function build(T,loader,viewport,items,on,get,inspect) {
       model.scale.multiplyScalar(scale);
       model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
       const stand=new T.Group();stand.add(model);stand.position.set(x,y,z);
-      stand.rotation.y=dir===1?Math.PI:0;
+      stand.rotation.y=dir===0?Math.PI/2:dir===1?Math.PI:0;
       stand.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});
       scene.add(stand);loaded.set(room,stand);render();
     },undefined,()=>{selection.delete(room);get('#help').textContent='A model could not load. Select its gallery below.'});
@@ -196,7 +216,7 @@ function build(T,loader,viewport,items,on,get,inspect) {
     const clear=(x,z)=>Math.abs(x)<4.73&&Math.abs(z)<4.17&&!solids.some(([a,b,w,h])=>Math.abs(x-a)<w&&Math.abs(z-b)<h);
     if(clear(pos.x-Math.sin(yaw)*move,pos.z))pos.x-=Math.sin(yaw)*move;
     if(clear(pos.x,pos.z-Math.cos(yaw)*move))pos.z-=Math.cos(yaw)*move;
-    const room=pos.x<0?(pos.z<0?'Entryway':'Living room'):(pos.z<0?'Dining room':'Kitchen');
+    const room=pos.x < -2 && Math.abs(pos.z+1.22)<1.3 ? 'Home Shul' : pos.x<0?(pos.z<0?'Entryway':'Living room'):(pos.z<0?'Dining room':'Kitchen');
     if(room!==current)label(room);
     render();frame=requestAnimationFrame(tick);
   }
@@ -228,6 +248,7 @@ function build(T,loader,viewport,items,on,get,inspect) {
       for(const r in slots)show(r,r===room&&id?id:selection.get(r));
       const {x,z,dir}=slots[room];
       camera.position.set(x,1.53,z-dir*(room==='Dining room'?1.57:room==='Living room' ? .65 : 2.28));
+      if(room==='Home Shul')camera.position.set(-2.63,1.53,z);
       if(room==='Dining room'){camera.position.x=.88;camera.position.z=-1.99}
       if(room==='Living room'){camera.position.x=-.68;camera.position.z=1.88}
       yaw=Math.atan2(camera.position.x-x,camera.position.z-z);pitch=room==='Entryway'?-.08:-.18;
