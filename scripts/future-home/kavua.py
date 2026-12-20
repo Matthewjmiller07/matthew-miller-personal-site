@@ -73,21 +73,21 @@ def block(name, xyz, dims, mat, bevel=.003, parent=root):
         keep_parent(o, parent)
     return o
 
-def cylinder(name, xyz, radius, depth, mat, vertices=64, parent=root):
+def cylinder(name, xyz, radius, depth, mat, vertices=40, parent=root):
     b.ops.mesh.primitive_cylinder_add(vertices=vertices, radius=radius, depth=depth, location=xyz)
     o = b.context.object
     o.name = name
     o.data.materials.append(mat)
     mod = o.modifiers.new('Soft rim', 'BEVEL')
     mod.width = min(.0015, depth * .18)
-    mod.segments = 3
+    mod.segments = 2
     mod.harden_normals = True
     if parent:
         keep_parent(o, parent)
     return o
 
 def torus(name, xyz, major, minor, mat, parent=root):
-    b.ops.mesh.primitive_torus_add(major_segments=64, minor_segments=8, location=xyz,
+    b.ops.mesh.primitive_torus_add(major_segments=40, minor_segments=6, location=xyz,
                                   major_radius=major, minor_radius=minor)
     o = b.context.object
     o.name = name
