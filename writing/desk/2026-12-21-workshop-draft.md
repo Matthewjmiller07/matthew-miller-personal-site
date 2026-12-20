@@ -1,15 +1,15 @@
 ---
-title: "The Workshop, week of 21 December 2026 (draft)"
+title: "The Workshop, week of 21 December 2026 (sent)"
 date: 2026-12-20
-status: draft
-tags: next-issue, draft
+status: sent
+tags: next-issue, sent
 ---
 
 **Subject:** The Workshop: Jacob’s twelve blessings as a music video, a tefillin ticket that opens the shiur, and a Rambam sun you can eclipse
 
 **Preheader:** Jacob blesses twelve sons in one chapter. Then print a joke ticket that opens a real shiur, and measure the Sun with the Rambam.
 
-Email HTML: `writing/newsletter/2026-12-21-workshop.html`. Not yet in `issues.json` and not tested or sent.
+Email HTML: `writing/newsletter/2026-12-21-workshop.html`. Tests 1-3 sent 2026-12-20. Published 2026-12-20.
 
 Sections: masthead, intro, In 30 seconds, headliner (TWELVE, the Genesis 49 music video, also One Brother Short), Tefillin tickets, Rambam Sun and Vayigash globe, slim sponsor (Rabbi Dovi Nadel testimonial), quick hits (Home Shul, Isaiah 5-6, daf games Arakhin 30-33, Laf Yomi), numbers, closer.
 
