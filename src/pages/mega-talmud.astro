@@ -16,6 +16,11 @@ for (const mod of Object.values(lafMods)) {
   };
 }
 const ATTACH = { laf: lafByDaf, insights, notes };
+// Issues are often pre-built days ahead; the card picks today's at runtime
+// (see the script below) instead of pointing at the last one built.
+const LAF_ISSUES = Object.values(lafMods)
+  .map((mod) => { const i = mod.default ?? mod; return { date: i.date, daf: i.daf, pdf: i.pdf }; })
+  .sort((a, b) => a.date.localeCompare(b.date));
 ---
 
 <Layout
@@ -252,11 +257,11 @@ a.card:hover { border-color:var(--gold); transform:translateY(-2px); }
     <div class="section" data-layer="laf">
       <h2>Laf Yomi — the daily laugh sheet</h2>
       <div class="card">
-        <h3>Laf Yomi · Temurah 5</h3>
+        <h3 id="laf-card-title">Laf Yomi · Arakhin 33</h3>
         <p>The funniest moments from today's daf shiurim, collected and illustrated — a two-page PDF, fresh every morning. Or read it against the daf itself: every joke anchored to the sugya it riffs on, with a link to the moment in the shiur where it was told.</p>
-        <a class="dl" href="/laf-yomi/laf-yomi-2026-12-25.pdf">Download today's PDF</a>
-        <a class="dl" href="/laf-yomi/2026-12-25/" style="background:transparent; color:var(--gold); border:1px solid var(--border-hi); margin-left:.5rem">Read with the daf →</a>
-        <div class="meta" style="margin-top:.6rem">December 25, 2026 · 2 pages</div>
+        <a class="dl" id="laf-card-pdf" href="/laf-yomi/laf-yomi-2026-12-20.pdf">Download today's PDF</a>
+        <a class="dl" id="laf-card-read" href="/laf-yomi/2026-12-20/" style="background:transparent; color:var(--gold); border:1px solid var(--border-hi); margin-left:.5rem">Read with the daf →</a>
+        <div class="meta" id="laf-card-meta" style="margin-top:.6rem">December 20, 2026 · 2 pages</div>
       </div>
       <p class="coming">Yesterday's sheets archive here as the days pile up — and every sheet is in the browser above, on its daf.</p>
     </div>
@@ -272,7 +277,24 @@ a.card:hover { border-color:var(--gold); transform:translateY(-2px); }
   </div>
 </main>
 
-<script define:vars={{ ATTACH, STRUCTURE: structure, SUGYA }}>
+<script define:vars={{ ATTACH, STRUCTURE: structure, SUGYA, LAF_ISSUES }}>
+  // Point the Laf Yomi card at today's issue (Israel date), falling back to
+  // the most recent past issue — pre-built future issues must not pose as today.
+  (() => {
+    if (!LAF_ISSUES.length) return;
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
+    const issue = LAF_ISSUES.find((i) => i.date === today)
+      || [...LAF_ISSUES].reverse().find((i) => i.date < today)
+      || LAF_ISSUES[0];
+    const title = document.getElementById('laf-card-title');
+    const pdf = document.getElementById('laf-card-pdf');
+    const read = document.getElementById('laf-card-read');
+    const meta = document.getElementById('laf-card-meta');
+    if (title) title.textContent = `Laf Yomi · ${issue.daf}`;
+    if (pdf) pdf.href = issue.pdf;
+    if (read) read.href = `/laf-yomi/${issue.date}/`;
+    if (meta) meta.textContent = `${new Date(`${issue.date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })} · 2 pages`;
+  })();
   const DQ = /\u05D0[\u0591-\u05C7]*\u05DC[\u0591-\u05C7]*\u05D4[\u0591-\u05C7]*\u05D9[\u0591-\u05C7]*\u05DD/g;
   const dq = (t) => (typeof t === 'string' ? t.replace(DQ, (m) => m.replace('\u05D4', '\u05E7')) : t);
   const $ = (id) => document.getElementById(id);

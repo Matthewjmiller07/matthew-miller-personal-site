@@ -17,3 +17,4 @@ Running list for the next Workshop. Add builds, links and angles as they happen.
 
 - [Jewish Home of the Future](/jewish-home-of-the-future/#achiza) — How might someone put on tefillin with one hand? Lift the guide in ACHIZA, inspired by the work of ALYN and Sheba, then try a [strap clip](/jewish-home-of-the-future/#yashar), a [case with a knot shelf](/jewish-home-of-the-future/#magen) and the [KESHER fastener](/jewish-home-of-the-future/#kesher).
 - [Live video slots in Mega Bible](/mega-bible?book=Genesis&chapter=45) — Any chapter or single verse can now carry a music video (mp4 or YouTube), added with one database row and no redeploy.
+- [Laf Yomi on Mega Talmud](/mega-talmud/) — The daily laugh sheet mined from the daf shiurim now always points at today's daf, even when the week's issues are built ahead: a two-page illustrated PDF, or read each joke anchored to its sugya with a link to the moment in the shiur where it was told.
