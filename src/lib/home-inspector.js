@@ -66,6 +66,7 @@ export function setupInspector(items, on, visit) {
       amud: ['Tilt book','Raise book'],
       sahar: ['Close shutter','Open shutter'],
       kesher: ['Fold fastener','Unfold fastener'],
+      kavua: ['Lift pot','Lower pot'],
       hadar: ['Open lid','Close lid']
     }[active.id];
     el('#lid').hidden=!labels;
@@ -167,6 +168,7 @@ function turntable(T,OrbitControls,host) {
     open=false;
     if(pivot){
       if(pivot.name==='Sample')pivot.position.y=0;
+      else if(pivot.name==='PotLift')pivot.position.y=.049;
       else if(['Shell','Guide'].includes(pivot.name))pivot.rotation.x=0;
       else if(pivot.name==='BookTilt')pivot.rotation.x=-.32;
       else if(['KesherFlap','Reel'].includes(pivot.name))pivot.rotation.y=0;
@@ -207,7 +209,7 @@ function turntable(T,OrbitControls,host) {
       center=bounds.getCenter(new T.Vector3());size=bounds.getSize(new T.Vector3()).length();
       controls.minDistance=size*.05;controls.maxDistance=size*8;
       camera.near=size*.001;camera.far=size*30;camera.updateProjectionMatrix();
-      pivot=root.getObjectByName('Guide') || root.getObjectByName('Shell') || root.getObjectByName('Sample') || root.getObjectByName('Reel') || root.getObjectByName('BookTilt') || root.getObjectByName('Shutter') || root.getObjectByName('KesherFlap') || null;
+      pivot=root.getObjectByName('Guide') || root.getObjectByName('Shell') || root.getObjectByName('Sample') || root.getObjectByName('Reel') || root.getObjectByName('BookTilt') || root.getObjectByName('Shutter') || root.getObjectByName('KesherFlap') || root.getObjectByName('PotLift') || null;
       if(root.userData.hadar && root.getObjectByName('Lid')){
         pivot=new T.Group();pivot.position.set(.088,.095,0);root.add(pivot);
         for(const o of [...root.children])if(o.name.startsWith('Lid'))pivot.attach(o);
@@ -219,6 +221,9 @@ function turntable(T,OrbitControls,host) {
       open=!open;
       if(pivot.name==='Sample'){
         pivot.position.y=open ? .024 : 0;
+        draw();
+      } else if(pivot.name==='PotLift'){
+        pivot.position.y=open ? .18 : .049;
         draw();
       } else if(['Shell','Guide'].includes(pivot.name)){
         pivot.rotation.x=open ? (pivot.name==='Shell' ? -1.32 : -1.12) : 0;
