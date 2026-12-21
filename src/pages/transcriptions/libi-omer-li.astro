@@ -1,6 +1,7 @@
 ---
 // /transcriptions/libi-omer-li — every לבי אומר לי ("my heart tells me")
 // found in the Rav Asher Weiss transcript corpus, with audio clips.
+// One card per moment (clip); 9 moments contain the phrase twice.
 import Layout from '../../layouts/Layout.astro';
 import data from '../../data/libi-omer-li.json';
 
@@ -8,41 +9,53 @@ const pageTitle = 'לבי אומר לי — Rav Asher Weiss';
 const hits = data.hits;
 const shiurim = new Set(hits.map((h) => h.lecture_id)).size;
 
-const tierLabel = {
-  'A-clean-hebrew': 'clean Hebrew',
-  'B-hebrew-garble': 'Hebrew, ASR-garbled',
-  'C-english-garble': 'English, ASR-garbled',
-  'D-english-gloss': 'English gloss',
-};
+// Collapse hits sharing a clip into one moment card.
+const moments = [];
+const byClip = new Map();
+for (const h of hits) {
+  if (!byClip.has(h.clip)) {
+    const m = { ...h, count: 0 };
+    byClip.set(h.clip, m);
+    moments.push(m);
+  }
+  byClip.get(h.clip).count += 1;
+}
+const twice = moments.filter((m) => m.count > 1).length;
+
 const langLabel = { he: 'Hebrew', en: 'English', yi: 'Yiddish' };
 
 function esc(t) {
   return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
-// Highlight the matched ASR form inside the context (first occurrence).
-function highlight(context, matched) {
+// Highlight every occurrence of the matched ASR form in the context.
+function highlight(text, matched) {
   const m = (matched || '').trim();
-  if (!m) return esc(context);
-  const i = context.toLowerCase().indexOf(m.toLowerCase());
-  if (i < 0) return esc(context);
-  return (
-    esc(context.slice(0, i)) +
-    '<mark>' + esc(context.slice(i, i + m.length)) + '</mark>' +
-    esc(context.slice(i + m.length))
-  );
+  if (!m) return esc(text);
+  const re = new RegExp(m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  return esc(text).replace(re, (x) => '<mark>' + x + '</mark>');
+}
+function contextOf(h) {
+  return h.sofer_text || h.context;
+}
+function isRtl(h) {
+  const t = contextOf(h);
+  const he = (t.match(/[֐-׿]/g) || []).length;
+  return he > t.length / 4;
 }
 ---
 
 <Layout title={pageTitle}>
-  <main class="raw-page">
-    <header class="hero">
+  <main class="lol-page">
+    <header class="hero on-light">
       <div class="kicker">Rav Asher Weiss · Transcript Index</div>
       <h1 dir="rtl" lang="he">לבי אומר לי</h1>
       <p class="sub">
         “My heart tells me” — every occurrence found across
         {data.corpus_files.toLocaleString()} transcribed shiurim:
-        <strong>{hits.length} hits</strong> in {shiurim} shiurim. Each card has
-        the audio clip and a deep link into the full transcript at that moment.
+        <strong>{hits.length} hits in {moments.length} moments</strong>
+        across {shiurim} shiurim{twice > 0 && <> ({twice} moments where he says it twice)</>}.
+        Each card has the audio clip and a deep link into the full transcript
+        at that moment.
       </p>
       <p class="sub">
         Inspired by Zohar Atkins'
@@ -77,22 +90,28 @@ function highlight(context, matched) {
     <p class="count" id="count"></p>
 
     <section id="cards">
-      {hits.map((h) => (
+      {moments.map((h) => (
         <article
-          class="card"
+          class="card on-light"
           data-lang={h.language}
           data-cls={h.classification}
-          data-text={(h.title + ' ' + h.context).toLowerCase()}
+          data-text={(h.title + ' ' + contextOf(h)).toLowerCase()}
         >
           <h3>{h.title}</h3>
           <div class="meta">
-            {h.date} · {langLabel[h.language] || h.language} · {tierLabel[h.tier] || h.tier}
+            {h.date} · {langLabel[h.language] || h.language}
             {' · '}
             <a href={h.deep_link.replace('https://theothermatthewmiller.com', '')}>
               transcript @ {h.timestamp}
             </a>
+            {h.count > 1 && <span class="twice">said twice here</span>}
           </div>
-          <p class="ctx" dir="auto" set:html={highlight(h.context, h.matched_asr)} />
+          <p
+            class:list={['ctx', { rtl: isRtl(h) }]}
+            dir={isRtl(h) ? 'rtl' : 'ltr'}
+            lang={isRtl(h) ? 'he' : undefined}
+            set:html={highlight(contextOf(h), h.matched_asr)}
+          />
           <div class="foot">
             <span class="cls">{h.classification}</span>
             <audio controls preload="none" src={`/audio/libi-omer-li/${h.clip}`}></audio>
@@ -127,7 +146,7 @@ function highlight(context, matched) {
         c.hidden = !ok;
         if (ok) shown++;
       }
-      count.textContent = shown + ' of ' + cards.length + ' hits';
+      count.textContent = shown + ' of ' + cards.length + ' moments';
     }
     q.addEventListener('input', apply);
     lang.addEventListener('change', apply);
@@ -136,36 +155,162 @@ function highlight(context, matched) {
   </script>
 
   <style>
-    .raw-page { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
-    .hero { text-align: center; margin-bottom: 2rem; }
-    .kicker { font-size: 1.1rem; color: #d4a017; margin: 0 0 .4rem; font-weight: 700;
-              text-transform: uppercase; letter-spacing: .12em; }
-    .hero h1 { font-size: 2.6rem; margin: 0 0 .8rem; }
-    .hero .sub { max-width: 660px; margin: .5rem auto; color: #555; line-height: 1.6; }
-    .hero .sub a { color: #8a6d1f; }
-    .highlights { max-width: 660px; margin: 1.2rem auto 0; background: #002448;
-      color: #fff; border-radius: 10px; padding: .85rem 1.1rem; text-align: left; }
-    .highlights audio { width: 100%; margin-top: .5rem; }
-    .controls { position: sticky; top: 0; background: inherit; padding: .8rem 0;
-      display: flex; gap: .5rem; flex-wrap: wrap; z-index: 2; }
-    .controls input { flex: 1; min-width: 200px; padding: .7rem 1rem; font-size: 1rem;
-      border: 1px solid #e8e2d4; border-radius: 10px; background: #fff; }
-    .controls select { padding: .7rem .6rem; font-size: .95rem;
-      border: 1px solid #e8e2d4; border-radius: 10px; background: #fff; }
-    .count { color: #8a7c5f; font-size: .95rem; margin: .2rem 0 1rem; }
-    .card { background: #fff; border: 1px solid #e8e2d4; border-radius: 10px;
-      padding: 1.1rem 1.3rem; margin-bottom: 1rem; }
-    .card h3 { margin: 0 0 .3rem; color: #1d1a14; line-height: 1.4; }
-    .meta { font-size: .85rem; color: #8a7c5f; margin-bottom: .6rem; }
-    .meta a { color: #8a6d1f; font-weight: 700; text-decoration: none; }
+    .lol-page {
+      --navy: #002448;
+      --orange: #f64a21;
+      --orange-soft: #ff8a5c;
+      --ink: #14202e;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1rem 4rem;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .hero {
+      background: var(--navy);
+      border-top: 6px solid var(--orange);
+      border-radius: 16px;
+      padding: 2.4rem 2rem 2rem;
+      text-align: center;
+      margin-bottom: 1.5rem;
+      color: #eaf1fa;
+    }
+    .kicker {
+      font-size: .85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .16em;
+      color: var(--orange-soft);
+      margin: 0 0 .6rem;
+    }
+    .hero h1 {
+      font-family: 'Frank Ruhl Libre', 'Noto Serif Hebrew', serif;
+      font-size: 3.6rem;
+      line-height: 1.15;
+      margin: 0 0 1rem;
+      color: #fff;
+    }
+    .hero .sub {
+      max-width: 680px;
+      margin: .6rem auto;
+      font-size: 1.05rem;
+      line-height: 1.75;
+      color: #d7e3f2;
+    }
+    .hero .sub strong { color: #fff; }
+    .hero .sub a { color: var(--orange-soft); font-weight: 600; }
+    .highlights {
+      max-width: 680px;
+      margin: 1.4rem auto 0;
+      background: rgba(255, 255, 255, .07);
+      border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 12px;
+      padding: .9rem 1.1rem;
+      text-align: left;
+      color: #eaf1fa;
+    }
+    .highlights strong { color: var(--orange-soft); }
+    .highlights audio { width: 100%; margin-top: .55rem; }
+    .controls {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      gap: .5rem;
+      flex-wrap: wrap;
+      background: var(--navy);
+      border-radius: 12px;
+      padding: .7rem;
+    }
+    .controls input, .controls select {
+      font-family: inherit;
+      font-size: 1rem;
+      color: var(--ink);
+      background: #fff;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      padding: .65rem .9rem;
+    }
+    .controls input { flex: 1; min-width: 200px; }
+    .controls input:focus, .controls select:focus {
+      outline: none;
+      border-color: var(--orange);
+    }
+    .count { color: #c9d6e8; font-size: .95rem; margin: .8rem .2rem 1rem; }
+    .card {
+      background: #fff;
+      border: 1px solid #dbe3ee;
+      border-left: 5px solid var(--orange);
+      border-radius: 12px;
+      padding: 1.25rem 1.4rem 1.1rem;
+      margin-bottom: 1rem;
+      color: var(--ink);
+    }
+    .card h3 {
+      margin: 0 0 .35rem;
+      font-size: 1.18rem;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--navy);
+    }
+    .meta { font-size: .92rem; color: #44546b; margin-bottom: .7rem; }
+    .meta a { color: var(--orange); font-weight: 700; text-decoration: none; }
     .meta a:hover { text-decoration: underline; }
-    .ctx { line-height: 1.65; color: #2a251c; margin: 0 0 .8rem; }
-    .ctx mark { background: #ffe9a8; padding: 0 .15em; border-radius: 3px; }
-    .foot { display: flex; justify-content: space-between; align-items: center;
-      gap: 1rem; flex-wrap: wrap; border-top: 1px solid #f0ead8; padding-top: .7rem; }
-    .cls { font-size: .82rem; color: #8a7c5f; font-style: italic; }
-    .foot audio { height: 36px; }
-    .foot-note { text-align: center; margin-top: 3rem; color: #777; font-size: .95rem; }
-    .foot-note a { color: #8a6d1f; }
+    .twice {
+      display: inline-block;
+      margin-left: .6rem;
+      background: var(--orange);
+      color: #fff;
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      border-radius: 999px;
+      padding: .15rem .6rem;
+      vertical-align: middle;
+    }
+    .ctx {
+      font-size: 1.08rem;
+      line-height: 1.8;
+      color: var(--ink);
+      margin: 0 0 .9rem;
+    }
+    .ctx.rtl {
+      font-family: 'Noto Serif Hebrew', 'Frank Ruhl Libre', serif;
+      font-size: 1.3rem;
+      line-height: 1.95;
+      text-align: right;
+    }
+    .ctx mark {
+      background: #ffe0d3;
+      color: var(--navy);
+      font-weight: 700;
+      padding: 0 .18em;
+      border-radius: 4px;
+    }
+    .foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      border-top: 1px solid #e6ecf4;
+      padding-top: .75rem;
+    }
+    .cls {
+      font-size: .85rem;
+      font-style: italic;
+      color: var(--navy);
+      background: #e8eef6;
+      border-radius: 999px;
+      padding: .25rem .7rem;
+    }
+    .foot audio { height: 38px; }
+    .foot-note { text-align: center; margin-top: 3rem; color: #c9d6e8; font-size: .95rem; }
+    .foot-note a { color: var(--orange-soft); font-weight: 600; }
+    @media (max-width: 640px) {
+      .hero { padding: 1.8rem 1.1rem 1.5rem; }
+      .hero h1 { font-size: 2.7rem; }
+      .card { padding: 1rem 1.05rem .9rem; }
+      .foot audio { width: 100%; }
+    }
   </style>
 </Layout>
