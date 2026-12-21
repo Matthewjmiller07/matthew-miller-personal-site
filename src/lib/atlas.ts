@@ -133,6 +133,7 @@ const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
 };
 
 const KEYWORDS: Record<string, string> = {
+  '/genealogies': 'name explorer book of generations family tree israeli baby names cbs census names by parsha parasha explore by parsha weekly portion names in the torah haaderet vehaemunah ha-aderet emunah hymn words names',
   '/megamap': 'megamap mega map biblical place names world towns named after bible britain uk england europe old world spain latin america belen belem jerusalem bethlehem manchester toledo namesakes parsha map quiz bible or old world',
   '/pinmap': 'pinmap pin map travel tracker places visited countries states cities 50 states world map globe passport stamps trips',
   '/vayigash': 'rashi vayigash elevation aliyah geography israel joseph genesis 45 ויגש רש״י',
