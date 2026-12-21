@@ -142,7 +142,7 @@ const KEYWORDS: Record<string, string> = {
   '/aptonyms/certificate': 'aptonym certificate certified linkedin credential nominative determinism name fits job',
   '/ready-set-go': 'startup game startups word game fill in the blank unicorn ipo tech company names quiz hinge ring nest hatch',
   '/slop': 'slop kitchen gross disgusting food combos recipe generator ai food photography whatsapp',
-  '/jewish-home-of-the-future': 'Jewish home of the future inventions patents design Blender 3D house Judaica Kavua induction cooking adapter קבוע כיריים אינדוקציה מתאם Kesher tefillin strap magnetic fastener קשר תפילין אוחז רצועת תפילין Sahar Shabbat lamp shutter bulb סהר מנורת שבת Hadar lulav etrog esrog Sukkot four species Shabbat שבת סוכות לולב אתרוג פטנטים',
+  '/jewish-home-of-the-future': 'Jewish home of the future inventions patents design Blender 3D house Judaica Shomer refrigerator magnetic sensor slider שומר מקרר חיישן מגנט שבת Kavua induction cooking adapter קבוע כיריים אינדוקציה מתאם Kesher tefillin strap magnetic fastener קשר תפילין אוחז רצועת תפילין Sahar Shabbat lamp shutter bulb סהר מנורת שבת Hadar lulav etrog esrog Sukkot four species Shabbat שבת סוכות לולב אתרוג פטנטים',
   '/rambam-sun': 'rambam maimonides mishneh torah yesodei hatorah sun earth moon ptolemy astronomy 170 volume diameter שמש רמב״ם',
   '/mega-maimonides': 'rambam mishneh torah',
   '/yad': 'rambam maimonides mishneh torah yad hachazakah mighty hand jev typesafe halakha data art',
