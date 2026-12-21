@@ -27,6 +27,17 @@ const langLabel = { he: 'Hebrew', en: 'English', yi: 'Yiddish' };
 function esc(t) {
   return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
+// Sofer spaces its punctuation ("word ? word , word ."), which detaches
+// commas/periods from their word and lets the bidi algorithm fling them
+// to the wrong end of a mixed-direction line. Reattach.
+function cleanPunct(t) {
+  return t
+    .replace(/\s+([,.;:!?%])/g, '$1')
+    .replace(/([(\[])\s+/g, '$1')
+    .replace(/\s+([)\]])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
 // Highlight the phrase itself in the Sofer clip transcript (and the
 // matched ASR form, for any card still falling back to Whisper context).
 function highlight(text, matched) {
@@ -36,13 +47,39 @@ function highlight(text, matched) {
   const re = new RegExp('(' + parts.join('|') + ')', 'gi');
   return esc(text).replace(re, (x) => '<mark>' + x + '</mark>');
 }
+// Wrap opposite-direction runs in <bdi> so embedded Hebrew in an English
+// sentence (and Latin/numbers in a Hebrew one) stays in logical order
+// instead of being reordered with its neighbours.
+const HE_RUN = /[\u0590-\u05FF]+(?:[ '"\u05F3\u05F4-][\u0590-\u05FF]+)*/g;
+const LATIN_RUN = /[A-Za-z0-9]+(?:[ .,'%:-][A-Za-z0-9]+)*/g;
+function renderInline(text, baseRtl, matched) {
+  const re = baseRtl ? LATIN_RUN : HE_RUN;
+  let out = '';
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    out += highlight(text.slice(last, m.index), matched);
+    const run = highlight(m[0], matched);
+    out += baseRtl
+      ? `<bdi dir="ltr">${run}</bdi>`
+      : `<bdi dir="rtl" lang="he">${run}</bdi>`;
+    last = m.index + m[0].length;
+  }
+  out += highlight(text.slice(last), matched);
+  return out;
+}
 function contextOf(h) {
   return h.sofer_text || h.context;
 }
+// Direction follows the shiur's language, NOT the character mix: English
+// shiurim are full of Hebrew terms, and a Hebrew-char-ratio test flipped
+// whole English paragraphs to RTL, scrambling word and punctuation order.
 function isRtl(h) {
-  const t = contextOf(h);
-  const he = (t.match(/[֐-׿]/g) || []).length;
-  return he > t.length / 4;
+  return h.language === 'he' || h.language === 'yi';
+}
+function titleRtl(h) {
+  const he = (h.title.match(/[\u0590-\u05FF]/g) || []).length;
+  const latin = (h.title.match(/[A-Za-z]/g) || []).length;
+  return he > latin;
 }
 ---
 
@@ -95,17 +132,22 @@ function isRtl(h) {
     <section id="cards">
       {moments.map((h) => (
         <article
-          class="card on-light"
+          class:list={['card', 'on-light', { 'rtl-card': isRtl(h) }]}
           data-lang={h.language}
           data-cls={h.classification}
           data-text={(h.title + ' ' + contextOf(h)).toLowerCase()}
         >
-          <h3>{h.title}</h3>
-          <div class="meta">
+          <h3
+            class:list={[{ rtl: titleRtl(h) }]}
+            dir={titleRtl(h) ? 'rtl' : 'ltr'}
+            lang={titleRtl(h) ? 'he' : undefined}
+            set:html={renderInline(cleanPunct(h.title), titleRtl(h))}
+          />
+          <div class="meta" dir="ltr">
             {h.date} · {langLabel[h.language] || h.language}
             {' · '}
             <a href={h.deep_link.replace('https://theothermatthewmiller.com', '')}>
-              transcript @ {h.timestamp}
+              transcript @ <bdi>{h.timestamp}</bdi>
             </a>
             {h.count > 1 && <span class="twice">said twice here</span>}
           </div>
@@ -113,7 +155,7 @@ function isRtl(h) {
             class:list={['ctx', { rtl: isRtl(h) }]}
             dir={isRtl(h) ? 'rtl' : 'ltr'}
             lang={isRtl(h) ? 'he' : undefined}
-            set:html={highlight(contextOf(h), h.matched_asr)}
+            set:html={renderInline(cleanPunct(contextOf(h)), isRtl(h), h.matched_asr)}
           />
           <div class="foot">
             <span class="cls">{h.classification}</span>
@@ -261,7 +303,7 @@ function isRtl(h) {
     .meta a:hover { text-decoration: underline; }
     .twice {
       display: inline-block;
-      margin-left: .6rem;
+      margin-inline-start: .6rem;
       background: var(--orange);
       color: #fff;
       font-size: .78rem;
@@ -271,7 +313,18 @@ function isRtl(h) {
       padding: .15rem .6rem;
       vertical-align: middle;
     }
+    .card.rtl-card {
+      border-left: 1px solid #dbe3ee;
+      border-right: 5px solid var(--orange);
+    }
+    .card h3.rtl {
+      font-family: 'Noto Serif Hebrew', 'Frank Ruhl Libre', serif;
+      text-align: right;
+    }
+    .card.rtl-card .meta { text-align: right; }
     .ctx {
+      text-align: left;
+      unicode-bidi: isolate;
       font-size: 1.08rem;
       line-height: 1.8;
       color: var(--ink);
@@ -283,6 +336,7 @@ function isRtl(h) {
       line-height: 1.95;
       text-align: right;
     }
+    .ctx bdi { unicode-bidi: isolate; }
     .ctx mark {
       background: #ffe0d3;
       color: var(--navy);
