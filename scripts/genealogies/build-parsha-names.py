@@ -121,11 +121,47 @@ HOMOGRAPH = {
     'מגדל': 'in Israel מגדל is the Arabic name Majdal',
     'מורה': 'the letters of Mora, not the oak of Moreh',
     'ספר': 'not a name from Sephar',
+    # Second audit, every match down to 5 babies (see scripts/genealogies/parsha-audit.md)
+    'ענה': 'the girls spelled ענה are Ana; Anah is a Horite man',
+    'עלוה': 'the girls spelled עלוה are Alva (foliage), not the Edomite chief Alvah',
+    'עלין': 'the girls spelled עלין are Elin or Alin, not the Horite Alvan',
+    'חלן': 'the girls spelled חלן are not Helon, a man of Zebulun',
+    'יעלם': 'the girls spelled יעלם are not Jalam, a son of Esau',
+    'מזה': 'the girls spelled מזה are not Mizzah, a grandson of Esau',
+    'אזני': 'the girls spelled אזני are not Ozni, a son of Gad',
+    'דברי': 'the girls spelled דברי are Dvori, not Dibri',
+    'משא': 'the girls spelled משא are Masha',
+    'אוי': 'the girls spelled אוי are Evi or Avi, not the Midianite king',
+    'סוסי': 'the girls spelled סוסי are Susie',
+    'אלישה': 'the girls spelled אלישה are Alisha',
+    'ששי': 'not clearly Sheshai: ששי is also read Shishi or Sasi',
+    'סוף': 'Sof is not a name from the Sea of Reeds',
+    'שיאן': 'not clearly Mount Sion: these are Zion spelled as Sion',
+    'לוז': 'in Israel לוז is the Spanish name Luz',
+    'קנת': 'not clearly a name from Kenath',
+    'יאר': 'the boys spelled יאר are Yair spelled short, not the Nile',
+    'הר': 'Har and Hor are not names from Mount Hor',
+    'עין': 'not clearly a name from Ain',
+    'סכות': 'in Israel סכות is an Arabic name, not Succoth',
+    'רדן': 'in Israel רדן is an Arabic name',
+    'והב': 'in Israel והב is the Arabic name Wahb',
+    'חמדן': 'in Israel חמדן is the Arabic name Hamdan',
+    'עשק': 'in Israel עשק is an Arabic name',
+    'מוסרה': 'in Israel מוסרה is an Arabic name',
+    'עמרה': 'in Israel עמרה is the Arabic name Amra, not Gomorrah',
+    'מסה': 'in Israel מסה is an Arabic name',
+    'לודי': 'in Israel לודי is a Christian Arab name',
+    'נמרה': 'in Israel נמרה is mostly the Arabic name Nimra',
+    'שמוע': 'in Israel שמוע is an Arabic name',
 }
+# Names whose Muslim, Christian Arab or Druze records are a different Arabic name: only Jewish
+# babies count (Karam is “generosity”, not vineyard; Aya is “verse”, not the bird).
+JEWISH_ONLY = {'עדי', 'כרם', 'איה', 'יפה', 'יכין', 'ארם', 'אנוש', 'גדי', 'גולן', 'אדיר'}
 # Spellings that are a different name altogether, never counted for that key.
 NOT_SPELLED = {'מריה': {'מריה'}, 'חרב': {'חרב'}}
 # Divine names and lemmas tagged as names that aren't anyone's name.
-SKIP = {'יה', 'יהוה', 'אדני', 'שדי', 'עליון', 'אל'}
+SKIP = {'יה', 'יהוה', 'אדני', 'שדי', 'עליון', 'אל',
+        'נחל', 'נהר'}   # “the wadi”, “the River”: tagged as places, but not names of one
 EN = {'שילה': 'Shiloh', 'נחל': 'the wadi', 'נהר': 'the River (Euphrates)'}
 
 # Common words (by Strong's sense) that are also Israeli given names, reviewed one by one: the name
@@ -197,13 +233,14 @@ with open(path, encoding='utf-8') as f:
         d['sex'] = d.get('sex') or sex
 
 # ---- Join
-def stats(spells):
+def stats(spells, jewish_only=False):
     tot = defaultdict(int)
     for s in spells:
         for k, n in totals[s].items():
-            tot[k] += n
+            if not (jewish_only and not k.startswith('Jewish')):
+                tot[k] += n
     jy = [sum(yearly[s][True][i] for s in spells) for i in range(len(YEARS))]
-    oy = [sum(yearly[s][False][i] for s in spells) for i in range(len(YEARS))]
+    oy = [0 if jewish_only else sum(yearly[s][False][i] for s in spells) for i in range(len(YEARS))]
     dec = lambda ys: [sum(ys[a - 1949:b - 1949 + 1]) for a, b in DECADES]
     peak = max(range(len(YEARS)), key=lambda i: jy[i]) if any(jy) else None
     return dict(tot=dict(tot), jd=dec(jy), od=dec(oy),
@@ -236,12 +273,14 @@ for pi, (pid, en, he, book, c, v) in enumerate(PARSHIOT):
             spells = set() if compound else {s for s in spellings(d['he']) if s in totals}
             spells -= NOT_SPELLED.get(b, set())
         found = sorted(s for s in spells if s in totals)
-        st = stats(found)
+        st = stats(found, b in JEWISH_ONLY)
         homo = (gen['homograph'] if gen else False) or (kind != 'word' and b in HOMOGRAPH)
-        NAMES.setdefault(b, dict(sp=found, gid=gen['id'] if gen else None, h=homo,
-                                 hn=HOMOGRAPH.get(b) if homo and kind != 'word' else None, **st))
-        rows.append(dict(k=b, he=d['he'], en=EN.get(b) or d['en'].most_common(1)[0][0], t=kind, sex=d['sex'], n=d['n'],
-                         first=d['first'], **NAMES[b]))
+        # the same letters can be a homograph as a person and a real name as a word (Elon / Alon, oak)
+        key = b + '*' if homo else b
+        NAMES.setdefault(key, dict(sp=found, gid=gen['id'] if gen else None, h=homo,
+                                   hn=(HOMOGRAPH.get(b) or (gen or {}).get('caveat')) if homo and kind != 'word' else None, **st))
+        rows.append(dict(k=key, he=d['he'], en=EN.get(b) or d['en'].most_common(1)[0][0], t=kind, sex=d['sex'], n=d['n'],
+                         first=d['first'], **NAMES[key]))
     rows.sort(key=lambda r: (-all_babies(r), -r['n']))
     named = [r for r in rows if not r['h'] and all_babies(r)]
     out.append(dict(id=pid, en=en, he=he, book=book, start=f'{book} {c}:{v}', words=words_in[pi],
