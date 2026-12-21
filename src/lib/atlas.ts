@@ -133,7 +133,7 @@ const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
 };
 
 const KEYWORDS: Record<string, string> = {
-  '/megamap': 'megamap mega map biblical place names us towns named after bible britain uk england jerusalem bethlehem manchester namesakes parsha map quiz bible or britain',
+  '/megamap': 'megamap mega map biblical place names world towns named after bible britain uk england europe old world spain latin america belen belem jerusalem bethlehem manchester toledo namesakes parsha map quiz bible or old world',
   '/pinmap': 'pinmap pin map travel tracker places visited countries states cities 50 states world map globe passport stamps trips',
   '/vayigash': 'rashi vayigash elevation aliyah geography israel joseph genesis 45 ויגש רש״י',
   '/am-hasefer': 'am hasefer people of the book ahl al-kitab quran islam muhammad rav asher weiss teichtal ahad haam amiel kook heine volk des buches word history etymology',
