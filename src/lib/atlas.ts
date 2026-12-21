@@ -77,7 +77,7 @@ const RULES: [RegExp, string][] = [
   [/^\/(kosher-cafes|imported-foods|tourism-library|oleh-car|kids-in-wartime|lost-in-translation|trees|produce)$/, 'israel'],
   [/^\/(air-quality|arxiv-feed|chess-puzzle|chicago-pulse|crypto-vibes|github-trending|hn-live|iss-now|live-sports|on-this-day|quake-watch|radio-world|sky-above|solar-watch|wiki-pulse|world-pulse|weather|weather-avatar)$/, 'pulse'],
   [/^\/(jewish-home-of-the-future|art|3d|3d-print-tools)(\/|$)/, 'studio'],
-  [/^\/(catapult|color-by-number|micrography|ai-matthew|face-demo|Gucci|localopoly|business-card-calendar|business-card-designer|videos|slop|ready-set-go)$/, 'studio'],
+  [/^\/(catapult|color-by-number|micrography|pinmap|ai-matthew|face-demo|Gucci|localopoly|business-card-calendar|business-card-designer|videos|slop|ready-set-go)$/, 'studio'],
   [/^\/(parenting|warmhouse)(\/|$)/, 'home'],
   [/^\/(kids|qidquotes|ross|pistachios|tjs|mansions)$/, 'home'],
   [/^\/newsletter(\/|$)/, 'matthew'],
@@ -93,7 +93,7 @@ const BRIGHT: Record<string, 2 | 3> = {
   '/jewish-home-of-the-future': 3, '/micrography': 2, '/shas-art': 2, '/about': 3, '/projects': 2, '/newsletter': 3, '/writings': 2,
   '/services': 2, '/parenting': 2, '/kids': 2, '/ross': 2, '/videos': 2, '/books': 2, '/calendars': 2,
   '/warmhouse': 2, '/ready-set-go': 2, '/literary-bible': 2, '/phds-on-the-parsha': 2, '/thanksgiving': 2,
-  '/my-brothers': 2, '/tefillin-violation-tickets': 2,
+  '/my-brothers': 2, '/tefillin-violation-tickets': 2, '/pinmap': 2,
 };
 
 const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
@@ -133,6 +133,7 @@ const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
 };
 
 const KEYWORDS: Record<string, string> = {
+  '/pinmap': 'pinmap pin map travel tracker places visited countries states cities 50 states world map globe passport stamps trips',
   '/vayigash': 'rashi vayigash elevation aliyah geography israel joseph genesis 45 ויגש רש״י',
   '/am-hasefer': 'am hasefer people of the book ahl al-kitab quran islam muhammad rav asher weiss teichtal ahad haam amiel kook heine volk des buches word history etymology',
   '/my-brothers': 'joseph yosef jacob yaakov brothers music video song suno coat of many colors vayeshev vayigash vayechi miketz ani yosef et achai anochi akhai anokhi mevakesh judah benjamin film animation',
