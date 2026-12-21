@@ -49,14 +49,17 @@ import Layout from '../layouts/Layout.astro';
         <button class="chip on" data-layer="bible">● Biblical names</button>
         <button class="chip p on" data-layer="uk">● British names</button>
         <button class="chip c" id="arcs-chip">⟿ Arcs home</button>
+        <button class="chip" data-jump="us">🇺🇸 US</button>
+        <button class="chip" data-jump="uk">🇬🇧 Britain</button>
+        <button class="chip" data-jump="il">📜 Holy Land</button>
       </div>
       <div class="hud bl">
         <button class="btn sm primary hidden" id="tour-btn">▶ Tour the namesakes</button>
         <button class="btn sm" id="fit-btn">⤢ Fit</button>
-        <div class="legend"><span><i style="background:var(--cyan)"></i>named for a biblical place</span><span><i style="background:var(--pink)"></i>named for a British place</span><span><i class="o" style="background:var(--amber)"></i>the original</span></div>
+        <div class="legend"><span><i style="background:var(--cyan)"></i>named for a biblical place</span><span><i style="background:var(--pink)"></i>named for a British place</span><span><i class="o" style="background:var(--amber)"></i>the originals (UK & biblical sites)</span></div>
       </div>
       <div class="caption hidden" id="caption"><div class="k" id="cap-k"></div><div class="n" id="cap-n"></div><div class="d" id="cap-d"></div></div>
-      <div class="loading" id="loading"><span class="spin"></span> Loading 2,600 towns…</div>
+      <div class="loading" id="loading"><span class="spin"></span> Loading 3,000 places…</div>
     </div>
 
     <aside class="side">
@@ -644,8 +647,14 @@ function render() {
         L.polyline(arcPoints(o.c, t.p, focus ? 64 : 24), { renderer: focus ? undefined : renderer, color: COLOR[g.kind], weight: focus ? 1.6 : 0.6, opacity: focus ? 0.7 : 0.18, className: focus ? "arc" : "", interactive: false }).addTo(L_arcs);
       }
     }
-    if (focus || S.arcs) for (const o of g.origins) {
-      if (o.poly && focus) L.polygon(o.poly, { color: "#ffb84c", weight: 1, fillOpacity: 0.08, dashArray: "3 5" }).addTo(L_orig);
+    if (!focus) for (const o of g.origins) {
+      // Every original, always: UK towns pink-ringed, biblical sites cyan-ringed, amber centres.
+      L.circleMarker(o.c, { renderer, radius: 4.2, color: COLOR[g.kind], weight: 1.5, fillColor: "#ffb84c", fillOpacity: 0.95 })
+        .bindTooltip(g.kind === "bible" ? `${g.name} (biblical)` : o.label, { direction: "top", offset: [0, -4] })
+        .bindPopup(() => origPopup(g, o)).addTo(L_orig);
+    }
+    else for (const o of g.origins) {
+      if (o.poly) L.polygon(o.poly, { color: "#ffb84c", weight: 1, fillOpacity: 0.08, dashArray: "3 5" }).addTo(L_orig);
       L.marker(o.c, { icon: L.divIcon({ className: "", html: '<div class="orig"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }), zIndexOffset: 1000 })
         .bindTooltip(g.kind === "bible" ? `${g.name} (original)` : `${o.label} (original)`, { direction: "top" })
         .bindPopup(() => origPopup(g, o)).addTo(L_orig);
@@ -660,14 +669,15 @@ function origPopup(g, o) {
   if (g.kind === "bible") {
     return `<div class="pop-t">${esc(g.name)}</div><div class="pop-s">${esc(o.label || g.name)} · ${TM_LABEL[g.tm] || ""}</div>
     <div class="pop-s" style="margin-top:6px">${fmt(g.refs.length)} verses · ${fmt(n)} American namesake${n > 1 ? "s" : ""}</div>
-    ${g.refs[0] ? `<div class="pop-row"><a class="btn sm" href="${refHref(g.refs[0])}" target="_blank" rel="noopener">Read ${esc(refLabel(g.refs[0]))}</a></div>` : ""}`;
+    <div class="pop-row"><button class="btn sm primary" data-focus="${esc(g.key)}">Show the namesakes →</button>${g.refs[0] ? `<a class="btn sm" href="${refHref(g.refs[0])}" target="_blank" rel="noopener">Read ${esc(refLabel(g.refs[0]))}</a>` : ""}</div>`;
   }
-  return `<div class="pop-t">${esc(o.label)}</div><div class="pop-s">${fmt(n)} American namesake${n > 1 ? "s" : ""}</div>`;
+  return `<div class="pop-t">${esc(o.label)}</div><div class="pop-s">${fmt(n)} American namesake${n > 1 ? "s" : ""}: ${esc([...new Set(g.towns.map((t) => t.s))].join(", "))}</div>
+    <div class="pop-row"><button class="btn sm primary" data-focus="${esc(g.key)}">Show the ${esc(g.name)}s →</button></div>`;
 }
 function fit() {
   map.invalidateSize();
   const pts = current.ts.map((t) => t.p);
-  if (S.names.length || S.arcs) for (const { g } of current.gs) for (const o of g.origins) pts.push(o.c);
+  for (const { g } of current.gs) for (const o of g.origins) pts.push(o.c);
   if (!pts.length) return;
   if (pts.length === 1) return map.flyTo(pts[0], 9, { duration: 1 });
   map.flyToBounds(L.latLngBounds(pts), { padding: [50, 50], maxZoom: 9, duration: 1 });
@@ -686,9 +696,9 @@ function renderStats() {
   const nb = gs.filter((x) => x.g.kind === "bible"), nu = gs.filter((x) => x.g.kind === "uk");
   const far = ts.reduce((a, t) => (!a || t.km > a.km ? t : a), null);
   $("#stats").innerHTML = `
-    <div><dd>${fmt(ts.length)}</dd><dt>towns on the map</dt></div>
+    <div><dd>${fmt(ts.length)}</dd><dt>US towns</dt></div>
     <div><dd style="color:var(--cyan)">${fmt(nb.length)}</dd><dt>biblical names</dt></div>
-    <div><dd style="color:var(--pink)">${fmt(nu.length)}</dd><dt>British names</dt></div>
+    <div><dd style="color:var(--pink)">${fmt(nu.reduce((a, x) => a + x.g.origins.length, 0))}</dd><dt>UK towns they came from</dt></div>
     <div><dd>${states.size}</dd><dt>states</dt></div>
     <div><dd style="color:var(--amber)">${far ? fmt(mi(far.km)) : "–"}<small style="font-size:.9rem"> mi</small></dd><dt>${far ? `longest trip: ${esc(far.n)}, ${far.s}` : "longest trip"}</dt></div>`;
 }
@@ -830,6 +840,8 @@ $("#this-week").onclick = async () => {
   toast(`This week: ${hit.join("–")}`);
 };
 $("#fit-btn").onclick = fit;
+const JUMPS = { us: [[24, -125], [50, -66]], uk: [[49.9, -8], [58.7, 1.8]], il: [[29, 30.5], [37.5, 44]] };
+$$("[data-jump]").forEach((b) => b.onclick = () => map.flyToBounds(JUMPS[b.dataset.jump], { duration: 1.2 }));
 $$(".tab").forEach((t) => t.onclick = () => showTab(t.dataset.tab));
 function showTab(name) {
   $$(".tab").forEach((x) => x.classList.toggle("on", x.dataset.tab === name));
