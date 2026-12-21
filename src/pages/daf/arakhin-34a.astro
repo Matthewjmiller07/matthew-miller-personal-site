@@ -1,0 +1,259 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/arakhin-34a.json';
+import games from '../../data/daf-yomi/games.json';
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary').slice(0, 5);
+const shelf = games.filter((g) => g.ref.startsWith('Arakhin ')).sort((a, b) => parseInt(a.ref.slice(8)) - parseInt(b.ref.slice(8)));
+const sefaria = (r) => `https://www.sefaria.org/${encodeURIComponent(r.replace(/ /g, '_'))}`;
+---
+
+<Layout
+  title="The Last Field — Daf Yomi Game: Arakhin 34a"
+  description="Arakhin 34a, the last page of the tractate: test a priest's arguments for keeping his field plank by plank, divide it with a measuring rope when the Jubilee arrives, and close the book with the Hadran."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700;900&display=swap" />
+
+  <style is:global>
+    .lf { --soil:#1f1a14; --bed:#2e261b; --furrow:#54452e; --barley:#e2bd6b; --chalk:#f1e8d4; --dust:#b9ab91; --leaf:#93c08a; --clay:#ec8a6c; background: var(--soil); min-height: 100vh; }
+    .lf .frank { font-family: 'Frank Ruhl Libre', serif; }
+    .lf .he { font-family: 'Frank Ruhl Libre', serif; direction: rtl; unicode-bidi: isolate; }
+    .lf .c-ink { color: var(--chalk) !important; } .lf .c-dim { color: var(--dust) !important; } .lf .c-gold { color: var(--barley) !important; }
+    .lf a.ref { color: var(--barley) !important; text-decoration: underline; text-underline-offset: 3px; }
+    .lf section { padding: 2.75rem 0; }
+    .lf .btn { border: 1px solid var(--furrow); border-radius: .3rem; padding: .6rem .9rem; line-height: 1.45; color: var(--chalk) !important; background: var(--bed); text-align: start; cursor: pointer; }
+    .lf .btn:hover:not(:disabled) { border-color: var(--barley); }
+    .lf .btn:disabled { cursor: default; opacity: .6; }
+    .lf .btn.go { background: var(--barley); border-color: var(--barley); color: var(--soil) !important; font-weight: 700; }
+    .lf .btn.ok { border-color: var(--leaf); opacity: 1; } .lf .btn.bad { border-color: var(--clay); opacity: 1; }
+    .lf button:focus-visible, .lf a:focus-visible, .lf input:focus-visible { outline: 3px solid var(--barley); outline-offset: 3px; }
+    .lf .say { margin-top: 1rem; line-height: 1.7; color: var(--chalk) !important; }
+    .lf .say b.y { color: var(--leaf); } .lf .say b.n { color: var(--clay); }
+
+    /* planks over a ditch */
+    .lf .bridge { background: repeating-linear-gradient(180deg, #14100b 0 6px, #18130d 6px 12px); padding: .75rem 1.25rem; border-inline: 10px solid var(--furrow); display: grid; gap: .55rem; }
+    .lf .plank { display: flex; gap: .8rem; align-items: center; width: 100%; min-height: 4.2rem; text-align: start; padding: .8rem 1rem; line-height: 1.45; cursor: pointer; color: #221a10 !important; background: linear-gradient(180deg, #cfa763, #b98f4d); border: 0; border-bottom: 5px solid #7d5c2b; border-radius: 2px; transition: transform .6s cubic-bezier(.5,0,.9,.5), opacity .6s; }
+    .lf .plank:hover:not(:disabled) { filter: brightness(1.1); }
+    .lf .plank:disabled { cursor: default; }
+    .lf .plank .foot { width: 1.6rem; flex: none; font-size: 1.3rem; }
+    .lf .plank.solid { background: linear-gradient(180deg, #a5925f, #8f7b4a); }
+    .lf .plank.snap { transform: translateY(14px) rotate(-3.5deg); opacity: .5; border-bottom-color: transparent; }
+    .lf .plank.snap .txt { text-decoration: line-through; text-decoration-thickness: 2px; }
+
+    /* field */
+    .lf #field { display: block; width: 100%; height: auto; background: #18130d; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+    .lf .ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: .9rem; }
+    .lf .ctl input { width: 100%; accent-color: #e2bd6b; }
+
+    /* hadran */
+    .lf .line { min-height: 4.5rem; display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: center; justify-content: center; border-block: 2px solid var(--barley); padding: .7rem; font-size: 1.8rem; font-weight: 700; }
+    .lf .word { font-family: 'Frank Ruhl Libre', serif; font-size: 1.5rem; padding: .4rem .9rem; border: 1px solid var(--furrow); border-radius: .3rem; background: var(--bed); color: var(--chalk) !important; cursor: pointer; }
+    .lf .word:hover:not(:disabled) { border-color: var(--barley); }
+    .lf .word.used { visibility: hidden; } .lf .word.miss { border-color: var(--clay); }
+    .lf .shelf { display: flex; flex-wrap: wrap; gap: .35rem; align-items: flex-end; border-bottom: 8px solid var(--furrow); padding-top: .5rem; }
+    .lf .spine { width: 2.35rem; height: 5rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: .4rem 0; background: var(--bed); border: 1px solid var(--furrow); border-bottom: 0; border-radius: 3px 3px 0 0; color: var(--chalk) !important; font-size: .9rem; text-decoration: none; }
+    .lf .spine:hover { border-color: var(--barley); }
+    .lf .spine.now { height: 6rem; background: var(--barley); color: var(--soil) !important; font-weight: 700; }
+    @media (prefers-reduced-motion: reduce) { .lf .plank { transition: none; } }
+  </style>
+
+  <main class="lf">
+    <div class="max-w-3xl mx-auto px-4 py-10">
+      <p class="c-dim"><a class="ref" href="/daf/">Daf Yomi Arcade</a>, <span class="he">ערכין ל״ד</span></p>
+      <h1 class="frank text-5xl md:text-6xl font-black mt-4 c-ink">The Last Field</h1>
+      <p class="he text-2xl md:text-3xl mt-4 c-gold">יוֹצָא מִתַּחַת יָדוֹ וּמִתְחַלֶּקֶת לְאֶחָיו הַכֹּהֲנִים</p>
+      <p class="c-dim mt-1">“It leaves his possession and is divided among his brothers, the priests.”</p>
+      <p class="c-ink mt-5 leading-relaxed">You are a priest. An Israelite dedicated a field to the priests, and it came to you. Then you consecrated it to the Temple and never redeemed it. Now the Jubilee has arrived. Unredeemed consecrated fields go to the priests in the Jubilee. You are a priest, and the field is already in your hands. So surely it’s yours?</p>
+      <p class="c-ink mt-3 leading-relaxed">Arakhin’s last page is about that “surely.”</p>
+      <p class="mt-4 c-dim">Score: <span id="score" class="c-gold font-bold">0</span> of <span id="max">0</span></p>
+
+      <section aria-labelledby="s1">
+        <h2 id="s1" class="frank text-3xl font-bold c-ink">Which plank gives way?</h2>
+        <p class="c-dim mt-2 leading-relaxed">Each argument crosses the ditch on three planks. Tap the one the Gemara breaks.</p>
+        <p id="who" class="c-gold font-bold mt-5"></p>
+        <p id="setup" class="c-ink mt-1 mb-3 leading-relaxed"></p>
+        <div class="bridge" id="bridge"></div>
+        <div id="bfb" class="say" aria-live="polite"></div>
+        <button id="bnext" class="btn go mt-4" hidden></button>
+      </section>
+
+      <section aria-labelledby="s2">
+        <h2 id="s2" class="frank text-3xl font-bold c-ink">Divide the field</h2>
+        <p class="c-dim mt-2 leading-relaxed">The verse settles it: the field leaves you and is divided. Stretch the measuring rope so every priest gets a fair share. Drag across the field, or use the sliders, then cut. (The daf says “divided”; the equal shares, field shapes and number of priests are the game’s.)</p>
+        <p id="ftask" class="c-ink font-bold mt-5 mb-3" aria-live="polite"></p>
+        <svg id="field" viewBox="0 0 600 380" role="img" aria-label="A field seen from above, with a measuring rope across it"></svg>
+        <div class="ctl">
+          <label class="c-dim">Turn the rope<input id="ang" type="range" min="0" max="180" step="1" value="60" /></label>
+          <label class="c-dim">Slide the rope<input id="off" type="range" min="-220" max="220" step="2" value="70" /></label>
+        </div>
+        <div class="flex flex-wrap gap-3 mt-4">
+          <button id="cut" class="btn go">Cut along the rope</button>
+          <button id="redo" class="btn">Start this field again</button>
+          <button id="fnext" class="btn go" hidden>Next field</button>
+        </div>
+        <div id="ffb" class="say" aria-live="polite"></div>
+      </section>
+
+      <section aria-labelledby="s3">
+        <h2 id="s3" class="frank text-3xl font-bold c-ink">Whose is it now?</h2>
+        <p class="c-dim mt-2">Four similar-looking cases from this page.</p>
+        <div id="quiz"></div>
+      </section>
+
+      <section aria-labelledby="s4">
+        <h2 id="s4" class="frank text-3xl font-bold c-ink">Close the book</h2>
+        <p class="c-dim mt-2 leading-relaxed">This is the end of the chapter and the tractate. Set the closing line, right to left: “We will return to you, <em>One who sold his field</em>, and tractate Arakhin is completed.”</p>
+        <div class="line he c-gold mt-5" id="line" aria-live="polite"></div>
+        <div class="flex flex-wrap gap-2 mt-4 justify-center" dir="rtl" id="words"></div>
+        <div id="hfb" class="say" aria-live="polite"></div>
+        <h3 class="frank text-xl font-bold c-ink mt-8">Every Arakhin game on the shelf</h3>
+        <p class="c-dim mt-1 mb-3">Return to any page.</p>
+        <nav class="shelf" aria-label="Arakhin games">
+          {shelf.map((g) => <a class:list={['spine', { now: g.slug === 'arakhin-34a' }]} href={`/daf/${g.slug}`} title={g.title} aria-label={`${g.ref}: ${g.title}`} aria-current={g.slug === 'arakhin-34a' ? 'page' : undefined}><b aria-hidden="true">{parseInt(g.ref.slice(8))}</b><i aria-hidden="true" style="font-style:normal">{g.emoji}</i></a>)}
+        </nav>
+      </section>
+
+      <section aria-labelledby="s5">
+        <h2 id="s5" class="frank text-3xl font-bold c-ink">Learn the real daf</h2>
+        <p class="c-ink mt-2 leading-relaxed">It’s one short page. Read it in <a class="ref" href="https://www.sefaria.org/Arakhin.34a" target="_blank" rel="noopener">Arakhin 34a</a>. The verse is <a class="ref" href="https://www.sefaria.org/Leviticus.27.21" target="_blank" rel="noopener">Leviticus 27:21</a>, and the mishna behind it is on <a class="ref" href="https://www.sefaria.org/Arakhin.25a" target="_blank" rel="noopener">25a</a>.</p>
+        <ul class="mt-3 leading-loose">
+          {top.map((l) => <li><a class="ref" href={sefaria(l.refs[0].ref)} target="_blank" rel="noopener">{l.work} on this page</a></li>)}
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script is:inline>
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    let score = 0, max = 0;
+    const upd = () => { $('score').textContent = score; $('max').textContent = max; };
+    const sref = (n) => `<a class="ref" href="https://www.sefaria.org/Arakhin.34a.${n}" target="_blank" rel="noopener">34a:${n}</a>`;
+
+    /* 1. Planks */
+    const B = [
+      { who: 'The priest, by logic', set: 'The baraita’s own argument for keeping the field.', bad: 1, r: 5,
+        p: ['When other people’s consecrated fields go out to the priests in the Jubilee, I acquire a share.', 'Acquiring there is the same kind of thing as keeping this field here.', 'So with my own field, all the more so!'],
+        n: '“Are these comparable? There, he merely acquires; here, he takes it.” With other people’s fields he is one priest among many. Here he wants the whole field for himself. The logic is so weak that the Gemara asks why a verse was needed to reject it.' },
+      { who: 'Rami bar Ḥama’s suggestion', set: 'Why the verse was needed: you might have built this instead.', bad: 2, r: '6-7',
+        p: ['“Every man’s hallowed things shall be his” (Numbers 5:10).', 'So a priest who brings his own offering may keep the priestly portions.', 'My consecrated field is just like those hallowed things.'],
+        n: '“Are these comparable? His hallowed things are not in his possession; here, it is in his possession.” Offerings don’t belong to the priest who brings them. This field is already in his hands. So this can’t be why the verse was needed either.' },
+      { who: 'Rav Naḥman’s suggestion', set: 'The explanation the Gemara ends with. This time the verse itself breaks the plank.', bad: 1, r: 8,
+        p: ['“For that is their perpetual possession” (Leviticus 25:34): a priest’s ancestral field stays his.', 'This dedicated field I received is also my ancestral possession.', 'So it, too, should never leave me.'],
+        n: 'This was a mistake worth a verse. “<span class="he">אֲחֻזָּתוֹ</span>, his ancestral field”: his ancestral field, yes; his dedicated field, no. What he inherited stays. What reached him as a dedication goes out.' },
+      { who: 'Rav Ashi, on the Levites’ walled city', set: 'The page opens by finishing yesterday’s question. Walls around a Levite city are due to come down, so why teach that its houses don’t follow the walled-city rule?', bad: 2, r: 1,
+        p: ['Once the walls are dismantled, they’re dismantled, and there is no walled city.', 'But for now, the walls are still standing.', 'So a house sold now and not redeemed within the year is the buyer’s forever.'],
+        n: 'You might have thought so, and the baraita teaches otherwise. Even while the walls stand, a Levite can always redeem his house.' },
+    ];
+    max += B.length;
+    let bi = 0;
+    function bridge() {
+      const b = B[bi]; let tries = 0;
+      $('who').textContent = b.who; $('setup').textContent = b.set; $('bfb').innerHTML = ''; $('bnext').hidden = true;
+      $('bridge').innerHTML = b.p.map((t, i) => `<button class="plank" data-i="${i}"><span class="foot" aria-hidden="true"></span><span class="txt" style="color:inherit!important">${t}</span></button>`).join('');
+      const ps = [...$('bridge').children];
+      ps.forEach((el, i) => el.onclick = () => {
+        if (i !== b.bad) { tries++; el.classList.add('solid'); el.disabled = true; el.firstChild.textContent = '👣'; $('bfb').innerHTML = '<b class="n">That isn’t where it breaks.</b> The Gemara’s objection lands on a different plank.'; return; }
+        if (!tries) { score++; upd(); }
+        ps.forEach((x, j) => { x.disabled = true; if (j < b.bad) x.firstChild.textContent = '👣'; });
+        el.classList.add('snap'); el.firstChild.textContent = '💥';
+        $('bfb').innerHTML = `<b class="y">Crack.</b> ${b.n} (${sref(b.r)})`;
+        if (bi < B.length - 1) { $('bnext').textContent = 'Next argument'; $('bnext').hidden = false; }
+        else $('bfb').innerHTML += '<br>All four arguments are down. The field has to be divided.';
+      });
+    }
+    $('bnext').onclick = () => { bi++; bridge(); $('bridge').firstChild.focus({ preventScroll: true }); };
+    bridge();
+
+    /* 2. Rope */
+    const F = [
+      { n: 2, cuts: 1, tol: .12, poly: [[90, 60], [430, 30], [540, 210], [330, 345], [70, 290]] },
+      { n: 3, cuts: 2, tol: .22, poly: [[60, 130], [260, 40], [550, 90], [520, 300], [150, 335]] },
+      { n: 4, cuts: 2, tol: .25, poly: [[180, 30], [470, 50], [555, 240], [360, 350], [100, 310], [50, 150]] },
+    ];
+    const COL = ['#6f8a4c', '#a88a3f', '#5d7f77', '#96633f', '#7c7a4a', '#8a6d58'];
+    max += F.length;
+    const area = (p) => Math.abs(p.reduce((s, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return s + x * v - u * y; }, 0)) / 2;
+    const mid = (p) => { let a = 0, x = 0, y = 0; p.forEach(([x1, y1], i) => { const [x2, y2] = p[(i + 1) % p.length], c = x1 * y2 - x2 * y1; a += c; x += (x1 + x2) * c; y += (y1 + y2) * c; }); return [x / (3 * a), y / (3 * a)]; };
+    // keep the side of a convex polygon where sign * distance >= 0
+    const clip = (p, d, s) => { const o = []; p.forEach((a, i) => { const b = p[(i + 1) % p.length], da = s * d(a), db = s * d(b); if (da >= 0) o.push(a); if ((da > 0 && db < 0) || (da < 0 && db > 0)) { const t = da / (da - db); o.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]); } }); return o; };
+    let fi = 0, pieces, used, done, C;
+    const rope = () => { const a = $('ang').value * Math.PI / 180, d = +$('off').value; return { ux: Math.cos(a), uy: Math.sin(a), nx: -Math.sin(a), ny: Math.cos(a), d }; };
+    const pts = (p) => p.map((q) => q.map((v) => v.toFixed(1)).join(',')).join(' ');
+    function draw() {
+      const r = rope(), px = C[0] + r.nx * r.d, py = C[1] + r.ny * r.d, tot = area(F[fi].poly);
+      $('field').innerHTML = `<defs><pattern id="fur" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)"><path d="M0 7H14" stroke="#1f1a14" stroke-opacity=".28" stroke-width="3"/></pattern></defs>`
+        + pieces.map((p, i) => `<polygon points="${pts(p)}" fill="${COL[i % 6]}" stroke="#f1e8d4" stroke-width="3" stroke-linejoin="round"/><polygon points="${pts(p)}" fill="url(#fur)"/>`).join('')
+        + (used ? pieces.map((p, i) => { const [x, y] = mid(p); return `<text x="${x}" y="${y + 8}" text-anchor="middle" font-size="24" font-weight="700" fill="#fff" stroke="#1f1a14" stroke-width="5" paint-order="stroke">${Math.round(area(p) / tot * 100)}%${done && i === 0 ? ' you' : ''}</text>`; }).join('') : '')
+        + (done || used >= F[fi].cuts ? '' : `<line x1="${px - r.ux * 900}" y1="${py - r.uy * 900}" x2="${px + r.ux * 900}" y2="${py + r.uy * 900}" stroke="#f1e8d4" stroke-width="5" stroke-dasharray="13 6"/>`);
+    }
+    function start(keep) {
+      const f = F[fi]; pieces = [f.poly]; used = 0; done = false; C = mid(f.poly);
+      $('ftask').textContent = `Field ${fi + 1} of ${F.length}: ${f.n} priests, ${f.cuts} ${f.cuts === 1 ? 'cut' : 'cuts'}.`;
+      $('cut').disabled = false; $('redo').hidden = false; $('fnext').hidden = true; if (!keep) $('ffb').innerHTML = '';
+      draw();
+    }
+    $('cut').onclick = () => {
+      const f = F[fi], r = rope(), dist = ([x, y]) => (x - C[0]) * r.nx + (y - C[1]) * r.ny - r.d, out = [];
+      pieces.forEach((p) => { const a = clip(p, dist, 1), b = clip(p, dist, -1), ok = (q) => q.length > 2 && area(q) > 60; if (ok(a) && ok(b)) out.push(a, b); else out.push(p); });
+      if (out.length === pieces.length) { $('ffb').innerHTML = '<b class="n">The rope misses the field.</b> Move it onto the field and cut again.'; return; }
+      pieces = out; used++;
+      if (used < f.cuts) { $('ffb').textContent = 'One more cut. The rope cuts every piece it crosses.'; draw(); return; }
+      $('cut').disabled = true;
+      const tot = area(f.poly), fair = pieces.length === f.n && pieces.every((p) => Math.abs(area(p) / tot * f.n - 1) <= f.tol);
+      if (fair) {
+        done = true; score++; upd(); $('redo').hidden = true;
+        const last = fi === F.length - 1; $('fnext').hidden = last;
+        $('ffb').innerHTML = `<b class="y">Fairly divided.</b> The piece marked “you” is your share as one of the priests, not as the owner.` + (last ? ` The Gemara compares your field to an Israelite’s ancestral field that a priest redeemed from the Temple: that one leaves his hands and is divided in the Jubilee, and so does yours (${sref(4)}).` : '');
+      } else {
+        $('ffb').innerHTML = pieces.length !== f.n ? `<b class="n">That makes ${pieces.length} pieces for ${f.n} priests.</b> ${f.n === 4 ? 'The two ropes need to cross inside the field.' : 'Keep the two ropes from crossing inside the field.'} Start this field again.` : '<b class="n">Someone is shortchanged.</b> Check the percentages, then start this field again.';
+      }
+      draw();
+    };
+    $('redo').onclick = () => start();
+    $('fnext').onclick = () => { fi++; start(); $('cut').focus({ preventScroll: true }); };
+    $('ang').oninput = $('off').oninput = draw;
+    let from = null;
+    const at = (e) => { const b = $('field').getBoundingClientRect(); return [(e.clientX - b.left) * 600 / b.width, (e.clientY - b.top) * 380 / b.height]; };
+    $('field').onpointerdown = (e) => { from = at(e); $('field').setPointerCapture(e.pointerId); };
+    $('field').onpointermove = (e) => {
+      if (!from) return; const q = at(e), dx = q[0] - from[0], dy = q[1] - from[1];
+      if (Math.hypot(dx, dy) < 12) return;
+      let a = Math.atan2(dy, dx) * 180 / Math.PI; if (a < 0) a += 180;
+      $('ang').value = a; const r = rope();
+      $('off').value = (from[0] - C[0]) * r.nx + (from[1] - C[1]) * r.ny; draw();
+    };
+    $('field').onpointerup = $('field').onpointercancel = () => { from = null; };
+    start();
+
+    /* 3. Cases */
+    const Q = [
+      { q: 'A priest consecrates a field he inherited from his father, and the Jubilee arrives.', o: ['It’s divided among the priests', 'It stays his, and he can always redeem it', 'It goes to whoever farms it'], a: 1, r: 8, n: 'It is his ancestral field, a “perpetual possession.”' },
+      { q: 'A priest consecrates a field that came to him as a dedication, and the Jubilee arrives.', o: ['It’s divided among the priests', 'It stays his, and he can always redeem it', 'It returns to the Israelite who dedicated it'], a: 0, r: '4', n: 'It leaves his possession and is divided among his brothers.' },
+      { q: 'An Israelite consecrated his ancestral field, and a priest redeemed it from the Temple. The Jubilee finds it in that priest’s hands.', o: ['He keeps it, since he paid for it', 'It returns to the Israelite', 'It’s divided among the priests'], a: 2, r: 4, n: 'This is the model the dedicated field is compared to. The mishna on 25a says it outright.' },
+      { q: 'A Levite sells a house in a Levite city whose wall hasn’t yet come down. More than a year passes.', o: ['The Levite can still redeem it', 'It belongs to the buyer forever', 'It must be torn down with the wall'], a: 0, r: 1, n: 'An Israelite’s house in a walled city would be lost after a year. A Levite’s never is.' },
+    ];
+    max += Q.length; upd();
+    $('quiz').innerHTML = Q.map((x, k) => `<div class="mt-6"><p class="c-ink leading-relaxed font-bold">${x.q}</p><div class="grid gap-2 mt-3">${x.o.map((o, j) => `<button class="btn" data-k="${k}" data-j="${j}">${o}</button>`).join('')}</div><div id="q${k}" class="say" style="margin-top:.6rem" aria-live="polite"></div></div>`).join('');
+    $('quiz').querySelectorAll('button').forEach((b) => b.onclick = () => {
+      const k = +b.dataset.k, x = Q[k], good = +b.dataset.j === x.a;
+      b.parentElement.querySelectorAll('button').forEach((y) => { y.disabled = true; if (+y.dataset.j === x.a) y.classList.add('ok'); });
+      if (good) { score++; upd(); } else b.classList.add('bad');
+      $('q' + k).innerHTML = `<b class="${good ? 'y' : 'n'}">${good ? 'Right.' : 'Not quite.'}</b> ${x.n} (${sref(x.r)})`;
+    });
+
+    /* 4. Hadran */
+    const W = ['הֲדַרַן', 'עֲלָךְ', 'הַמּוֹכֵר', 'שָׂדֵהוּ,', 'וּסְלִיקָא', 'לָהּ', 'מַסֶּכֶת', 'עֲרָכִין.'];
+    const G = ['we return', 'to you', 'one who sells', 'his field', 'and is completed', '(it)', 'tractate', 'Arakhin'];
+    let wi = 0;
+    $('words').innerHTML = [4, 1, 6, 3, 0, 7, 2, 5].map((i) => `<button class="word" lang="he" data-i="${i}" aria-label="${W[i]}, ${G[i]}">${W[i].replace(/[,.]$/, '')}</button>`).join('');
+    $('words').querySelectorAll('button').forEach((b) => b.onclick = () => {
+      const i = +b.dataset.i;
+      if (i !== wi) { b.classList.add('miss'); $('hfb').textContent = `Not yet. The next word means “${G[wi]}.”`; return; }
+      $('words').querySelectorAll('.miss').forEach((x) => x.classList.remove('miss'));
+      $('line').textContent = W.slice(0, ++wi).join(' '); b.classList.add('used'); b.disabled = true; $('hfb').textContent = '';
+      if (wi === W.length) $('hfb').innerHTML = `<b class="y">Tractate Arakhin is complete.</b> You scored ${score} of ${max} on its last page (${sref(9)}). Tomorrow the cycle opens Temurah.`;
+    });
+  })();
+  </script>
+</Layout>
