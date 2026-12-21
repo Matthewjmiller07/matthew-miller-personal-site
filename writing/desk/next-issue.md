@@ -11,3 +11,4 @@ Running list for the next Workshop. Add builds, links and angles as they happen.
 - Bring back the recurring segments skipped on 21 December: Guess first (answer at the bottom), Easter egg of the week, Try this prompt.
 - Rotate the sponsor testimonial (21 December used Rabbi Dovi Nadel; 14 December used Eleanor Von Weisl).
 - [The Jewish Home of the Future](/jewish-home-of-the-future/#shomer) has a new refrigerator detail: slide SHOMER’s magnet across its tactile track and see how a 2019 US–Israel patent family proposed holding the appliance sensor in its door-closed state.
+- New: [לבי אומר לי index](/transcriptions/libi-omer-li) — every "my heart tells me" in 1,183 Rav Asher Weiss shiurim (95 hits, 77 shiurim), each with its audio clip and a deep link into the transcript. Try the highlights reel.

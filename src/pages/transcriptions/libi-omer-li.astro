@@ -1,0 +1,171 @@
+---
+// /transcriptions/libi-omer-li — every לבי אומר לי ("my heart tells me")
+// found in the Rav Asher Weiss transcript corpus, with audio clips.
+import Layout from '../../layouts/Layout.astro';
+import data from '../../data/libi-omer-li.json';
+
+const pageTitle = 'לבי אומר לי — Rav Asher Weiss';
+const hits = data.hits;
+const shiurim = new Set(hits.map((h) => h.lecture_id)).size;
+
+const tierLabel = {
+  'A-clean-hebrew': 'clean Hebrew',
+  'B-hebrew-garble': 'Hebrew, ASR-garbled',
+  'C-english-garble': 'English, ASR-garbled',
+  'D-english-gloss': 'English gloss',
+};
+const langLabel = { he: 'Hebrew', en: 'English', yi: 'Yiddish' };
+
+function esc(t) {
+  return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+// Highlight the matched ASR form inside the context (first occurrence).
+function highlight(context, matched) {
+  const m = (matched || '').trim();
+  if (!m) return esc(context);
+  const i = context.toLowerCase().indexOf(m.toLowerCase());
+  if (i < 0) return esc(context);
+  return (
+    esc(context.slice(0, i)) +
+    '<mark>' + esc(context.slice(i, i + m.length)) + '</mark>' +
+    esc(context.slice(i + m.length))
+  );
+}
+---
+
+<Layout title={pageTitle}>
+  <main class="raw-page">
+    <header class="hero">
+      <div class="kicker">Rav Asher Weiss · Transcript Index</div>
+      <h1 dir="rtl" lang="he">לבי אומר לי</h1>
+      <p class="sub">
+        “My heart tells me” — every occurrence found across
+        {data.corpus_files.toLocaleString()} transcribed shiurim:
+        <strong>{hits.length} hits</strong> in {shiurim} shiurim. Each card has
+        the audio clip and a deep link into the full transcript at that moment.
+      </p>
+      <p class="sub">
+        Inspired by Zohar Atkins'
+        <a href="https://zoharatkins.com/libiomer" target="_blank" rel="noopener">Libi Omer</a>
+        project. Transcripts are auto-generated (Whisper) — treat the context
+        quotes as a close paraphrase, not an exact quote. The matched forms are
+        ASR renderings of the phrase in Ashkenazi pronunciation
+        (<em>libi oymeir li</em>), so most look garbled on the page; the clip is
+        the evidence. Classifications are tentative.
+      </p>
+      <div class="highlights">
+        <strong>Highlights reel</strong> — 8 clips, 30 seconds each:
+        <audio controls preload="none" src="/audio/libi-omer-li/highlights.mp3"></audio>
+      </div>
+    </header>
+
+    <div class="controls">
+      <input id="q" type="search" placeholder="Search titles and context…" autocomplete="off" />
+      <select id="lang">
+        <option value="">All languages</option>
+        <option value="he">Hebrew</option>
+        <option value="en">English</option>
+        <option value="yi">Yiddish</option>
+      </select>
+      <select id="cls">
+        <option value="">All classifications</option>
+        <option value="halachic">Halachic judgment / psak intuition</option>
+        <option value="personal">Personal judgment / interpretation</option>
+        <option value="aggadic">Aggadic / parsha reading</option>
+      </select>
+    </div>
+    <p class="count" id="count"></p>
+
+    <section id="cards">
+      {hits.map((h) => (
+        <article
+          class="card"
+          data-lang={h.language}
+          data-cls={h.classification}
+          data-text={(h.title + ' ' + h.context).toLowerCase()}
+        >
+          <h3>{h.title}</h3>
+          <div class="meta">
+            {h.date} · {langLabel[h.language] || h.language} · {tierLabel[h.tier] || h.tier}
+            {' · '}
+            <a href={h.deep_link.replace('https://theothermatthewmiller.com', '')}>
+              transcript @ {h.timestamp}
+            </a>
+          </div>
+          <p class="ctx" dir="auto" set:html={highlight(h.context, h.matched_asr)} />
+          <div class="foot">
+            <span class="cls">{h.classification}</span>
+            <audio controls preload="none" src={`/audio/libi-omer-li/${h.clip}`}></audio>
+          </div>
+        </article>
+      ))}
+    </section>
+
+    <footer class="foot-note">
+      <p>
+        <a href="/transcriptions/rav-asher-weiss">← All Rav Asher Weiss transcripts</a>
+        · Index built {data.generated} from the Whisper transcript corpus;
+        shiurim via <a href="https://www.torahanytime.com/" target="_blank" rel="noopener">TorahAnytime</a>.
+      </p>
+    </footer>
+  </main>
+
+  <script>
+    const q = document.getElementById('q');
+    const lang = document.getElementById('lang');
+    const cls = document.getElementById('cls');
+    const count = document.getElementById('count');
+    const cards = [...document.querySelectorAll('.card')];
+    function apply() {
+      const f = q.value.trim().toLowerCase();
+      let shown = 0;
+      for (const c of cards) {
+        const ok =
+          (!f || c.dataset.text.includes(f)) &&
+          (!lang.value || c.dataset.lang === lang.value) &&
+          (!cls.value || c.dataset.cls.startsWith(cls.value));
+        c.hidden = !ok;
+        if (ok) shown++;
+      }
+      count.textContent = shown + ' of ' + cards.length + ' hits';
+    }
+    q.addEventListener('input', apply);
+    lang.addEventListener('change', apply);
+    cls.addEventListener('change', apply);
+    apply();
+  </script>
+
+  <style>
+    .raw-page { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    .hero { text-align: center; margin-bottom: 2rem; }
+    .kicker { font-size: 1.1rem; color: #d4a017; margin: 0 0 .4rem; font-weight: 700;
+              text-transform: uppercase; letter-spacing: .12em; }
+    .hero h1 { font-size: 2.6rem; margin: 0 0 .8rem; }
+    .hero .sub { max-width: 660px; margin: .5rem auto; color: #555; line-height: 1.6; }
+    .hero .sub a { color: #8a6d1f; }
+    .highlights { max-width: 660px; margin: 1.2rem auto 0; background: #002448;
+      color: #fff; border-radius: 10px; padding: .85rem 1.1rem; text-align: left; }
+    .highlights audio { width: 100%; margin-top: .5rem; }
+    .controls { position: sticky; top: 0; background: inherit; padding: .8rem 0;
+      display: flex; gap: .5rem; flex-wrap: wrap; z-index: 2; }
+    .controls input { flex: 1; min-width: 200px; padding: .7rem 1rem; font-size: 1rem;
+      border: 1px solid #e8e2d4; border-radius: 10px; background: #fff; }
+    .controls select { padding: .7rem .6rem; font-size: .95rem;
+      border: 1px solid #e8e2d4; border-radius: 10px; background: #fff; }
+    .count { color: #8a7c5f; font-size: .95rem; margin: .2rem 0 1rem; }
+    .card { background: #fff; border: 1px solid #e8e2d4; border-radius: 10px;
+      padding: 1.1rem 1.3rem; margin-bottom: 1rem; }
+    .card h3 { margin: 0 0 .3rem; color: #1d1a14; line-height: 1.4; }
+    .meta { font-size: .85rem; color: #8a7c5f; margin-bottom: .6rem; }
+    .meta a { color: #8a6d1f; font-weight: 700; text-decoration: none; }
+    .meta a:hover { text-decoration: underline; }
+    .ctx { line-height: 1.65; color: #2a251c; margin: 0 0 .8rem; }
+    .ctx mark { background: #ffe9a8; padding: 0 .15em; border-radius: 3px; }
+    .foot { display: flex; justify-content: space-between; align-items: center;
+      gap: 1rem; flex-wrap: wrap; border-top: 1px solid #f0ead8; padding-top: .7rem; }
+    .cls { font-size: .82rem; color: #8a7c5f; font-style: italic; }
+    .foot audio { height: 36px; }
+    .foot-note { text-align: center; margin-top: 3rem; color: #777; font-size: .95rem; }
+    .foot-note a { color: #8a6d1f; }
+  </style>
+</Layout>
