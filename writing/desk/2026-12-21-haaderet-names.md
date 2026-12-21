@@ -27,13 +27,16 @@ Two text notes that matter for names:
 
 ## Scorecard (44 words)
 
-- **Common, 5,000+ babies (10):** Ron/Ran רֹן 29,009 · Hadar 19,065 · Shir 17,372 (Shira adds 40,869
+- **Common, 5,000+ babies (10):** Ron/Ran רֹן 29,009 · Hadar 19,065 · Shir 17,372 (Shira adds 40,836
   girls) · Tehila 17,333 · Tzvi 17,060 (Tzviya adds 4,896) · Zohar 13,389 · Bracha 11,351 · Tohar 9,634
   · Noy 8,056 · Oz 6,222.
 - **Real names, 100+ (10):** Emuna 2,902 · Segev 1,663 (Sagiv, same root, 1,456 more) · Tiferet 1,595
   · Pe'er 1,457 · Hod 1,301 · Bina 813 · Aderet 264 · Netzach 263 · Anava 191 · Pdut 165.
-- **A handful (9):** Shevach 82 · Keter 55 · Yir'ah 28 · Zach 27 · Chayil 26 · Tzedek 21 · De'ah 7 ·
-  Dibur 5 · Libuv 5.
+- **A handful (3):** Shevach 82 · Keter 55 · Tzedek 21.
+- **On record, but not clearly this word (6), not counted:** יראה, 28 boys, more likely Yir'eh ("Adonai
+  Yir'eh") than yir'ah · זך, 27 boys, Zach or the English Zack · חיל, 26 · דעה, 7 girls (Dea?) · דבור, 5 boys ·
+  ליבוב, 5 girls, who are Lyubov, Russian for "love". From the Hekhalot text, ישועה (139, mostly 1960s boys) is
+  likely Yeshua, short for Yehoshua.
 - **Never given (15):** ga'avah, gedulah, va'ad, vatikut, chosen, teches, yichud, kavod, lekach,
   melucha, memshalah, sigui, kri'ah, kedushah, romemut. Nobody names a baby Pride, Greatness or
   Government.
@@ -57,6 +60,11 @@ Two text notes that matter for names:
 - **Chesed** (kindness) is brand new: first recorded in 2019. **Pele** (wonder) since 2002.
 - **Aderet** itself is a name (264 girls since 1981), and an honorific: "the Aderet" is the acronym of
   Rabbi Eliyahu David Rabinowitz-Teomim, Chief Rabbi of Jerusalem (d. 1905).
+
+## Related forms, not counted
+
+Noya (נויה) 15,250 girls · Shira 40,836 · Shiri 5,568 · Tzviya 4,896 · Uzi (עוזי) 2,056 · Sagiv 1,456 ·
+Zohara 1,157 · Hadara 195. Full per-spelling audit: scripts/genealogies/haaderet-audit.md.
 
 ## False friends
 

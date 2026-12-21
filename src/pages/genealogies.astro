@@ -28,7 +28,6 @@ const nNone = people.filter((p) => p.names.length && !p.israel).length;
 
 // HaAderet VeHaEmunah: one card per word, with a 1949-2024 sparkline of Jewish Israeli births.
 const LETTERS = 'אבגדהוזחטיכלמנסעפצקרשת';
-const TIER = { common: '5,000+ babies', name: '100+ babies', rare: 'a handful', never: 'never given' };
 const spark = (ys: number[]) => {
   const max = Math.max(1, ...ys);
   return ys.map((n, i) => `${i === 0 ? 'M' : 'L'}${(i * 120 / (ys.length - 1)).toFixed(1)},${(26 - (n / max) * 24).toFixed(1)}`).join('');
@@ -265,7 +264,11 @@ const fmtN = (n: number) => n.toLocaleString('en-US');
   .gn .ad-w.t-common .ad-he, .gn .ad-w.t-common .ad-n { color: var(--gold); }
   .gn .ad-w.t-name .ad-he { color: #f3dca8; }
   .gn .ad-w.t-rare .ad-he, .gn .ad-w.t-never .ad-he { color: var(--faint); }
-  .gn .ad-w.t-never .ad-n, .gn .ad-w.t-rare .ad-n { color: var(--faint); }
+  .gn .ad-w.t-never .ad-n, .gn .ad-w.t-rare .ad-n, .gn .ad-w.t-unclear .ad-n, .gn .ad-w.t-unclear .ad-he { color: var(--faint); }
+  .gn i.t-unclear { border: 1px dashed var(--gold); }
+  .gn .ad-w.t-unclear { background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(244,196,106,.04) 8px 16px); }
+  .gn .ad-sp-he { font-size: .95rem; color: var(--muted); }
+  .gn .ad-doubt { color: #e8c27a; }
   .gn .ad-extra { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 6px; }
   .gn .ad-extra .ad-w { border-left: 0; }
   .gn .ad-h3 { font-size: 1.3rem; letter-spacing: .04em; margin-top: 34px; }
@@ -418,21 +421,23 @@ const fmtN = (n: number) => n.toLocaleString('en-US');
       <div class="tiles ad-tiles">
         <div class="tile"><b>{aCount('common')}</b><span>words given to 5,000+ Israeli babies</span></div>
         <div class="tile"><b>{aCount('name')}</b><span>more given to 100+</span></div>
-        <div class="tile"><b>{aCount('rare') + aCount('never')}</b><span>rare or never given ({aCount('never')} never)</span></div>
+        <div class="tile"><b>{aCount('rare') + aCount('unclear') + aCount('never')}</b><span>rare, unclear or never given ({aCount('never')} never)</span></div>
         <div class="tile"><b>{fmtN(aBabies)}</b><span>Jewish Israeli babies named with the hymn’s words</span></div>
       </div>
-      <div class="ad-legend legend"><span><i class="t-common"></i>5,000+ babies</span><span><i class="t-name"></i>100+</span><span><i class="t-rare"></i>under 100</span><span><i class="t-never"></i>never given</span><span>Line: Jewish Israeli births a year, 1949–2024 (each card on its own scale)</span></div>
+      <div class="ad-legend legend"><span><i class="t-common"></i>5,000+ babies</span><span><i class="t-name"></i>100+</span><span><i class="t-rare"></i>under 100</span><span><i class="t-unclear"></i>on record, but not clearly this word</span><span><i class="t-never"></i>never given</span><span>Line: Jewish Israeli births a year, 1949–2024 (each card on its own scale)</span></div>
       <div class="ad-grid">
         {ADERET.pairs.map((pair, i) => (
           <div class="ad-pair">
             <div class="ad-let he">{LETTERS[i]}</div>
             {pair.map((w) => (
               <div class={`ad-w t-${w.tier}`}>
-                <div class="ad-top"><span class="he ad-he">{w.he}</span><span class="ad-n">{w.all ? fmtN(w.all) : '—'}</span></div>
+                <div class="ad-top"><span class="he ad-he">{w.he}</span><span class="ad-n">{w.all ? fmtN(w.all) : w.doubt ? '?' : '—'}</span></div>
                 <div class="ad-en">{w.en}{w.all ? <span class="faint"> · {w.f && w.m ? `${fmtN(w.f)} girls, ${fmtN(w.m)} boys` : w.f ? 'girls' : 'boys'}</span> : null}</div>
                 {w.peak && <svg class="ad-sp" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><path d={spark(w.y)} /></svg>}
                 {w.peak && <div class="ad-meta">from {w.first} · peak {w.peak[0]} ({fmtN(w.peak[1])})</div>}
                 {w.us.length > 0 && <div class="ad-meta">US: {w.us.map(([nm, sx, n]) => `${nm} ${fmtN(n)}${sx === 'F' ? ' girls' : ' boys'}`).join(', ')}</div>}
+                {w.all > 0 && <div class="ad-meta">Counted: {w.by.map(([sp, f, m], i) => <span>{i > 0 && ' · '}<span class="he ad-sp-he">{sp}</span> {fmtN(f + m)}</span>)}</div>}
+                {w.doubt && <p class="ad-note ad-doubt">Not counted: {w.doubt}.</p>}
                 {w.note && <p class="ad-note">{w.note}</p>}
               </div>
             ))}
@@ -444,16 +449,18 @@ const fmtN = (n: number) => n.toLocaleString('en-US');
       <div class="ad-grid ad-extra">
         {[ADERET.refrain, ADERET.edot, ...ADERET.hekhalot].map((w) => (
           <div class={`ad-w t-${w.tier}`}>
-            <div class="ad-top"><span class="he ad-he">{w.he}</span><span class="ad-n">{w.all ? fmtN(w.all) : '—'}</span></div>
+            <div class="ad-top"><span class="he ad-he">{w.he}</span><span class="ad-n">{w.all ? fmtN(w.all) : w.doubt ? '?' : '—'}</span></div>
             <div class="ad-en">{w.en}</div>
             {w.peak && <svg class="ad-sp" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><path d={spark(w.y)} /></svg>}
             {w.peak && <div class="ad-meta">from {w.first} · peak {w.peak[0]} ({fmtN(w.peak[1])})</div>}
             {w.us.length > 0 && <div class="ad-meta">US: {w.us.map(([nm, sx, n]) => `${nm} ${fmtN(n)}${sx === 'F' ? ' girls' : ' boys'}`).join(', ')}</div>}
-            {w.note && <p class="ad-note">{w.note}</p>}
+            {w.all > 0 && <div class="ad-meta">Counted: {w.by.map(([sp, f, m], i) => <span>{i > 0 && ' · '}<span class="he ad-sp-he">{sp}</span> {fmtN(f + m)}</span>)}</div>}
+                {w.doubt && <p class="ad-note ad-doubt">Not counted: {w.doubt}.</p>}
+                {w.note && <p class="ad-note">{w.note}</p>}
           </div>
         ))}
       </div>
-      <p class="note">Counts are Jewish Israeli babies with any Hebrew spelling of the word (טוהר and טהר, תהילה and תהלה), not Shira for שיר or Tzviya for צבי, which are mentioned in the notes. Spellings that in Israel are an Arabic name (חסן Hassan, ועד Wa’d, עז Izz, הוד Hud) are not counted. “A handful” means fewer than 100 babies in 76 years; a name never given to five babies of one sex is not in the records at all. US counts are Social Security card applications through 2017, only for names given to five or more babies in a year.</p>
+      <p class="note">Counts are Jewish Israeli babies with any Hebrew spelling of the word (טוהר and טהר, תהילה and תהלה), not Shira for שיר or Tzviya for צבי, which are mentioned in the notes. Spellings that in Israel are an Arabic name (חסן Hassan, ועד Wa’d, עז Izz, the Muslim הוד Hud) are not counted, and neither is a spelling on record that can’t be shown to be this word (ליבוב is Lyubov; יראה boys are more likely Yir’eh); those cards say why. Feminine and possessive forms (Noya, Zohara, Shira, Uzi) are in the notes, not the totals. “A handful” means fewer than 100 babies in 76 years; a name never given to five babies of one sex is not in the records at all. US counts are Social Security card applications through 2017, only for names given to five or more babies in a year.</p>
     </section>
 
     <section>
