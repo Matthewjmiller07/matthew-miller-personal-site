@@ -26,7 +26,7 @@ async function notify() {
     await fetch(NOTIFY, { method: 'POST', headers: { Authorization: `Bearer ${DISPATCH_TOKEN}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'X-GitHub-Api-Version': '2022-11-28' }, body: JSON.stringify({ ref: 'main' }), signal: AbortSignal.timeout(5000) });
   } catch { /* the hourly run picks it up */ }
 }
-const DESIGN = ['town', 'style', 'words', 'refs', 'layout', 'for'];
+const DESIGN = ['town', 'style', 'words', 'refs', 'layout', 'verses', 'for'];
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const str = (v, max) => String(v ?? '').trim().slice(0, max) || null;
@@ -51,7 +51,7 @@ export async function POST({ request }) {
   if (!name) return json({ error: 'Please add your name.' }, 400);
   if (!email || !EMAIL.test(email)) return json({ error: 'That email address doesn’t look right.' }, 400);
   const design = {};
-  for (const k of DESIGN) if (body?.design?.[k]) design[k] = str(body.design[k], 200);
+  for (const k of DESIGN) if (body?.design?.[k]) design[k] = str(body.design[k], 500);
   const { error } = await db(ANON).from('bible_map_requests').insert({
     name, email, role: str(body.role, 60), congregation: str(body.congregation, 200), phone: str(body.phone, 40), town: str(body.town, 120),
     interest: INTEREST.includes(body.interest) ? body.interest : null, uses: (Array.isArray(body.uses) ? body.uses : []).slice(0, 8).map((u) => str(u, 60)).filter(Boolean),

@@ -17,13 +17,23 @@ export const stateName = (s) => STATES[s] || s;
 
 // ── words ──────────────────────────────────────────────────────────────────────────────────
 const reverent = (s) => s.replace(/(^| )([ובכלמשה]*)יהוה(?= |$)/g, "$1$2ה׳").replace(/אלה(ים|יך|יכם|ינו|יהם|י|יו)(?= |$)/g, 'אלק$1');
+/** A choice of verses travels in links as positions in the place's list: "0-3,7". */
+export function parseChosen(s) {
+  const out = new Set();
+  for (const p of String(s || '').split(',')) { const m = p.match(/^(\d{1,3})(?:-(\d{1,3}))?$/); if (m) for (let i = +m[1]; i <= Math.min(+(m[2] ?? m[1]), 999); i++) out.add(i); }
+  return out;
+}
+export const formatChosen = (set) => ranges([...set].sort((a, b) => a - b)).replaceAll('–', '-').replaceAll(', ', ',');
 /** Which languages a place can be written in: Hebrew needs verses from the Tanakh. */
 export const canHebrew = (verses) => verses.v.some((e) => !e.nt && e.h);
 /** verses → { text, rtl, refs, count } written as 'he' | 'jps' | 'kjv' verse text, or 'cite' for the references themselves. */
-export function wording(verses, lang, { names = false } = {}) {
+export function wording(verses, lang, { names = false, chosen = '' } = {}) {
+  const ids = parseChosen(chosen), some = verses.v.filter((e, i) => ids.has(i) && (lang === 'kjv' || lang === 'cite' || !e.nt));
+  if (some.length) verses = { ...verses, v: some.map((e) => ({ ...e, m: 1 })) };
+  const picked = some.length > 0;
   if (lang === 'cite') {
-    const list = verses.v.filter((e) => e.m), refs = compactRefs(list, 'kjv');
-    return { text: `${list.map((e) => `${e.b} ${e.c}:${e.v}`).join(' ✦ ')} ✦ `, rtl: false, lang, refs, count: list.length, only: true, cite: true };
+    const list = picked ? verses.v : verses.v.filter((e) => e.m), refs = compactRefs(list, 'kjv');
+    return { text: `${list.map((e) => `${e.b} ${e.c}:${e.v}`).join(' ✦ ')} ✦ `, rtl: false, lang, refs, count: list.length, only: true, cite: true, picked };
   }
   const tanakhOnly = lang !== 'kjv';
   let list = verses.v.filter((e) => !tanakhOnly || !e.nt);
@@ -31,7 +41,7 @@ export function wording(verses, lang, { names = false } = {}) {
   const pick = lang === 'he' ? (e) => (names ? e.h : reverent(e.h || '')) : lang === 'jps' ? (e) => e.j : (e) => e.k;
   const text = list.map(pick).filter(Boolean).join(lang === 'he' ? ' · ' : ' ✦ ').replace(/\s+/g, ' ') + (lang === 'he' ? ' · ' : ' ✦ ');
   const main = list.filter((e) => e.m);
-  return { text, rtl: lang === 'he', lang, refs: compactRefs(main.length ? main : list, lang), count: main.length || list.length, only: main.length === list.length };
+  return { text, rtl: lang === 'he', lang, refs: compactRefs(main.length ? main : list, lang), count: main.length || list.length, only: main.length === list.length, picked };
 }
 function compactRefs(list, lang) {
   const by = new Map();
@@ -289,7 +299,7 @@ export async function drawPoster(o) {
   // references and dedication
   const base = H - m - 100, wide = W - 2 * m - 340; let y = base;
   if (o.dedication) { text(o.dedication, W / 2, y, 38, S.major, { wt: 700, max: wide }); y -= 50; }
-  const intro = o.words.cite ? `Every street, river and border is written in the references that name ${o.place}` : o.words.only ? `Every street, river and border is written in the ${o.words.count} verses that name ${o.place}` : `Every street, river and border is written in the passages that name ${o.place}`;
+  const intro = o.words.picked && !o.words.cite ? `Every street, river and border is written in the words of ${o.words.refs.length === 1 && !/[;,–]/.test(o.words.refs[0]) ? o.words.refs[0] : `${o.words.count} chosen verses`}` : o.words.cite ? `Every street, river and border is written in the references that name ${o.place}` : o.words.only ? `Every street, river and border is written in the ${o.words.count} verses that name ${o.place}` : `Every street, river and border is written in the passages that name ${o.place}`;
   if (o.refs === 'full') {
     let z = 21, lines; const all = o.words.refs.join('  ·  ');
     const wrap = () => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.font = `500 ${z}px ${FONT}`; const out = []; let cur = ''; for (const w of all.split(' ')) { if (ctx.measureText(`${cur} ${w}`).width > wide && cur) { out.push(cur); cur = w; } else cur = cur ? `${cur} ${w}` : w; } out.push(cur); ctx.restore(); return out; };

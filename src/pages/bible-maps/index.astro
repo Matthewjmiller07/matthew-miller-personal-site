@@ -35,6 +35,11 @@ const states: Record<string, string> = { PA: 'Pennsylvania', MA: 'Massachusetts'
         <div class="bm-seg" id="words"><button type="button" data-v="he">Hebrew</button><button type="button" data-v="jps">JPS 1917</button><button type="button" data-v="kjv">King James</button><button type="button" data-v="cite">References</button></div>
         <small id="words-note"></small>
       </fieldset>
+      <details class="bm-f bm-verses" id="verses">
+        <summary>Verses: <b id="v-count"></b></summary>
+        <div class="bm-quick"><button type="button" data-pick="all">All</button><button type="button" data-pick="known">Best known</button><button type="button" data-pick="none">Clear</button></div>
+        <div class="bm-list" id="v-list"></div>
+      </details>
       <fieldset class="bm-f"><legend>Style</legend>
         <div class="bm-sw" id="style">
           <button type="button" data-v="parchment"><i style="background:linear-gradient(135deg,#efe3c8 50%,#8f2416 50%)"></i>Parchment</button>
@@ -148,6 +153,12 @@ const states: Record<string, string> = { PA: 'Pennsylvania', MA: 'Massachusetts'
 .bm-seg button { flex: 1 1 auto; background: var(--panel); border: 0; border-left: 1px solid var(--line); color: var(--muted); font: 500 .82rem var(--sans); padding: 10px 6px; cursor: pointer; }
 .bm-seg button:first-child { border-left: 0; }
 .bm-seg button.on { background: var(--paper); color: #14161c; } .bm-seg button:disabled { opacity: .35; cursor: not-allowed; }
+.bm-verses summary { font-size: .86rem; font-weight: 600; cursor: pointer; color: var(--paper); } .bm-verses summary b { color: var(--gold); font-weight: 600; }
+.bm-quick { display: flex; gap: 6px; margin: 10px 0; } .bm-quick button { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--paper); font: 500 .8rem var(--sans); padding: 6px 11px; cursor: pointer; } .bm-quick button:hover { border-color: var(--gold); }
+.bm-list { max-height: 340px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 10px; background: var(--panel); }
+.bm-list fieldset { border: 0; padding: 0; margin: 10px 0 0; min-width: 0; } .bm-list legend { font-weight: 600; font-size: .88rem; color: var(--paper); padding: 0; }
+.bm-list label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; } .bm-list .v { font-size: .82rem; line-height: 1.45; padding: 5px 0 5px 18px; } .bm-list .v > span { min-width: 0; color: var(--muted); } .bm-list .v b { color: var(--paper); } .bm-list [dir=rtl] { font-family: var(--serif); font-size: .95rem; display: block; }
+.bm input[type=checkbox] { width: 16px; height: 16px; flex: none; margin: 2px 0 0; padding: 0; accent-color: var(--gold); }
 .bm-sw { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .bm-sw button { display: flex; align-items: center; gap: 9px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; color: var(--paper); font: 500 .84rem var(--sans); padding: 8px 10px; cursor: pointer; text-align: left; }
 .bm-sw i { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); flex: none; }
@@ -180,7 +191,7 @@ const states: Record<string, string> = { PA: 'Pennsylvania', MA: 'Massachusetts'
 
 <script>
 // @ts-nocheck
-import { drawPoster, wording, posterSize, resetWidths } from '../../lib/bible-maps.js';
+import { drawPoster, wording, posterSize, resetWidths, parseChosen, formatChosen } from '../../lib/bible-maps.js';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const TOWNS = JSON.parse($('#bm-towns').textContent), bySlug = Object.fromEntries(TOWNS.map((t) => [t.slug, t]));
@@ -191,7 +202,7 @@ const pick = (k, list, d) => (list.includes(q.get(k)) ? q.get(k) : d);
 const S = {
   town: bySlug[q.get('town')] ? q.get('town') : 'bethlehem-pa', style: pick('style', ['parchment', 'midnight', 'tekhelet', 'ink'], 'parchment'),
   words: pick('words', ['he', 'jps', 'kjv', 'cite'], 'he'), refs: pick('refs', ['full', 'line', 'none'], 'full'),
-  layout: pick('layout', ['landscape', 'portrait'], 'landscape'), for: (q.get('for') || '').slice(0, 90),
+  layout: pick('layout', ['landscape', 'portrait'], 'landscape'), verses: formatChosen(parseChosen(q.get('verses'))), for: (q.get('for') || '').slice(0, 90),
 };
 const lead = q.get('lead');
 
@@ -221,7 +232,7 @@ async function render({ k = small ? 0.8 : 1.2, animate = !still } = {}) {
   frame.classList.toggle('portrait', portrait);
   let last = performance.now(), shown = 0;
   const r = await drawPoster({
-    ctx: target.getContext('2d'), k, style: S.style, portrait, refs: S.refs, words: wording(verses, S.words), town: t.town, state: t.state, place: t.place, he: t.he, bibleCaption: t.where, townMap, bibleMap, dedication: S.for, proof: true,
+    ctx: target.getContext('2d'), k, style: S.style, portrait, refs: S.refs, words: wording(verses, S.words, { chosen: S.verses }), town: t.town, state: t.state, place: t.place, he: t.he, bibleCaption: t.where, townMap, bibleMap, dedication: S.for, proof: true,
     // Let the page breathe, and let people watch the scribe at work.
     tick: async (n) => {
       if (me !== run) return false;
@@ -240,16 +251,45 @@ function sync() {
   for (const id of ['words', 'style', 'refs', 'layout']) $$(`#${id} button`).forEach((b) => { const on = b.dataset.v === S[id]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (id === 'words') b.disabled = !t.tanakh && !['kjv', 'cite'].includes(b.dataset.v); });
   $('#words-note').textContent = !t.tanakh ? `${t.place} is named only in the New Testament, so its verses are in the King James.` : S.words === 'cite' ? 'The streets spell out chapter and verse instead of the text.' : S.words === 'kjv' ? 'The full text of the verses.' : 'The full text of the verses, from the Hebrew Bible only.';
   if (document.activeElement !== $('#for')) $('#for').value = S.for;
+  verseList();
   const town = $('#ask [name=town]'); if (!town.dataset.touched) town.value = `${t.town}, ${t.state}`;
 }
+// Choosing verses. An empty choice means all of them, which is also what a plain link shows.
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let listed = '', usable = [];
+async function verseList() {
+  const t = bySlug[S.town], key = `${t.place}/${S.words}`, V = (await get(`/bible-maps/verses/${t.place.toLowerCase()}.json`)).v;
+  if (key !== `${bySlug[S.town].place}/${S.words}`) return; // the town changed while this loaded
+  const heb = S.words === 'he' || S.words === 'jps', on = parseChosen(S.verses);
+  usable = V.map((e, i) => i).filter((i) => !heb || !V[i].nt);
+  if (key !== listed) {
+    listed = key; const books = new Map(); for (const i of usable) { if (!books.has(V[i].b)) books.set(V[i].b, []); books.get(V[i].b).push(i); }
+    $('#v-list').innerHTML = [...books].map(([b, ids]) => `<fieldset><legend><label><input type="checkbox" data-book="${ids.join()}"> ${b}</label></legend>${ids.map((i) => { const e = V[i], he = S.words === 'he'; return `<label class="v"><input type="checkbox" data-v="${i}"><span><b>${heb && !e.nt ? `${e.hc}:${e.hv}` : `${e.c}:${e.v}`}</b> <span${he ? ' dir="rtl" lang="he"' : ''}>${esc(he ? e.h.replace(/יהוה/g, 'ה׳') : S.words === 'jps' ? e.j : e.k)}</span></span></label>`; }).join('')}</fieldset>`).join('');
+  }
+  const all = !usable.some((i) => on.has(i)); marks((i) => all || on.has(i));
+}
+function marks(is) {
+  $$('#v-list [data-v]').forEach((c) => { if (is) c.checked = is(+c.dataset.v); });
+  $$('#v-list [data-book]').forEach((c) => { const xs = c.dataset.book.split(',').map((i) => $(`#v-list [data-v="${i}"]`).checked), n = xs.filter(Boolean).length; c.checked = n === xs.length; c.indeterminate = n > 0 && n < xs.length; });
+  const n = $$('#v-list [data-v]:checked').length; $('#v-count').textContent = n === usable.length ? `all ${n}` : n ? `${n} of ${usable.length}` : 'pick at least one'; return n;
+}
+let picking; function picked() {
+  clearTimeout(picking); if (!marks()) return; // nothing chosen yet: leave the map as it is
+  picking = setTimeout(() => { const ids = $$('#v-list [data-v]:checked').map((c) => +c.dataset.v); set({ verses: ids.length === usable.length ? '' : formatChosen(new Set(ids)) }); }, 450);
+}
+$('#v-list').addEventListener('change', (e) => { if (e.target.dataset.book) for (const i of e.target.dataset.book.split(',')) $(`#v-list [data-v="${i}"]`).checked = e.target.checked; picked(); });
+$('.bm-quick').onclick = async (e) => {
+  const how = e.target.dataset.pick; if (!how) return; const t = bySlug[S.town], V = (await get(`/bible-maps/verses/${t.place.toLowerCase()}.json`)).v;
+  marks((i) => how === 'all' || (how === 'known' && t.known.includes(`${V[i].b} ${V[i].c}:${V[i].v}`))); picked();
+};
 function url(full) {
   const p = new URLSearchParams({ town: S.town });
-  if (S.style !== 'parchment') p.set('style', S.style); if (S.words !== 'he') p.set('words', S.words); if (S.refs !== 'full') p.set('refs', S.refs); if (S.layout !== 'landscape') p.set('layout', S.layout); if (S.for) p.set('for', S.for);
+  if (S.style !== 'parchment') p.set('style', S.style); if (S.words !== 'he') p.set('words', S.words); if (S.refs !== 'full') p.set('refs', S.refs); if (S.layout !== 'landscape') p.set('layout', S.layout); if (S.verses) p.set('verses', S.verses); if (S.for) p.set('for', S.for);
   if (lead && !full) p.set('lead', lead);
   return `${full ? location.origin : ''}/bible-maps?${p}`;
 }
 function set(patch) {
-  const was = bySlug[S.town]; Object.assign(S, patch);
+  const was = bySlug[S.town]; if (patch.town && patch.town !== S.town) S.verses = ''; Object.assign(S, patch);
   if (patch.town && !was.tanakh && bySlug[S.town].tanakh) S.words = 'he';
   read(false); sync(); history.replaceState(null, '', url()); render().catch(fail);
 }
