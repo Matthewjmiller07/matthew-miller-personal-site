@@ -1,0 +1,212 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/arakhin-32.json';
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary').slice(0, 5);
+---
+
+<Layout
+  title="The Wall Inspector — Daf Yomi Game: Arakhin 32"
+  description="Arakhin 32: inspect what a city wall covers (presses, quarries, fields), decide which cities count as walled since Joshua, and count the Jubilee that no longer applied."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;700;900&display=swap" />
+
+  <style is:global>
+    :root { --night:#0d0f12; --card:#171b20; --line:#353d47; --ink:#eae4d6; --mist:#a3a8ae; --gold:#e9c46a; --red:#e06a5f; --sage:#8fcf9e; --slot:#11151a; }
+    .frank { font-family: 'Frank Ruhl Libre', serif; }
+    .t-ink { color: var(--ink) !important; } .t-mist { color: var(--mist) !important; } .t-gold { color: var(--gold) !important; }
+    .t-red { color: var(--red) !important; } .t-sage { color: var(--sage) !important; }
+    a.ref { color: var(--gold) !important; text-decoration: underline; text-underline-offset: 2px; }
+    .stn { border-top: 1px solid var(--line); padding: 2.25rem 0; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; }
+    .btn { border: 1px solid var(--line); border-radius: .4rem; padding: .5rem .8rem; font-size: .95rem; line-height: 1.4; background: transparent; color: var(--ink) !important; cursor: pointer; text-align: start; }
+    .btn:hover:not(:disabled) { background: #222a33; }
+    .btn:disabled { cursor: default; opacity: .55; }
+    .btn.primary { border-color: var(--gold); color: var(--gold) !important; }
+    .btn.ok { border-color: var(--sage); opacity: 1; } .btn.bad { border-color: var(--red); opacity: 1; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .note { border-inline-start: 3px solid var(--line); padding: .3rem .8rem; font-size: .93rem; line-height: 1.65; margin-top: .75rem; color: var(--ink) !important; }
+    .note * { color: inherit; }
+    .note.ok { border-color: var(--sage); } .note.no { border-color: var(--red); } .note.warn { border-color: var(--gold); }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .kicker { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--mist) !important; }
+    .he { font-family: 'Frank Ruhl Libre', serif; direction: rtl; unicode-bidi: isolate; }
+    .qcard { border-top: 1px solid var(--line); padding-top: .9rem; margin-top: .9rem; }
+    .qcard:first-of-type { border-top: 0; padding-top: 0; margin-top: .5rem; }
+    .num { font-variant-numeric: tabular-nums; }
+    .shake { animation: shake .35s; } @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+    .wall { display:flex; align-items:stretch; border:1px solid var(--line); border-radius:.5rem; overflow:hidden; background:var(--slot); }
+    .wall .inside { flex:1; padding:.8rem; } .wall .rampart { width:1.1rem; background:repeating-linear-gradient(0deg,#5a4a3a 0 10px,#493b2e 10px 12px); }
+    .item.in { border-color: var(--sage); background:#1d2b22; } .item.out { border-color: var(--red); background:#2b1d1d; }
+    .yrs { display:grid; grid-template-columns:repeat(10,1fr); gap:3px; } .yrs i { height:1.1rem; border-radius:2px; background:var(--line); } .yrs i.on { background:var(--gold); } .yrs i.jub { background:var(--sage); }
+    .street { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; }
+    .door { background: var(--slot); border: 1px solid var(--line); border-radius: .5rem .5rem .2rem .2rem; padding: .8rem .2rem; text-align: center; cursor: pointer; font-size: 1.9rem; transition: transform .2s, opacity .2s; }
+    .door span { display: block; font-size: .75rem; color: var(--mist) !important; margin-top: .2rem; }
+    .door:hover:not(:disabled) { border-color: var(--gold); }
+    .door.open { border-color: var(--sage); background: #1d2b22; }
+    .door.knocked { opacity: .45; }
+    .daybar { height: .55rem; border-radius: .3rem; background: var(--line); overflow: hidden; }
+    .daybar i { display: block; height: 100%; background: var(--gold); transition: width .4s; }
+    .tile { background: var(--slot); border: 1px solid var(--line); border-radius: .5rem; padding: .7rem; cursor: pointer; text-align: start; color: var(--ink) !important; flex: 1 1 10rem; }
+    .tile:hover:not(:disabled) { border-color: var(--gold); }
+    .tile.done { border-color: var(--sage); background: #1d2b22; }
+    @media (prefers-reduced-motion: reduce) { .shake { animation: none; } .door, .daybar i { transition: none; } }
+  </style>
+
+  <main class="min-h-screen" style="background: radial-gradient(ellipse at top, #1e2420 0%, var(--night) 60%);">
+    <div class="max-w-3xl mx-auto px-4 py-10">
+      <p class="kicker"><a class="ref" href="/daf/">Daf Yomi Arcade</a> · Arakhin 32 · ערכין ל״ב</p>
+      <h1 class="frank text-4xl md:text-5xl font-black mt-2 t-ink">The Wall Inspector</h1>
+      <p class="he text-2xl mt-2 t-gold">בָּעִיר אֲשֶׁר לָהּ חֹמָה</p>
+      <p class="t-mist mt-4 leading-relaxed">A house in a walled city sold for good if not redeemed in a year. But which buildings count, and which cities? You are the inspector. Rule on what the wall covers, stamp the cities, then see how the Jubilee was counted after the exile.</p>
+      <p class="mt-3 t-mist">Score: <span id="score" class="num t-gold font-bold">0</span> / <span id="max" class="num">0</span></p>
+
+      <section class="stn" aria-labelledby="h1s">
+        <p class="kicker">Station I · <a class="ref" href="https://www.sefaria.org/Arakhin.32a.6" target="_blank" rel="noopener">32a:6–8</a></p>
+        <h2 id="h1s" class="text-2xl font-bold t-ink mt-1">Inside the rampart</h2>
+        <p class="t-mist mt-2 leading-relaxed">Everything inside the wall that is in the same class as a house gets the walled-city rule (“that is in the walled city”). Tap each item inside the wall: does it share the house’s rule? Pick the Sage first. (Rav Ḥisda in the name of Rav Ketina: everyone agrees “house” excludes a field. Rabbi Meir and Rabbi Yehuda differ on a quarry and a sand bed.)</p>
+        <div class="card mt-4">
+          <div class="row" role="group" aria-label="Sage"><button class="btn primary" id="sY" aria-pressed="true">Rabbi Yehuda</button><button class="btn" id="sM" aria-pressed="false">Rabbi Meir</button></div>
+          <div class="wall mt-3"><div class="inside row" id="items"></div><div class="rampart" aria-hidden="true"></div></div>
+          <p class="kicker mt-2">Green: walled-city rule. Red: ordinary rule. Tap an item to rule.</p>
+          <div id="itemFb" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="stn" aria-labelledby="h2s">
+        <p class="kicker">Station II · <a class="ref" href="https://www.sefaria.org/Arakhin.32a.9" target="_blank" rel="noopener">32a:5, 32a:9</a></p>
+        <h2 id="h2s" class="text-2xl font-bold t-ink mt-1">Rahab’s house on the wall</h2>
+        <p class="t-mist mt-2 leading-relaxed">A house built into the wall itself. Rabbi Yoḥanan: both Sages learn from one verse, “she let them down by a cord through the window; for her house was upon the side of the wall; and she dwelt upon the wall” (Joshua 2:15). Match each Sage to his reading.</p>
+        <div class="card mt-4" id="rahab"></div>
+      </section>
+
+      <section class="stn" aria-labelledby="h3s">
+        <p class="kicker">Station III · <a class="ref" href="https://www.sefaria.org/Arakhin.32a.10" target="_blank" rel="noopener">32a:10–13</a></p>
+        <h2 id="h3s" class="text-2xl font-bold t-ink mt-1">Stamp the city</h2>
+        <p class="t-mist mt-2 leading-relaxed">For each city, stamp whether its houses are “houses of walled cities.” The mishna asks for three courtyards of two houses each, and a wall from the days of Joshua son of Nun.</p>
+        <div class="card mt-4" id="cities"></div>
+      </section>
+
+      <section class="stn" aria-labelledby="h4s">
+        <p class="kicker">Station IV · <a class="ref" href="https://www.sefaria.org/Arakhin.32b.5" target="_blank" rel="noopener">32b:5–18</a></p>
+        <h2 id="h4s" class="text-2xl font-bold t-ink mt-1">Counting the fiftieth year</h2>
+        <p class="t-mist mt-2 leading-relaxed">After the exile of Reuben, Gad and half of Manasseh the Jubilee “was nullified” (32b:16). Yet Rav Naḥman bar Yitzḥak says they still counted it. Step through the years.</p>
+        <div class="card mt-4">
+          <div class="yrs" id="yrs" aria-hidden="true"></div>
+          <p class="mt-2 t-ink num" id="yrLbl">Year 0</p>
+          <div class="row mt-2"><button class="btn primary" id="yrNext">Next year →</button></div>
+          <div id="yrBox" aria-live="polite"></div>
+        </div>
+        <div class="card mt-4" id="views"></div>
+      </section>
+
+      <section class="stn" aria-labelledby="h5s">
+        <p class="kicker">Station V · Check yourself</p>
+        <h2 id="h5s" class="text-2xl font-bold t-ink mt-1">Inspector’s exam</h2>
+        <div class="card mt-4" id="quiz"></div>
+      </section>
+
+      <section class="stn" aria-labelledby="h6s">
+        <h2 id="h6s" class="text-2xl font-bold t-ink">Learn the real daf</h2>
+        <p class="t-mist mt-2 leading-relaxed">The game is a door into the page. Read it in <a class="ref" href="https://www.sefaria.org/Arakhin.32a" target="_blank" rel="noopener">Arakhin 32a</a> and <a class="ref" href="https://www.sefaria.org/Arakhin.32b" target="_blank" rel="noopener">32b</a>.</p>
+        <ul class="mt-3 leading-relaxed">
+          {top.map((l) => <li><a class="ref" href={`https://www.sefaria.org/${encodeURIComponent(l.refs[0].ref).replace(/%20/g, '_')}`} target="_blank" rel="noopener">{l.work} ({l.count})</a></li>)}
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let score = 0, max = 0;
+    const upd = () => { $('score').textContent = score; $('max').textContent = max; };
+    const sref = (r) => `<a class="ref" href="https://www.sefaria.org/Arakhin.${r.replace(':', '.')}" target="_blank" rel="noopener">${r}</a>`;
+    const shake = (el) => { if (!reduce) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } };
+    let ac; const tone = (f, d = .2) => { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = .06; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch (e) {} };
+    // generic multiple-choice builder: items {q, o[], a, n, r}
+    function mc(box, items, mark) {
+      max += items.length; upd();
+      box.innerHTML = items.map((x, k) => `<div class="qcard"><p class="t-ink leading-relaxed">${x.q}</p><div class="row mt-2" style="flex-direction:column;align-items:stretch">${x.o.map((o, j) => `<button class="btn" data-k="${k}" data-j="${j}">${o}</button>`).join('')}</div><div id="${box.id}f${k}" aria-live="polite"></div></div>`).join('');
+      box.querySelectorAll('button').forEach((b) => b.onclick = () => {
+        const k = +b.dataset.k, x = items[k], row = b.parentElement;
+        if (row.dataset.done) return; row.dataset.done = 1;
+        const good = +b.dataset.j === x.a;
+        row.querySelectorAll('button').forEach((y) => { y.disabled = true; if (+y.dataset.j === x.a) y.classList.add('ok'); });
+        if (good) { score++; upd(); tone(660); } else { b.classList.add('bad'); shake(b); tone(180, .3); }
+        $(box.id + 'f' + k).innerHTML = `<div class="note ${good ? 'ok' : 'no'}">${good ? 'Right. ' : 'Not quite. '}${x.n} (${sref(x.r)})</div>`;
+      });
+    }
+
+    /* Station I */
+    const ITEMS = [
+      { n: 'House', i: '🏠', y: 1, m: 1, r: '32a:6' }, { n: 'Olive press', i: '🫒', y: 1, m: 1, r: '32a:6' },
+      { n: 'Bathhouse', i: '🛁', y: 1, m: 1, r: '32a:6' }, { n: 'Dovecote', i: '🕊️', y: 1, m: 1, r: '32a:6' },
+      { n: 'Cistern or cave', i: '🕳️', y: 1, m: 1, r: '32a:6' }, { n: 'Field', i: '🌾', y: 0, m: 0, r: '32a:8' },
+      { n: 'Quarry', i: '⛏️', y: 0, m: 1, r: '32a:8' }, { n: 'Sand bed', i: '🏖️', y: 0, m: 1, r: '32a:8' },
+    ];
+    let sage = 'y'; const ruled = {};
+    function drawItems() {
+      $('items').innerHTML = ITEMS.map((t, k) => `<button class="tile item ${ruled[sage + k] || ''}" data-k="${k}" style="flex:1 1 7rem">${t.i}<br>${t.n}</button>`).join('');
+      $('items').querySelectorAll('.item').forEach((b) => b.onclick = () => {
+        const k = +b.dataset.k, t = ITEMS[k]; if (ruled[sage + k]) return;
+        // rule by tapping: first tap = claims "walled-city rule"; wrong claims shake. Items that are NOT in get marked red on second look via the Ordinary button
+        const inn = t[sage] === 1;
+        ruled[sage + k] = inn ? 'in' : 'out'; score += 0; tone(inn ? 600 : 220);
+        $('itemFb').innerHTML = `<div class="note ${inn ? 'ok' : 'no'}">${t.n}: ${inn ? 'shares the house’s walled-city rule' : 'ordinary rule (like a field)'} according to Rabbi ${sage === 'y' ? 'Yehuda' : 'Meir'}. (${sref(t.r)})</div>`;
+        drawItems();
+        if (ITEMS.every((_, j) => ruled[sage + j])) {
+          const key = 'done' + sage; if (!ruled[key]) { ruled[key] = 1; }
+          if (ruled.doney && ruled.donem && !ruled.fin) { ruled.fin = 1; $('itemFb').innerHTML += '<div class="note warn">Compare the two boards: only the quarry and the sand bed change. That is the whole dispute, as the baraita teaches: Rabbi Meir says they are like houses, Rabbi Yehuda says like fields (32a:8).</div>'; }
+        }
+      });
+    }
+    $('sY').onclick = () => { sage = 'y'; $('sY').classList.add('primary'); $('sM').classList.remove('primary'); $('sY').setAttribute('aria-pressed', 'true'); $('sM').setAttribute('aria-pressed', 'false'); drawItems(); };
+    $('sM').onclick = () => { sage = 'm'; $('sM').classList.add('primary'); $('sY').classList.remove('primary'); $('sM').setAttribute('aria-pressed', 'true'); $('sY').setAttribute('aria-pressed', 'false'); drawItems(); };
+    drawItems();
+    mc($('rahab'), [
+      { q: 'Who reads “she dwelt upon the wall” as: she lived on the wall itself, not in the city it enclosed?', o: ['Rabbi Yehuda: so a house in the wall is not like a house of a walled city', 'Rabbi Shimon: so the house is a walled-city house'], a: 0, n: 'Rabbi Yehuda says its status is not like houses of walled cities.', r: '32a:9' },
+      { q: 'Who reads the phrase simply: her house was attached to the outer wall, so it is treated as within the city?', o: ['Rabbi Yehuda', 'Rabbi Shimon: the outer wall of the house counts as the city wall'], a: 1, n: 'Rabbi Shimon: the outer wall of the house is the city wall, so it has walled-city status.', r: '32a:9' },
+    ]);
+
+    /* Station III */
+    const CITIES = [
+      { c: 'An ancient fort with three courtyards of two houses each, walled since Joshua’s day (like Yodfat or Gamla)', a: 1, n: 'This fits the mishna’s definition of the houses of walled cities.', r: '32a:10' },
+      { c: 'A city whose houses are joined and their roofs form the top of the wall', a: 0, n: 'The verse says “a city that has a wall”: a real wall, not a wall of roofs.', r: '32a:11' },
+      { c: 'Tiberias, where the sea is its wall on one side', a: 0, n: '“Houses of the villages that have no wall round about” excludes Tiberias, which is not fully encircled.', r: '32a:11' },
+      { c: 'A city whose wall was built long after Joshua’s time', a: 0, n: 'The mishna requires a wall from the era of Joshua son of Nun, even if later walls were built.', r: '32a:10' },
+      { c: 'A city with only two courtyards of two houses, walled since Joshua’s day', a: 0, n: 'The mishna requires at least three courtyards, each with two houses.', r: '32a:10' },
+      { c: 'According to Rabbi Eliezer bar Yosei: a city with no wall now but a wall in Joshua’s day', a: 1, n: 'The word lo (“which has a wall”) can be read lo with an alef, “which has not”: even now-wall-less cities keep the status.', r: '32a:12' },
+    ];
+    mc($('cities'), CITIES.map((x) => ({ q: x.c, o: ['Houses of a walled city (sold for good after a year)', 'Ordinary houses (redeemable until the Jubilee)'], a: x.a ? 0 : 1, n: x.n, r: x.r })));
+
+    /* Station IV */
+    const yrs = $('yrs'); yrs.innerHTML = Array.from({ length: 51 }, () => '<i></i>').join('');
+    let y = 0;
+    const YN = {
+      49: 'Year 49 ends the seventh Sabbatical cycle.',
+      50: 'The fiftieth year: they counted it as a Jubilee, but the laws of the Jubilee (liberty, fields returning) were not in effect. Rav Naḥman bar Yitzḥak: it was counted only to sanctify Sabbatical Years, so the next cycle begins in year 51 on time.',
+      51: 'Year 51 starts the next Sabbatical cycle. Counting the fiftieth kept the cycles in their proper time.',
+    };
+    $('yrNext').onclick = () => {
+      if (y >= 51) return; y++; tone(300 + y * 6, .06);
+      yrs.children[y - 1].className = y === 50 ? 'jub' : 'on';
+      $('yrLbl').textContent = 'Year ' + y + (y % 7 === 0 && y <= 49 ? ' · Sabbatical year' : '');
+      $('yrBox').innerHTML = YN[y] ? `<div class="note ${y === 50 ? 'warn' : ''}">${YN[y]} (${sref('32b:18')})</div>` : '';
+      if (y === 51) $('yrNext').disabled = true;
+    };
+    mc($('views'), [
+      { q: 'Why was the Jubilee nullified, per the baraita, when Reuben, Gad and half of Manasseh were exiled?', o: ['“To all its inhabitants”: it applies only when all inhabitants live in the land', 'Because no one could sow in the fiftieth year', 'Because the Temple was destroyed'], a: 0, n: 'And even with everyone in the land, if the tribes are intermingled it does not apply.', r: '32b:16' },
+      { q: 'Rabbi Yishmael son of Rabbi Yosei says the cities were “found and counted” by the returnees, and any city with a tradition of a Joshua-era wall also counts. Which principle underlies the second baraita?', o: ['Joshua’s consecration of the land was forever', 'Joshua’s consecration lasted only until the exile'], a: 0, n: 'The second baraita holds the initial consecration “consecrated it for its time and forever”; the first holds it was nullified. The Gemara resolves it as two Tannaim, or Rabbi Elazar bar Yosei.', r: '32b:7' },
+      { q: 'What proves, for the view that the initial consecration was nullified, that Ezra’s generation renewed it?', o: ['“Since the days of Joshua”: as then, they counted Sabbatical and Jubilee years and sanctified walled cities', 'Ezra rebuilt every wall'], a: 0, n: 'The verse (Nehemiah 8:17) compares the arrival in Ezra’s days to Joshua’s.', r: '32b:10' },
+    ]);
+
+    /* Station V */
+    mc($('quiz'), [
+      { q: 'The mishna says the area within the wall is like walled-city houses “except for fields.” Whom does the verse’s word “house” exclude, per Rav Ketina?', o: ['A field, according to everyone', 'A quarry, according to everyone'], a: 0, n: 'The dispute is only about a quarry and a sand bed.', r: '32a:8' },
+      { q: 'Is Jerusalem’s house sale final after a year?', o: ['No: the baraita’s ten things said of Jerusalem include that a house there is not sold in perpetuity', 'Yes, like every walled city'], a: 0, n: 'The Gemara answers: a city like Jerusalem, or two places called Jerusalem (Rav Ashi).', r: '32b:3' },
+      { q: 'Abaye reads “Gamla in the Galilee, Gedod in Transjordan…” as:', o: ['Everything from Gamla and Gedod inward was a walled city', 'Only these cities in the whole land'], a: 0, n: 'Rava, instead, says the baraita specifies which Gamla, Gedod, and so on.', r: '32b:1' },
+      { q: 'Why does the verse call Joshua “Yeshua” in Nehemiah?', o: ['A criticism: he had Eretz Yisrael’s merit but did not pray to nullify the evil inclination of idolatry', 'He had just converted'], a: 0, n: 'Ezra prayed and nullified it, and his merit protected them like a sukka.', r: '32b:13' },
+    ]);
+  </script>
+</Layout>

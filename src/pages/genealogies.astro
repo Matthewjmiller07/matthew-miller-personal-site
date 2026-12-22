@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import people from '../data/genealogies/people.json';
 import SECTIONS from '../data/genealogies/sections.json';
+import ADERET from '../data/genealogies/aderet.json';
 
 const LINES = [
   { id: 'adam', en: 'Adam & Eve', he: 'אדם וחוה' },
@@ -24,6 +25,17 @@ const nPeoples = people.filter((p) => p.kind === 'people').length;
 const maxGen = Math.max(...people.map((p) => p.gen));
 const last = people.find((p) => p.gen === maxGen);
 const nNone = people.filter((p) => p.names.length && !p.israel).length;
+
+// HaAderet VeHaEmunah: one card per word, with a 1949-2024 sparkline of Jewish Israeli births.
+const LETTERS = 'אבגדהוזחטיכלמנסעפצקרשת';
+const spark = (ys: number[]) => {
+  const max = Math.max(1, ...ys);
+  return ys.map((n, i) => `${i === 0 ? 'M' : 'L'}${(i * 120 / (ys.length - 1)).toFixed(1)},${(26 - (n / max) * 24).toFixed(1)}`).join('');
+};
+const aWords = ADERET.pairs.flat();
+const aCount = (t: string) => aWords.filter((w) => w.tier === t).length;
+const aBabies = aWords.reduce((t, w) => t + w.all, 0);
+const fmtN = (n: number) => n.toLocaleString('en-US');
 ---
 
 <Layout
@@ -194,6 +206,76 @@ const nNone = people.filter((p) => p.names.length && !p.israel).length;
   .gn .sources { font-size: .9rem; line-height: 1.65; color: var(--muted); }
   .gn .sources a { color: var(--gold); }
 
+  /* explore by parsha */
+  .gn .pz-books { display: grid; gap: 8px; margin-bottom: 26px; }
+  .gn .pz-book { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .gn .pz-book > span { font: 500 .7rem var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--faint); width: 96px; }
+  .gn .pz-chip { font: 500 .8rem/1 var(--display); letter-spacing: .04em; padding: 7px 9px; min-height: 32px; border: 1px solid var(--line); color: var(--ink); cursor: pointer;
+    background: color-mix(in srgb, var(--gold) calc(var(--w, 0) * 42%), var(--panel)); }
+  .gn .pz-chip[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .gn .pz-chip .wk { font-size: .62rem; letter-spacing: .1em; color: var(--gold); margin-left: 5px; }
+  .gn .pz-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+  .gn .pz-title h3 { font-size: clamp(1.6rem, 3.6vw, 2.4rem); }
+  .gn .pz-title .he { font-size: 2rem; color: var(--gold); font-weight: 700; }
+  .gn .pz-title a { color: var(--muted); font-size: .92rem; }
+  .gn .pz-body .tiles { margin-top: 16px; }
+  .gn .pz-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 26px; }
+  .gn .pz-col h4 { font: 500 .78rem var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--gold); margin: 0 0 4px; }
+  .gn .pz-col .sub { font-size: .82rem; color: var(--faint); margin: 0 0 10px; line-height: 1.4; }
+  .gn .pz-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 8px 2px; color: var(--ink); cursor: pointer; font: inherit; }
+  .gn .pz-row:hover .nm, .gn .pz-row[aria-expanded="true"] .nm { color: var(--gold); }
+  .gn .pz-row .nm { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+  .gn .pz-row .nm .he { font-size: 1.25rem; }
+  .gn .pz-row .nm .en { font-size: .86rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gn .pz-row .ct { font: 500 .95rem var(--display); font-variant-numeric: tabular-nums; text-align: right; }
+  .gn .pz-row .bar { grid-column: 1 / -1; display: flex; height: 6px; background: rgba(255,255,255,.04); }
+  .gn .pz-row .bar i { display: block; height: 100%; }
+  .gn .pz-row.homo .ct { color: var(--faint); text-decoration: line-through; }
+  .gn .pz-row.homo .bar i { opacity: .35; }
+  .gn .pz-more { font-size: .88rem; line-height: 1.5; color: var(--muted); padding: 4px 2px 12px; }
+  .gn .pz-more a { color: var(--gold); cursor: pointer; }
+  .gn .pz-more .dec { display: flex; gap: 3px; align-items: end; height: 40px; margin: 8px 0 2px; }
+  .gn .pz-more .dec i { flex: 1; background: var(--s1); min-height: 1px; }
+  .gn .pz-more .decl { display: flex; justify-content: space-between; font-size: .7rem; color: var(--faint); }
+  .gn .pz-none { margin-top: 26px; }
+  .gn .pz-none p { color: var(--muted); font-size: .9rem; line-height: 1.5; margin: 0 0 8px; }
+  .gn .pz-none .list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .gn .pz-none .list span { border: 1px dashed rgba(255,255,255,.22); padding: 3px 8px; font-size: .85rem; color: var(--muted); }
+  .gn .pz-none .list .he { color: var(--ink); margin-left: 4px; }
+  @media (max-width: 980px) { .gn .pz-cols { grid-template-columns: minmax(0, 1fr); } .gn .pz-book > span { width: 100%; } }
+
+  /* HaAderet VeHaEmunah */
+  .gn .ad-tiles { margin-top: 0; }
+  .gn .ad-legend { margin: 14px 0 18px; }
+  .gn .ad-legend i { border-radius: 2px; }
+  .gn i.t-common { background: var(--gold); } .gn i.t-name { background: rgba(244,196,106,.45); } .gn i.t-rare { background: rgba(255,255,255,.18); } .gn i.t-never { border: 1px dashed rgba(255,255,255,.4); }
+  .gn .ad-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .gn .ad-pair { display: grid; grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr); background: var(--bg); }
+  .gn .ad-let { font-size: 1.5rem; color: var(--faint); padding: 12px 0 0; text-align: center; }
+  .gn .ad-w { padding: 12px 14px 14px; border-left: 1px solid var(--line); background: var(--bg); }
+  .gn .ad-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .gn .ad-he { font-size: 1.7rem; line-height: 1.1; font-weight: 700; }
+  .gn .ad-n { font: 600 1.15rem var(--display); font-variant-numeric: tabular-nums; }
+  .gn .ad-en { font-size: .85rem; color: var(--muted); margin-top: 2px; }
+  .gn .ad-sp { width: 100%; height: 28px; display: block; margin-top: 8px; }
+  .gn .ad-sp path { fill: none; stroke: var(--gold); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .gn .ad-meta { font-size: .74rem; color: var(--faint); margin-top: 3px; }
+  .gn .ad-note { font-size: .84rem; line-height: 1.45; color: #d8d2c4; margin: 8px 0 0; }
+  .gn .ad-w.t-common .ad-he, .gn .ad-w.t-common .ad-n { color: var(--gold); }
+  .gn .ad-w.t-name .ad-he { color: #f3dca8; }
+  .gn .ad-w.t-rare .ad-he, .gn .ad-w.t-never .ad-he { color: var(--faint); }
+  .gn .ad-w.t-never .ad-n, .gn .ad-w.t-rare .ad-n, .gn .ad-w.t-unclear .ad-n, .gn .ad-w.t-unclear .ad-he { color: var(--faint); }
+  .gn i.t-unclear { border: 1px dashed var(--gold); }
+  .gn .ad-w.t-unclear { background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(244,196,106,.04) 8px 16px); }
+  .gn .ad-sp-he { font-size: .95rem; color: var(--muted); }
+  .gn .ad-doubt { color: #e8c27a; }
+  .gn .ad-extra { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 6px; }
+  .gn .ad-extra .ad-w { border-left: 0; }
+  .gn .ad-h3 { font-size: 1.3rem; letter-spacing: .04em; margin-top: 34px; }
+  .gn .ad-sub { color: var(--muted); font-size: .92rem; line-height: 1.5; max-width: 46rem; margin: 6px 0 12px; }
+  @media (max-width: 980px) { .gn .ad-grid { grid-template-columns: minmax(0, 1fr); } .gn .ad-extra { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .gn .ad-pair { grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr); } .gn .ad-w { padding: 10px; } .gn .ad-he { font-size: 1.35rem; } }
+
   @media (max-width: 980px) {
     .gn-hero .grid, .gn .main { grid-template-columns: minmax(0, 1fr); }
     .gn .detail { position: static; max-height: none; }
@@ -226,7 +308,7 @@ const nNone = people.filter((p) => p.names.length && !p.israel).length;
         <div class="tile"><b>{maxGen}</b><span>generations, Adam to {last.en}</span></div>
         <div class="tile"><b id="t-babies">–</b><span>Israeli babies with these names, 1949–2024</span></div>
       </div>
-      <p style="margin-top:18px">Beyond David — <a href="/kings-names" style="color:var(--gold)">Kings of Judah vs Israel: whose names do Israeli parents still give?</a></p>
+      <p style="margin-top:18px"><a href="#parsha" style="color:var(--gold)">Explore by parsha →</a> every person, place and word in each of the 54 weekly portions that Israelis give as a name. · <a href="#aderet" style="color:var(--gold)">HaAderet VeHaEmunah →</a> which of the hymn’s 44 words are names. · Beyond David: <a href="/kings-names" style="color:var(--gold)">Kings of Judah vs Israel</a></p>
     </div>
   </header>
 
@@ -322,12 +404,73 @@ const nNone = people.filter((p) => p.names.length && !p.israel).length;
       <aside class="card detail" id="detail" aria-live="polite"></aside>
     </div>
 
+    <section id="parsha">
+      <div class="sec-head">
+        <div><div class="eyebrow">IV · Explore by parsha</div><h2>Every name in the weekly portion</h2></div>
+        <p>All 54 portions of the Torah, not just the genealogies: every person and place the text names, and every word in it that Israelis give as a name (Tal is dew, Hadar is splendour). Each is counted against Israel’s birth records, 1949–2024. A portion’s shade is how many Jewish Israeli babies carry its names. The Israel and Babies filters above apply here; years don’t, since these are all-time totals.</p>
+      </div>
+      <div class="pz-books" id="pz-books"></div>
+      <div id="pz-body" class="pz-body"><div class="empty">Loading the portions…</div></div>
+    </section>
+
+    <section id="aderet">
+      <div class="sec-head">
+        <div><div class="eyebrow">V · <span class="he">הָאַדֶּרֶת וְהָאֱמוּנָה</span></div><h2>Which words of HaAderet VeHaEmunah are names?</h2></div>
+        <p>“Majesty and faithfulness are His who lives forever.” The hymn comes from Hekhalot Rabbati, where Rabbi Ishmael hears the angels sing it. Ashkenazim say it on Yom Kippur before the Kedusha; Nusach Sefard and Ari say it every Shabbat morning. It praises God with 44 words in alphabetical pairs. Here is each one in Israel’s birth records, with the US records where the name crossed over.</p>
+      </div>
+      <div class="tiles ad-tiles">
+        <div class="tile"><b>{aCount('common')}</b><span>words given to 5,000+ Israeli babies</span></div>
+        <div class="tile"><b>{aCount('name')}</b><span>more given to 100+</span></div>
+        <div class="tile"><b>{aCount('rare') + aCount('unclear') + aCount('never')}</b><span>rare, unclear or never given ({aCount('never')} never)</span></div>
+        <div class="tile"><b>{fmtN(aBabies)}</b><span>Jewish Israeli babies named with the hymn’s words</span></div>
+      </div>
+      <div class="ad-legend legend"><span><i class="t-common"></i>5,000+ babies</span><span><i class="t-name"></i>100+</span><span><i class="t-rare"></i>under 100</span><span><i class="t-unclear"></i>on record, but not clearly this word</span><span><i class="t-never"></i>never given</span><span>Line: Jewish Israeli births a year, 1949–2024 (each card on its own scale)</span></div>
+      <div class="ad-grid">
+        {ADERET.pairs.map((pair, i) => (
+          <div class="ad-pair">
+            <div class="ad-let he">{LETTERS[i]}</div>
+            {pair.map((w) => (
+              <div class={`ad-w t-${w.tier}`}>
+                <div class="ad-top"><span class="he ad-he">{w.he}</span><span class="ad-n">{w.all ? fmtN(w.all) : w.doubt ? '?' : '—'}</span></div>
+                <div class="ad-en">{w.en}{w.all ? <span class="faint"> · {w.f && w.m ? `${fmtN(w.f)} girls, ${fmtN(w.m)} boys` : w.f ? 'girls' : 'boys'}</span> : null}</div>
+                {w.peak && <svg class="ad-sp" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><path d={spark(w.y)} /></svg>}
+                {w.peak && <div class="ad-meta">from {w.first} · peak {w.peak[0]} ({fmtN(w.peak[1])})</div>}
+                {w.us.length > 0 && <div class="ad-meta">US: {w.us.map(([nm, sx, n]) => `${nm} ${fmtN(n)}${sx === 'F' ? ' girls' : ' boys'}`).join(', ')}</div>}
+                {w.all > 0 && <div class="ad-meta">Counted: {w.by.map(([sp, f, m], i) => <span>{i > 0 && ' · '}<span class="he ad-sp-he">{sp}</span> {fmtN(f + m)}</span>)}</div>}
+                {w.doubt && <p class="ad-note ad-doubt">Not counted: {w.doubt}.</p>}
+                {w.note && <p class="ad-note">{w.note}</p>}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <h3 class="ad-h3">The refrain, the other siddur, and the older text</h3>
+      <p class="ad-sub">The refrain’s חַי; זִיו, which Edot HaMizrach siddurim say where Ashkenaz says זֹךְ; and the words of the Hekhalot Rabbati version (Rabbi Ishmael’s hymn as the mystics preserved it) that the prayerbook replaced.</p>
+      <div class="ad-grid ad-extra">
+        {[ADERET.refrain, ADERET.edot, ...ADERET.hekhalot].map((w) => (
+          <div class={`ad-w t-${w.tier}`}>
+            <div class="ad-top"><span class="he ad-he">{w.he}</span><span class="ad-n">{w.all ? fmtN(w.all) : w.doubt ? '?' : '—'}</span></div>
+            <div class="ad-en">{w.en}</div>
+            {w.peak && <svg class="ad-sp" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><path d={spark(w.y)} /></svg>}
+            {w.peak && <div class="ad-meta">from {w.first} · peak {w.peak[0]} ({fmtN(w.peak[1])})</div>}
+            {w.us.length > 0 && <div class="ad-meta">US: {w.us.map(([nm, sx, n]) => `${nm} ${fmtN(n)}${sx === 'F' ? ' girls' : ' boys'}`).join(', ')}</div>}
+            {w.all > 0 && <div class="ad-meta">Counted: {w.by.map(([sp, f, m], i) => <span>{i > 0 && ' · '}<span class="he ad-sp-he">{sp}</span> {fmtN(f + m)}</span>)}</div>}
+                {w.doubt && <p class="ad-note ad-doubt">Not counted: {w.doubt}.</p>}
+                {w.note && <p class="ad-note">{w.note}</p>}
+          </div>
+        ))}
+      </div>
+      <p class="note">Counts are Jewish Israeli babies with any Hebrew spelling of the word (טוהר and טהר, תהילה and תהלה), not Shira for שיר or Tzviya for צבי, which are mentioned in the notes. Spellings that in Israel are an Arabic name (חסן Hassan, ועד Wa’d, עז Izz, the Muslim הוד Hud) are not counted, and neither is a spelling on record that can’t be shown to be this word (ליבוב is Lyubov; יראה boys are more likely Yir’eh); those cards say why. Feminine and possessive forms (Noya, Zohara, Shira, Uzi) are in the notes, not the totals. “A handful” means fewer than 100 babies in 76 years; a name never given to five babies of one sex is not in the records at all. US counts are Social Security card applications through 2017, only for names given to five or more babies in a year.</p>
+    </section>
+
     <section>
       <div class="sec-head"><div><div class="eyebrow">Sources</div><h2>Where this comes from</h2></div></div>
       <div class="sources">
         <p>Text: the genealogies of Genesis 4–5, 10, 11, 22, 25, 29–30, 35, 36 and 46, Exodus 6 and Ruth 4, from <a href="https://www.sefaria.org/Genesis.5">Sefaria</a> (Miqra according to the Masorah; English from the JPS Tanakh, gender-sensitive edition). Dates from Creation are the plain sum of the begetting ages in the Masoretic text, the reckoning of Seder Olam: the Flood in 1656, Abram born 1948, Isaac 2048, Jacob 2108, Joseph 2199 (39 when Jacob, at 130, came to Egypt in 2238). Levi’s birth (2195) and the Exodus (2448), which dates Moses and Aaron, follow Seder Olam. The Septuagint and Samaritan texts give different ages.</p>
         <p>Israeli names: <a href="https://www.cbs.gov.il/he/mediarelease/DocLib/2025/391/11_25_391t1.xlsx">Central Bureau of Statistics, release 391/2025</a>, names of babies born in Israel 1949–2024 by population group and sex, via the CC0 <a href="https://github.com/aviezerl/babynamesIL">babynamesIL</a> package by Aviezer Lifshitz. Yearly counts only include a name in years when five or more babies got it; all-time totals include every registration, but only for names given to at least five babies of one sex in a population group over the whole period. A name “not on record” fell below that line: a handful of babies, or none. Names are matched by Hebrew spelling, including the Arabic forms of the same figure (Ibrahim, Musa, Yusuf, Da’ud, Hajar), so homographs are flagged where the data is clearly a different name (Saba for Seba, Alon for Elon, Bakr for Becher).</p>
         <p>Wikipedia summaries, and the people on Hebrew Wikipedia who carry each name, are fetched live from <a href="https://en.wikipedia.org">Wikipedia</a>, <a href="https://he.wikipedia.org">Hebrew Wikipedia</a> and <a href="https://www.wikidata.org">Wikidata</a> when you open a name. Data and build script: <code>scripts/genealogies/build-data.py</code>.</p>
+        <p>Explore by parsha: the Torah text and its tagging from <a href="https://github.com/STEPBible/STEPBible-Data">STEPBible’s TAHOT</a> (Leningrad Codex, every word tagged with its lemma and whether it names a person or place; CC BY 4.0), portions by the Hebrew verse numbering. Names are matched by their modern spellings, adding the vav that the Bible leaves out (אהרן is Aharon, אהרון). Common words are matched by meaning, one by one: Or for אור “light” but not Asher for אֲשֶׁר “which”, nor Hannah for חָנָה “camped”. Spellings that in Israel are mostly a different name are flagged and left out of the totals (Ur is Or, On is Ann, Salu is Salwa). Build script: <code>scripts/genealogies/build-parsha-names.py</code>.</p>
+        <p>HaAderet VeHaEmunah: text from the Koren Yom Kippur Mahzor (Ashkenaz), the Edot HaMizrach Mahzor and Hekhalot Rabbati, all on <a href="https://www.sefaria.org/Heikhalot_Rabbati.28.1">Sefaria</a>. US names: <a href="https://www.ssa.gov/oact/babynames/">Social Security Administration</a>, 1880–2017, via the <a href="https://github.com/hadley/babynames">babynames</a> package. Build script: <code>scripts/genealogies/build-aderet.py</code>.</p>
       </div>
     </section>
   </div>
@@ -368,6 +511,7 @@ const nNone = people.filter((p) => p.names.length && !p.israel).length;
       sectors: new Set(SECTORS.map((s) => s.id)), sex: 'all', y0: Y0, y1: Y1 });
     let S = DEFAULT();
     let NAMES = null;
+    let PZ = null, pzSel = null, pzOpen = null, pzWeek = null, pzChosen = false;   // IV. explore by parsha
     // a link like /genealogies#abel (from the Mega Bible) opens straight on that person
     const linked = byId[(location.hash || '').slice(1)] ? (location.hash || '').slice(1) : null;
     let selected = linked || 'noah';
@@ -921,7 +1065,7 @@ const nNone = people.filter((p) => p.names.length && !p.israel).length;
     let centred = false;
     function renderAll() {
       if (T && T.sec !== S.sec) centred = false;
-      drawTree(); drawLife(); drawBoard(); renderDetail();
+      drawTree(); drawLife(); drawBoard(); renderDetail(); drawParsha();
       const box = tree.parentElement;
       if (!centred && box.scrollWidth > box.clientWidth) { box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2; centred = true; }
     }
@@ -994,6 +1138,115 @@ const nNone = people.filter((p) => p.names.length && !p.israel).length;
       const id = (location.hash || '').slice(1);
       if (byId[id] && id !== selected) { select(id); arrive(); }
     }, { signal });
+
+    // ---------- IV. explore by parsha
+    // All 54 portions, loaded when the section comes near. Totals are all-time (no yearly series),
+    // so the Israel and Babies filters apply and the year range doesn't.
+    const pzBooks = document.getElementById('pz-books'), pzBody = document.getElementById('pz-body');
+    const KIND = { person: 'People', place: 'Places', word: 'Words that are names' };
+    const pzCount = (k) => { const d = PZ.names[k]; let t = 0; for (const [key, n] of Object.entries(d.tot)) if (groupOk(key)) t += n; return t; };
+    const pzSplit = (k) => {
+      const d = PZ.names[k], out = { M: 0, F: 0, O: 0 };
+      for (const [key, n] of Object.entries(d.tot)) if (groupOk(key)) { if (key.startsWith('Jewish')) out[key.slice(-1)] += n; else out.O += n; }
+      return out;
+    };
+    const pzBabies = (p) => p.names.reduce((t, r) => t + (PZ.names[r.k].h ? 0 : pzCount(r.k)), 0);
+    const sefaria = (ref) => `https://www.sefaria.org/${ref.replace(/ (\d+):(\d+)/, '.$1.$2')}`;
+    function drawPzBooks() {
+      const tot = PZ.parshiot.map(pzBabies), max = Math.max(1, ...tot);
+      const books = [...new Set(PZ.parshiot.map((p) => p.book))];
+      pzBooks.innerHTML = books.map((b) => `<div class="pz-book"><span>${b}</span>${PZ.parshiot.map((p, i) => p.book !== b ? '' :
+        `<button class="pz-chip" data-p="${p.id}" aria-pressed="${p.id === pzSel}" style="--w:${(tot[i] / max).toFixed(3)}" title="${esc(p.he)} · ${fmt(tot[i])} babies">${esc(p.en)}${p.id === pzWeek ? '<span class="wk">THIS WEEK</span>' : ''}</button>`).join('')}</div>`).join('');
+    }
+    function pzRow(r, max) {
+      const d = PZ.names[r.k], c = pzCount(r.k), sp = pzSplit(r.k), w = (n) => (100 * n / max).toFixed(2);
+      const open = pzOpen === r.k;
+      let more = '';
+      if (open) {
+        const dmax = Math.max(1, ...d.jd);
+        const gen = d.gid && byId[d.gid];
+        more = `<div class="pz-more">` +
+          (d.h ? `<div class="caveat">Not counted: ${esc((d.hn || 'in Israel this spelling is mostly a different name').replace(/\.$/, ''))}.</div>` : '') +
+          `${r.t === 'word' ? `The word <span class="he">${esc(r.he)}</span>, “${esc(r.en)}”` : `<span class="he">${esc(r.he)}</span>`} appears ${r.n === 1 ? 'once' : `${r.n} times`} in this portion, first in <a href="${sefaria(r.first)}" target="_blank" rel="noopener">${esc(r.first)}</a>.` +
+          (d.sp.length ? ` Israeli spelling${d.sp.length > 1 ? 's' : ''}: <span class="he">${d.sp.map(esc).join(', ')}</span>.` : ' No Israeli birth record under any spelling.') +
+          (c ? ` ${fmt(sp.F)} Jewish girls, ${fmt(sp.M)} Jewish boys${sp.O ? `, ${fmt(sp.O)} Muslim, Christian Arab and Druze babies` : ''}.` : '') +
+          (d.peak ? ` Its best year among Jewish babies: ${d.peak[0]} (${fmt(d.peak[1])}); in 2024, ${fmt(d.last)}.` : '') +
+          (d.peak ? `<div class="dec">${d.jd.map((n) => `<i style="height:${(100 * n / dmax).toFixed(1)}%" title="${fmt(n)}"></i>`).join('')}</div><div class="decl"><span>${PZ.decades[0]}</span><span>Jewish births by decade</span><span>${PZ.decades.at(-1)}</span></div>` : '') +
+          (gen ? `<div style="margin-top:8px"><a data-gid="${gen.id}">Open ${esc(short(gen))} in the family tree →</a></div>` : '') + `</div>`;
+      }
+      return `<button class="pz-row${d.h ? ' homo' : ''}" data-k="${esc(r.k)}" aria-expanded="${open}"><span class="nm"><span class="he">${esc(r.he)}</span><span class="en">${esc(r.en)}${r.n > 1 ? ` ×${r.n}` : ''}</span></span><span class="ct">${fmt(c)}</span>` +
+        `<span class="bar"><i style="width:${w(sp.M)}%;background:var(--s1)"></i><i style="width:${w(sp.F)}%;background:var(--s5)"></i><i style="width:${w(sp.O)}%;background:var(--s3)"></i></span></button>${more}`;
+    }
+    function drawParsha() {
+      if (!PZ) return;
+      drawPzBooks();
+      const p = PZ.parshiot.find((x) => x.id === pzSel);
+      const rows = p.names.map((r) => ({ ...r, c: pzCount(r.k) })).sort((a, b) => b.c - a.c || b.n - a.n);
+      const given = rows.filter((r) => r.c > 0);
+      const max = Math.max(1, ...given.filter((r) => !PZ.names[r.k].h).map((r) => r.c));
+      const none = rows.filter((r) => !r.c && r.t !== 'word');
+      const nk = (t) => rows.filter((r) => r.t === t).length;
+      const babies = pzBabies(p);
+      const top = given.find((r) => !PZ.names[r.k].h);
+      const col = (t, sub) => {
+        const list = given.filter((r) => r.t === t);
+        return `<div class="pz-col"><h4>${KIND[t]} · ${list.length}</h4><p class="sub">${sub}</p>${list.length ? list.map((r) => pzRow(r, max)).join('') : '<div class="empty">None given in Israel.</div>'}</div>`;
+      };
+      pzBody.innerHTML =
+        `<div class="pz-title"><h3>Parashat ${esc(p.en)}</h3><span class="he">${esc(p.he)}</span><a href="${sefaria(p.start)}" target="_blank" rel="noopener">${esc(p.book)} from ${esc(p.start.split(' ')[1])} · ${fmt(p.words)} words</a></div>` +
+        `<div class="tiles"><div class="tile"><b>${nk('person')}</b><span>people named</span></div><div class="tile"><b>${nk('place')}</b><span>places named</span></div>` +
+        `<div class="tile"><b>${given.filter((r) => !PZ.names[r.k].h).length}</b><span>names and words given in Israel</span></div>` +
+        `<div class="tile"><b>${fmt(babies)}</b><span>Israeli babies carry them${top ? `; most of all <span class="he">${esc(strip(top.he))}</span>` : ''}</span></div></div>` +
+        `<div class="legend" style="margin-top:14px"><span><i style="background:var(--s1)"></i>Jewish boys</span><span><i style="background:var(--s5)"></i>Jewish girls</span><span><i style="background:var(--s3)"></i>Muslim, Christian Arab, Druze</span><span>Struck through: a spelling that in Israel is a different name. Tap a name for more.</span></div>` +
+        `<div class="pz-cols">${col('person', 'Everyone the portion names.')}${col('place', 'Mountains, rivers and towns that became names.')}${col('word', 'Ordinary words in the text that are given names.')}</div>` +
+        (none.length ? `<div class="pz-none"><h4 class="eyebrow" style="margin:0 0 6px">Not given in Israel · ${none.length}</h4><p>Named in the portion, but not on Israel’s birth records under any spelling${S.sectors.size < SECTORS.length || S.sex !== 'all' ? ' (with the filters above)' : ''}.</p><div class="list">${none.map((r) => `<span>${esc(r.en)}<span class="he">${esc(strip(r.he))}</span></span>`).join('')}</div></div>` : '');
+    }
+    function pickParsha(id, push = true) {
+      if (!PZ?.parshiot.some((x) => x.id === id)) return;
+      pzSel = id; pzOpen = null;
+      if (push) history.replaceState(null, '', `#parsha-${id}`);
+      drawParsha();
+    }
+    pzBooks.addEventListener('click', (e) => { const b = e.target.closest('.pz-chip'); if (b) { pzChosen = true; pickParsha(b.dataset.p); } }, { signal });
+    pzBody.addEventListener('click', (e) => {
+      const g = e.target.closest('[data-gid]');
+      if (g) { e.preventDefault(); select(g.dataset.gid); arrive(); return; }
+      if (e.target.closest('a')) return;
+      const r = e.target.closest('.pz-row');
+      if (r) { pzOpen = pzOpen === r.dataset.k ? null : r.dataset.k; drawParsha(); }
+    }, { signal });
+    // this week's portion: Israel's reading for the coming Shabbat (today, if it is Shabbat)
+    function thisWeek() {
+      const d = new Date();
+      d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      pzWeek = PZ.weeks?.[iso] || null;
+      if (pzWeek && !pzChosen) pzSel = pzWeek;
+    }
+    const pzLinked = (location.hash.match(/^#parsha-([a-z-]+)$/) || [])[1];
+    function loadParshiot() {
+      if (PZ) return;
+      fetch('/data/genealogies/parshiot.json').then((r) => r.json()).then((d) => {
+        if (signal.aborted) return;
+        PZ = d;
+        pzChosen = !!pzLinked && d.parshiot.some((x) => x.id === pzLinked);
+        pzSel = pzChosen ? pzLinked : 'bereshit';
+        thisWeek();
+        drawParsha();
+        if (pzChosen) requestAnimationFrame(() => document.getElementById('parsha').scrollIntoView({ block: 'start' }));
+      });
+    }
+    if (pzLinked || location.hash === '#parsha') loadParshiot();
+    else {
+      const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); loadParshiot(); } }, { rootMargin: '900px' });
+      io.observe(document.getElementById('parsha'));
+      signal.addEventListener('abort', () => io.disconnect());
+    }
+    addEventListener('hashchange', () => {
+      const id = (location.hash.match(/^#parsha-([a-z-]+)$/) || [])[1];
+      if (id && id !== pzSel) { pzChosen = true; if (PZ) pickParsha(id, false); else loadParshiot(); }
+    }, { signal });
+
     fetch('/data/genealogies/names.json').then((r) => r.json()).then((d) => {
       if (signal.aborted) return;  // the reader already left for another page
       NAMES = d;

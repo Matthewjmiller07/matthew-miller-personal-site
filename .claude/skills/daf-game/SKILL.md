@@ -87,6 +87,9 @@ hidden-object in a scene the daf describes.
    game in the browser if browser tools are available.
 3. Commit with a message like `Add daf game: <ref> — <title>` (include the
    Co-Authored-By line per repo convention).
+4. Nothing to do for the link preview: once the game is on main, the Link-preview cards
+   workflow (`.github/workflows/og-cards.yml`) draws its WhatsApp/social card and commits it.
+   Don't run `scripts/og/generate.mjs` yourself or commit `public/og/auto`.
 
 ## Constraints
 

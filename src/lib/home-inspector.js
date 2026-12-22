@@ -57,6 +57,23 @@ export function setupInspector(items, on, visit) {
     viewer?.resize();
     body.scrollTop = 0;
   }
+  function labelControl(turned) {
+    const labels = {
+      achiza: ['Lift guide','Lower guide'],
+      magen: ['Open case','Close case'],
+      yashar: ['Slide strap','Return strap'],
+      yad: ['Turn reel','Turn back'],
+      amud: ['Tilt book','Raise book'],
+      sahar: ['Close shutter','Open shutter'],
+      kesher: ['Fold fastener','Unfold fastener'],
+      kavua: ['Lift pot','Lower pot'],
+      shomer: ['Extend slider','Retract slider'],
+      nitzotz: ['Unlock interface','Shield interface'],
+      hadar: ['Open lid','Close lid']
+    }[active.id];
+    el('#lid').hidden=!labels;
+    if(labels)el('#lid').textContent=labels[Number(turned)];
+  }
   async function inspect(id) {
     const item = items.find(o=>o.id===id);
     if (!item) return;
@@ -70,8 +87,8 @@ export function setupInspector(items, on, visit) {
     status.textContent='Loading model…';
     status.hidden=false;
     el('.actions').hidden=true;
-    el('#lid').hidden=el('#focus-part').hidden=id!=='hadar';
-    el('#lid').textContent='Open lid';
+    el('#focus-part').hidden=id!=='hadar';
+    labelControl(false);
     spin();
     try {
       const [T,{GLTFLoader},{OrbitControls}] = await Promise.all([import('three'),import('three/examples/jsm/loaders/GLTFLoader.js'),import('three/examples/jsm/controls/OrbitControls.js')]);
@@ -110,8 +127,8 @@ export function setupInspector(items, on, visit) {
     else if(b.matches('.spin'))spin();
     else if(b.matches('.thumbs button'))photo([...b.parentElement.children].indexOf(b));
   });
-  on(el('#reset'),'click',()=>{viewer.reset();el('#lid').textContent='Open lid'});
-  on(el('#lid'),'click',()=>{el('#lid').textContent=viewer.toggle()?'Close lid':'Open lid'});
+  on(el('#reset'),'click',()=>{viewer.reset();labelControl(false)});
+  on(el('#lid'),'click',()=>{labelControl(viewer.toggle())});
   on(el('#focus-part'),'click',()=>viewer.dock());
   on(el('#plus'),'click',()=>viewer.zoom(.72));
   on(el('#minus'),'click',()=>viewer.zoom(1.4));
@@ -151,7 +168,16 @@ function turntable(T,OrbitControls,host) {
   function reset(){
     if(!model)return;
     open=false;
-    if(pivot)pivot.rotation.z=0;
+    if(pivot){
+      if(pivot.name==='Sample')pivot.position.y=0;
+      else if(pivot.name==='PotLift')pivot.position.y=.049;
+      else if(pivot.name==='Slider')pivot.position.x=.014;
+      else if(pivot.name==='InterfaceShield')pivot.position.z=0;
+      else if(['Shell','Guide'].includes(pivot.name))pivot.rotation.x=0;
+      else if(pivot.name==='BookTilt')pivot.rotation.x=-.32;
+      else if(['KesherFlap','Reel'].includes(pivot.name))pivot.rotation.y=0;
+      else pivot.rotation.z=0;
+    }
     aim(center,size*1.85/Math.min(1,camera.aspect),new T.Vector3(.54,.28,1));
   }
   function dock(){
@@ -187,6 +213,7 @@ function turntable(T,OrbitControls,host) {
       center=bounds.getCenter(new T.Vector3());size=bounds.getSize(new T.Vector3()).length();
       controls.minDistance=size*.05;controls.maxDistance=size*8;
       camera.near=size*.001;camera.far=size*30;camera.updateProjectionMatrix();
+      pivot=root.getObjectByName('Guide') || root.getObjectByName('Shell') || root.getObjectByName('Sample') || root.getObjectByName('Reel') || root.getObjectByName('BookTilt') || root.getObjectByName('Shutter') || root.getObjectByName('KesherFlap') || root.getObjectByName('PotLift') || root.getObjectByName('Slider') || root.getObjectByName('InterfaceShield') || null;
       if(root.userData.hadar && root.getObjectByName('Lid')){
         pivot=new T.Group();pivot.position.set(.088,.095,0);root.add(pivot);
         for(const o of [...root.children])if(o.name.startsWith('Lid'))pivot.attach(o);
@@ -195,7 +222,36 @@ function turntable(T,OrbitControls,host) {
     },
     toggle(){
       if(!pivot)return false;
-      open=!open;pivot.rotation.z=open?-104*Math.PI/180:0;dock();return open;
+      open=!open;
+      if(pivot.name==='Sample'){
+        pivot.position.y=open ? .024 : 0;
+        draw();
+      } else if(pivot.name==='PotLift'){
+        pivot.position.y=open ? .18 : .049;
+        draw();
+      } else if(pivot.name==='Slider'){
+        pivot.position.x=open ? .030 : .014;
+        draw();
+      } else if(pivot.name==='InterfaceShield'){
+        pivot.position.z=open ? .020 : 0;
+        draw();
+      } else if(['Shell','Guide'].includes(pivot.name)){
+        pivot.rotation.x=open ? (pivot.name==='Shell' ? -1.32 : -1.12) : 0;
+        draw();
+      } else if(pivot.name==='Shutter'){
+        pivot.rotation.z=open ? -Math.PI/6 : 0;
+        draw();
+      } else if(pivot.name==='BookTilt'){
+        pivot.rotation.x=open ? -.85 : -.32;
+        draw();
+      } else if(['KesherFlap','Reel'].includes(pivot.name)){
+        pivot.rotation.y=open ? Math.PI : 0;
+        draw();
+      } else {
+        pivot.rotation.z=open ? -104*Math.PI/180 : 0;
+        dock();
+      }
+      return open;
     },
     zoom(factor){camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target);controls.update()},
     dispose(){clear();observer.disconnect();controls.dispose();renderer.dispose();canvas.remove()}

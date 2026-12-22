@@ -338,7 +338,7 @@ a.w-gen-link:hover { background:var(--gold); color:#0c0b09; }
 }
 .mb-audio-credit a { color:var(--gold-dim); text-decoration:underline; text-underline-offset:2px; }
 .mb-audio-credit a:hover { color:var(--gold); }
-.mb-audio-bar.mb-flash { animation:mbFlash 1.6s ease; }
+.mb-audio-bar.mb-flash, .mb-video-bar.mb-flash { animation:mbFlash 1.6s ease; }
 
 /* ── 929 lip-sync video ── */
 .mb-video-bar {
@@ -351,6 +351,7 @@ a.w-gen-link:hover { background:var(--gold); color:#0c0b09; }
   display:block; width:100%; max-width:560px; aspect-ratio:1/1;
   background:#000; border:1px solid var(--border);
 }
+.mb-video-bar.music-video video { aspect-ratio:auto 16/9; max-width:800px; }
 .mb-audio-link {
   font-family:var(--sc); font-size:.44rem; letter-spacing:.14em; text-transform:uppercase;
   background:none; border:1px solid var(--border); color:var(--faint);
@@ -2640,6 +2641,48 @@ function buildFullAudioBar(book: string, ch: number): HTMLElement | null {
   return bar;
 }
 
+// Live video slots (Supabase `bible_videos`): one row per chapter (verse null) or
+// per verse. Added without a deploy; the static JSON files above still work.
+type LiveVideo = { chapter: number; verse: number | null; src: string; poster?: string | null; sub?: string | null; kind?: string | null };
+const liveVideoCache = new Map<string, LiveVideo[]>();
+async function loadLiveVideos(book: string): Promise<LiveVideo[]> {
+  if (liveVideoCache.has(book)) return liveVideoCache.get(book)!;
+  let rows: LiveVideo[] = [];
+  if (SUPABASE_URL && SUPABASE_KEY) {
+    try {
+      const r = await fetch(
+        `${SUPABASE_URL}/rest/v1/bible_videos?select=chapter,verse,src,poster,sub,kind&book=eq.${encodeURIComponent(book)}&order=position,id`,
+        { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
+      if (r.ok) rows = await r.json();
+    } catch { /* table missing or offline: no live videos */ }
+  }
+  liveVideoCache.set(book, rows);
+  return rows;
+}
+function youtubeEmbed(src: string): string | null {
+  const m = src.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([\w-]{11})/);
+  if (m) {
+    const t = src.match(/[?&](?:t|start)=(\d+)/);
+    return `https://www.youtube.com/embed/${m[1]}${t ? `?start=${t[1]}` : ''}`;
+  }
+  // Vimeo: vimeo.com/123456789, vimeo.com/123456789/abcdef (unlisted hash), player.vimeo.com/video/123456789
+  const v = src.match(/vimeo\.com\/(?:video\/)?(\d+)(?:\/([0-9a-f]+))?/i);
+  if (v) return `https://player.vimeo.com/video/${v[1]}${v[2] ? `?h=${v[2]}` : ''}`;
+  return null;
+}
+function buildLiveVideoBar(v: LiveVideo): HTMLElement {
+  const bar = document.createElement('div');
+  bar.className = 'mb-video-bar music-video' + (v.verse != null ? ' verse-video' : '');
+  const label = v.kind === 'lipsync' ? '🎬 Watch' : v.kind === 'music' || !v.kind ? '🎵 Music video' : '🎬 Video';
+  const sub = escHtml(v.sub || (v.verse != null ? `Verse ${v.verse}` : 'The chapter as a song'));
+  const yt = youtubeEmbed(v.src);
+  const player = yt
+    ? `<iframe src="${escHtml(yt)}" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" style="width:100%;max-width:800px;aspect-ratio:16/9;border:1px solid var(--border)"></iframe>`
+    : `<video controls preload="metadata" playsinline src="${escHtml(v.src)}"${v.poster ? ` poster="${escHtml(v.poster)}"` : ''}></video>`;
+  bar.innerHTML = `<div class="mb-video-head"><span class="mb-audio-label">${label}</span><span class="mb-audio-sub">${sub}</span></div>${player}`;
+  return bar;
+}
+
 function buildLipsyncVideoBar(book: string, ch: number): HTMLElement | null {
   const src = videoLipsyncMap?.[`${book} ${ch}`];
   if (!src) return null;
@@ -2661,7 +2704,7 @@ function buildMusicVideoBar(book: string, ch: number): HTMLElement | null {
   const sub = (typeof entry === 'string' ? '' : entry.sub) || 'The chapter as a song';
   const poster = typeof entry === 'string' ? '' : (entry.poster || '');
   const bar = document.createElement('div');
-  bar.className = 'mb-video-bar';
+  bar.className = 'mb-video-bar music-video';
   bar.innerHTML =
     `<div class="mb-video-head">` +
       `<span class="mb-audio-label">🎵 Music video</span>` +
@@ -5277,10 +5320,14 @@ async function renderRange(
       await loadMusicVideo();
       const musicBar = buildMusicVideoBar(book, sc);
       if (musicBar) main.appendChild(musicBar);
-      // ?audio=full|summary deep link: land on the named audio bar and flash it.
+      for (const lv of (await loadLiveVideos(book)).filter(x => x.chapter === sc && x.verse == null)) {
+        main.appendChild(buildLiveVideoBar(lv));
+      }
+      // Deep links to chapter audio and music videos.
       if (pendingAudio) {
         const target = pendingAudio === 'full' ? fullBar
-          : pendingAudio === 'summary' ? audioBar : null;
+          : pendingAudio === 'summary' ? audioBar
+          : pendingAudio === 'music' ? musicBar : null;
         if (target) {
           target.scrollIntoView({ behavior: 'smooth', block: 'center' });
           target.classList.add('mb-flash');
@@ -5288,6 +5335,13 @@ async function renderRange(
         }
         pendingAudio = null;
       }
+    }
+
+    // Show the film once for the full reading and the aliyah crossing the chapter boundary.
+    if (!appendMode && sc !== ec && parsha === 'Vayigash' && sc === 44) {
+      await loadMusicVideo();
+      const film = buildMusicVideoBar(book, sc);
+      if (film) main.appendChild(film);
     }
 
     const rangeSheets = sheetsFor(book, sc, sv, ec, ev);
@@ -5391,6 +5445,10 @@ async function renderRange(
       if (cbStrip) main.appendChild(cbStrip);
     }
     verseBlocks.forEach(b => main.appendChild(b));
+    for (const lv of (await loadLiveVideos(book)).filter(x => x.verse != null && x.chapter >= sc && x.chapter <= ec)) {
+      const blk = main.querySelector(`.verse-block[data-verse-ref="${CSS.escape(`${book} ${lv.chapter}:${lv.verse}`)}"]`);
+      if (blk) blk.insertAdjacentElement('afterend', buildLiveVideoBar(lv));
+    }
     markSheetHapax(rangeSheets);
     markGenNames(rangeGen);
 

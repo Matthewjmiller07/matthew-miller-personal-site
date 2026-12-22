@@ -1,0 +1,1152 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout
+  title="MegaMap: the world's borrowed place names"
+  description="Every town on Earth that borrowed its name from the Bible or the Old World, drawn back to the original. Belén in Argentina, Tábor in Bohemia, Valencia in Venezuela, 26 Manchesters. Filter by parsha, book, continent or country, click any town, take the tour, and play Bible or Old World."
+  image="/og/megamap.jpg?v=2"
+  imageAlt="14 Jerusalems, one is in Israel: a map with arcs from every town named Jerusalem back to the original."
+  noTransitions
+>
+  <link slot="head" rel="preconnect" href="https://fonts.googleapis.com" />
+  <link slot="head" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<div class="mm">
+<div class="bg-grid"></div>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/megamap" aria-label="MegaMap home">
+      <span class="brand-mark"><svg width="18" height="18" viewBox="0 0 64 64"><path d="M10 46 C 22 14, 42 14, 54 30" fill="none" stroke="#ffb84c" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 8"/><circle cx="10" cy="46" r="6" fill="#22d3ee"/><circle cx="54" cy="30" r="6" fill="#ffb84c"/></svg></span>
+      <span class="brand-name">Mega<em>Map</em></span>
+      <span class="brand-sub">// the world's borrowed names</span>
+    </a>
+    <div class="search">
+      <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Bethlehem, Toledo, Richmond… or a country" autocomplete="off" spellcheck="false" aria-label="Find a name">
+      <kbd>/</kbd>
+      <div class="results hidden" id="results" role="listbox"></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="surprise-btn" title="Jump to a random name">🎲<span class="lbl">Surprise me</span></button>
+      <button class="btn primary" id="share-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span class="lbl">Copy link</span></button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap mm-main">
+  <section class="hero">
+    <div>
+      <div class="eyebrow"><span class="dot"></span><span>A map of borrowed names</span></div>
+      <h1>The world named its towns after <em>the Bible</em> and <em class="p">the Old World</em>.</h1>
+    </div>
+    <p class="tagline">Bethlehem became Belén in Argentina and Belém in Brazil; Toledo turned up in Ohio, Colombia and the Philippines; Manchester, 26 times. Every town that took its name from a biblical place or a European one, drawn back to where the name came from. Click any circle, search any name, filter by this week's parsha or any continent, and follow the arcs home.</p>
+  </section>
+
+  <dl class="stats" id="stats"></dl>
+
+  <section class="stage">
+    <div class="card mapcard">
+      <div id="map"></div>
+      <div class="hud tl">
+        <button class="chip on" data-layer="bible">● Biblical names</button>
+        <button class="chip p on" data-layer="old">● Old World names</button>
+        <button class="chip c on" id="orig-chip" title="Show the original UK towns and biblical sites">◎ Originals</button>
+        <button class="chip c" id="arcs-chip">⟿ Arcs home</button>
+        <button class="chip" data-jump="world">🌍 World</button>
+        <button class="chip" data-jump="us">🇺🇸 US</button>
+        <button class="chip" data-jump="latam">🌎 Latin America</button>
+        <button class="chip" data-jump="eu">🏰 Europe</button>
+        <button class="chip" data-jump="oc">🦘 Oceania</button>
+        <button class="chip" data-jump="il">📜 Holy Land</button>
+      </div>
+      <div class="hud bl">
+        <button class="btn sm primary hidden" id="tour-btn">▶ Tour the namesakes</button>
+        <button class="btn sm" id="fit-btn">⤢ Fit</button>
+        <div class="legend"><span><i style="background:var(--cyan)"></i>named for a biblical place</span><span><i style="background:var(--pink)"></i>named for a European place</span><span><i class="o" style="background:var(--amber)"></i>the originals</span></div>
+      </div>
+      <div class="caption hidden" id="caption"><div class="k" id="cap-k"></div><div class="n" id="cap-n"></div><div class="d" id="cap-d"></div></div>
+      <div class="loading" id="loading"><span class="spin"></span> Loading 4,000 places on six continents…</div>
+    </div>
+
+    <aside class="side">
+      <div class="card dossier hidden" id="dossier"></div>
+
+      <div class="card">
+        <div class="tabs" role="tablist">
+          <button class="tab on" data-tab="filters">Filters</button>
+          <button class="tab" data-tab="names">Names <span class="n" id="names-count"></span></button>
+          <button class="tab" data-tab="leaders">Leaderboard</button>
+          <button class="tab" data-tab="quiz">Quiz</button>
+        </div>
+
+        <div class="pane" data-pane="filters">
+          <div class="fgroup">
+            <h4>Testament <small>biblical names only</small></h4>
+            <div class="seg" id="testament">
+              <button data-v="all" class="on">All</button><button data-v="old">Tanakh</button><button data-v="new">New Testament</button>
+            </div>
+          </div>
+          <div class="fgroup">
+            <h4>Mentioned in…</h4>
+            <div class="seg" id="refmode">
+              <button data-v="none" class="on">Anywhere</button><button data-v="parsha">A parsha</button><button data-v="book">A book</button>
+            </div>
+            <div class="row hidden" id="parsha-row">
+              <select id="parsha-sel" aria-label="Parsha"></select>
+              <button class="btn sm" id="this-week">This week</button>
+            </div>
+            <div class="row hidden" id="book-row">
+              <select id="book-sel" aria-label="Book"></select>
+              <select id="chapter-sel" aria-label="Chapter"></select>
+            </div>
+            <p class="hint" id="ref-hint"></p>
+          </div>
+          <div class="fgroup">
+            <h4>Where <small id="where-note">the whole world</small></h4>
+            <div class="seg wrapseg" id="continent">
+              <button data-v="" class="on">World</button><button data-v="NA">N. America</button><button data-v="SA">S. America</button><button data-v="EU">Europe</button><button data-v="AF">Africa</button><button data-v="OC">Oceania</button><button data-v="AS">Asia</button>
+            </div>
+            <div class="cchips" id="country-chips"></div>
+            <p class="hint">Tap countries to combine them. Tap again to drop one.</p>
+            <div id="us-states" class="hidden">
+              <h4 style="margin-top:14px">US states <small id="states-note">all 50</small></h4>
+              <div class="tiles" id="state-tiles"></div>
+              <div class="row"><button class="btn sm" id="states-reset">All states</button><span class="hint">Click a state to toggle it. Shift-click for only that state.</span></div>
+            </div>
+          </div>
+          <div class="fgroup">
+            <h4>Link to it</h4>
+            <p class="hint">Every view has its own URL. Some to try:</p>
+            <div class="links">
+              <a href="?name=Jerusalem">?name=Jerusalem</a>
+              <a href="?name=Bethlehem,Nazareth&tour=1">?name=Bethlehem,Nazareth&amp;tour=1</a>
+              <a href="?name=Manchester">?name=Manchester</a>
+              <a href="?name=Toledo,Granada&tour=1">?name=Toledo,Granada&amp;tour=1</a>
+              <a href="?continent=SA&layers=bible">?continent=SA&amp;layers=bible</a>
+              <a href="?country=PH">?country=PH</a>
+              <a href="?parsha=Lech-Lecha">?parsha=Lech-Lecha</a>
+              <a href="?book=Joshua&chapter=15&states=TN,AL">?book=Joshua&amp;chapter=15&amp;states=TN,AL</a>
+              <a href="?layers=old&states=New+England">?layers=old&amp;states=New England</a>
+              <a href="?view=us">?view=us</a>
+              <a href="?view=us&layers=old">?view=us&amp;layers=old</a>
+              <a href="?quiz=1">?quiz=1</a>
+            </div>
+            <details class="params">
+              <summary>All parameters</summary>
+              <table>
+                <tr><td>name</td><td>One or more names, comma-separated. Shows the original and every namesake, with arcs. <code>Jerusalem</code></td></tr>
+                <tr><td>continent</td><td><code>NA</code>, <code>SA</code>, <code>EU</code>, <code>AF</code>, <code>OC</code> or <code>AS</code>, or the name: <code>South America</code></td></tr>
+                <tr><td>country</td><td>Two-letter codes or names, comma-separated: <code>BR,AR</code>, <code>Philippines</code></td></tr>
+                <tr><td>states</td><td>US postal codes or full names, comma-separated. Also <code>New England</code>, <code>South</code>, <code>Midwest</code>, <code>West</code>.</td></tr>
+                <tr><td>layers</td><td><code>bible</code>, <code>old</code> or <code>bible,old</code></td></tr>
+                <tr><td>testament</td><td><code>old</code>, <code>new</code> or <code>all</code></td></tr>
+                <tr><td>parsha</td><td>Any spelling: <code>Vayigash</code>, <code>Lech Lecha</code>, or <code>this-week</code></td></tr>
+                <tr><td>book, chapter</td><td><code>book=1 Kings&amp;chapter=9</code>. Chapter is optional.</td></tr>
+                <tr><td>tour</td><td><code>1</code> starts the namesake tour on load</td></tr>
+                <tr><td>originals</td><td><code>0</code> hides the original UK towns and biblical sites, so only the namesakes are mapped</td></tr>
+                <tr><td>view</td><td><code>us</code> is a shortcut for US towns only: <code>country=US&amp;originals=0</code></td></tr>
+                <tr><td>arcs</td><td><code>1</code> draws every arc home</td></tr>
+                <tr><td>quiz</td><td><code>1</code> opens Bible or Old World</td></tr>
+              </table>
+            </details>
+          </div>
+        </div>
+
+        <div class="pane hidden" data-pane="names">
+          <input class="mini-q" id="names-q" type="search" placeholder="Filter this list" aria-label="Filter names">
+          <div class="namelist" id="namelist"></div>
+        </div>
+
+        <div class="pane hidden" data-pane="leaders">
+          <h4 class="lh">Most borrowed names <small>in the current filter</small></h4>
+          <div class="bars" id="bars"></div>
+          <h4 class="lh">Towns per country <small>tap one to filter</small></h4>
+          <div class="bars" id="cbars"></div>
+          <h4 class="lh">Towns per US state</h4>
+          <div class="tiles heat" id="heat-tiles"></div>
+          <div class="far" id="far"></div>
+        </div>
+
+        <div class="pane hidden" data-pane="quiz">
+          <div class="quiz" id="quiz">
+            <div class="q-score"><span>Score <b id="q-score">0</b>/<b id="q-total">0</b></span><span>Streak <b id="q-streak">0</b></span><span>Best <b id="q-best">0</b></span></div>
+            <p class="q-kick mono">Bible or Old World?</p>
+            <h3 class="q-town" id="q-town">Press start</h3>
+            <p class="q-sub" id="q-sub">A town somewhere on Earth lights up on the map. Guess where its name came from.</p>
+            <div class="q-btns">
+              <button class="btn cyan" id="q-bible" disabled>📜 The Bible</button>
+              <button class="btn pinkb" id="q-uk" disabled>🏰 The Old World</button>
+            </div>
+            <div class="q-reveal" id="q-reveal"></div>
+            <button class="btn primary" id="q-next">Start</button>
+          </div>
+        </div>
+      </div>
+      <p class="credit">Biblical places from <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info</a> (CC BY), towns from <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (CC BY) and OpenStreetMap. Old World matches outside the hand-checked British list are towns that share a European town's name; most took it from there, a few by coincidence. Verses open in the <a href="/mega-bible">Mega Bible</a>. Rebuilt from my 2024 <a href="https://github.com/matthewjmiller07/MegaMap" target="_blank" rel="noopener">MegaMap</a>.</p>
+    </aside>
+  </section>
+</div>
+<div class="toasts" id="toasts"></div>
+</div>
+</Layout>
+
+<style is:global>
+.mm {
+  position: relative; border-radius: 22px; overflow: clip;
+  --ink: #0b0d12; --panel: #12151d; --panel-2: #171b25;
+  --line: rgba(255,255,255,0.08); --line-2: rgba(255,255,255,0.16);
+  --paper: #f0ece2; --muted: #9aa3b2;
+  --amber: #ffb84c; --cyan: #22d3ee; --green: #4ade80; --pink: #f472b6; --violet: #a78bfa; --red: #f87171;
+  --display: "Space Grotesk", Inter, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --body: Inter, system-ui, sans-serif;
+  margin: 0; background: var(--ink); color: var(--paper); font-family: var(--body); -webkit-font-smoothing: antialiased; min-height: 100vh;
+}
+.mm * { box-sizing: border-box; }
+.mm a { color: inherit; }
+.mm button, .mm input, .mm select { font: inherit; color: inherit; }
+.mm .mono { font-family: var(--mono); }
+.mm .hidden { display: none !important; }
+.mm .bg-grid { position: absolute; inset: 0; pointer-events: none; z-index: 0; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(ellipse 80% 60% at 20% 0%, #000 10%, transparent 70%); }
+.mm .wrap { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 0 16px; }
+@media (min-width: 720px) { .mm .wrap { padding: 0 28px; } }
+
+.mm .top { position: sticky; top: 0; z-index: 1000; backdrop-filter: blur(14px); background: rgba(11,13,18,0.78); border-bottom: 1px solid var(--line); }
+.mm .top .wrap { display: flex; align-items: center; gap: 14px; height: 64px; }
+.mm .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; flex: none; }
+.mm .brand-mark { width: 30px; height: 30px; border-radius: 9px; background: var(--panel-2); border: 1px solid var(--line-2); display: grid; place-items: center; }
+.mm .brand-name { font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; font-size: 1.15rem; }
+.mm .brand-name em { font-style: normal; color: var(--amber); }
+.mm .brand-sub { font-family: var(--mono); font-size: 0.68rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; display: none; }
+@media (min-width: 900px) { .mm .brand-sub { display: inline; } }
+.mm .search { position: relative; flex: 1; max-width: 520px; margin-left: auto; }
+.mm .search input { width: 100%; height: 40px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--panel); padding: 0 44px 0 40px; outline: none; transition: border-color .15s, box-shadow .15s; }
+.mm .search input:focus { border-color: var(--amber); box-shadow: 0 0 0 4px rgba(255,184,76,.15); }
+.mm .search input::placeholder { color: #6b7385; }
+.mm .search .ico { position: absolute; left: 14px; top: 12px; color: var(--muted); pointer-events: none; }
+.mm .search kbd { position: absolute; right: 12px; top: 9px; font-family: var(--mono); font-size: .7rem; color: var(--muted); border: 1px solid var(--line-2); border-radius: 6px; padding: 2px 6px; }
+.mm .results { position: absolute; top: 46px; left: 0; right: 0; background: var(--panel); border: 1px solid var(--line-2); border-radius: 14px; overflow: hidden; box-shadow: 0 30px 60px -20px rgba(0,0,0,.7); max-height: 60vh; overflow-y: auto; }
+.mm .results button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; cursor: pointer; }
+.mm .results button:last-child { border-bottom: 0; }
+.mm .results button:hover, .mm .results button.on { background: var(--panel-2); }
+.mm .results .rn { font-weight: 600; }
+.mm .results .rs { font-size: .8rem; color: var(--muted); }
+.mm .results .rp { margin-left: auto; font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+.mm .results .empty { padding: 14px; color: var(--muted); font-size: .9rem; }
+.mm .actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.mm .btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; font-weight: 600; font-size: .88rem; cursor: pointer; white-space: nowrap; transition: transform .15s, background .15s, border-color .15s; text-decoration: none; }
+.mm .btn:hover:not(:disabled) { border-color: var(--paper); transform: translateY(-1px); }
+.mm .btn:disabled { opacity: .4; cursor: default; }
+.mm .btn.primary { background: var(--amber); border-color: var(--amber); color: #1a1205; }
+.mm .btn.primary:hover { background: #ffc56e; }
+.mm .btn.cyan { background: var(--cyan); border-color: var(--cyan); color: #04212a; }
+.mm .btn.pinkb { background: var(--pink); border-color: var(--pink); color: #2a0618; }
+.mm .btn.sm { height: 30px; padding: 0 12px; font-size: .8rem; }
+.mm .btn .lbl { display: none; }
+@media (min-width: 640px) { .mm .btn .lbl { display: inline; } }
+
+.mm .hero { padding: 28px 0 14px; display: flex; flex-wrap: wrap; align-items: end; gap: 12px 24px; }
+.mm .eyebrow { font-family: var(--mono); font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+.mm .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 4px rgba(255,184,76,.18); }
+.mm h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2rem, 4.6vw, 3.4rem); line-height: 1.03; letter-spacing: -.035em; margin: 10px 0 0; max-width: 20ch; }
+.mm h1 em { font-style: normal; color: var(--cyan); }
+.mm h1 em.p { color: var(--pink); }
+.mm .tagline { color: var(--muted); max-width: 60ch; line-height: 1.55; margin: 0; flex: 1 1 320px; }
+.mm .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 16px; }
+.mm .stats div { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.mm .stats dd { margin: 0; font-family: var(--display); font-size: 1.7rem; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+.mm .stats dt { font-family: var(--mono); font-size: .68rem; color: var(--muted); margin-top: .4rem; text-transform: uppercase; letter-spacing: .06em; }
+
+@media (max-width: 700px) {
+  .mm .hero { padding: 18px 0 10px; }
+  .mm h1 { font-size: 1.8rem; }
+  .mm .tagline { font-size: .9rem; }
+  .mm .stats { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .mm .stats div { padding: 8px; border-radius: 10px; }
+  .mm .stats dd { font-size: 1.15rem; }
+  .mm .stats dt { font-size: .55rem; letter-spacing: .02em; }
+  .mm .stats div:nth-child(5) { display: none; }
+  .mm .mapcard { height: 62vh; min-height: 380px; }
+  .mm .hud.tl { right: 50px; }
+}
+.mm .stage { display: grid; gap: 16px; grid-template-columns: 1fr; padding-bottom: 40px; }
+@media (min-width: 1100px) { .mm .stage { grid-template-columns: minmax(0,1fr) 400px; } }
+.mm .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; position: relative; }
+.mm .mapcard { overflow: hidden; height: min(76vh, 780px); min-height: 460px; }
+@media (min-width: 1100px) { .mm .mapcard { position: sticky; top: 80px; } }
+.mm #map { position: absolute; inset: 0; background: #0a0c11; }
+.mm .leaflet-container { font-family: var(--body); background: #0a0c11; }
+.mm .leaflet-control-attribution { background: rgba(11,13,18,.7) !important; color: #6b7385 !important; font-size: 10px; }
+.mm .leaflet-control-attribution a { color: var(--muted) !important; }
+.mm .leaflet-bar a { background: var(--panel) !important; color: var(--paper) !important; border-color: var(--line-2) !important; }
+.mm .leaflet-bar { border: 1px solid var(--line-2) !important; border-radius: 10px !important; overflow: hidden; }
+.mm .leaflet-popup-content-wrapper, .mm .leaflet-popup-tip { background: var(--panel); color: var(--paper); border: 1px solid var(--line-2); box-shadow: 0 20px 50px -10px rgba(0,0,0,.8); }
+.mm .leaflet-popup-content-wrapper { border-radius: 14px; }
+.mm .leaflet-popup-content { margin: 14px 16px; min-width: 210px; line-height: 1.4; }
+.mm .leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
+.mm .leaflet-tooltip { background: var(--panel); color: var(--paper); border: 1px solid var(--line-2); border-radius: 8px; font-family: var(--mono); font-size: .72rem; box-shadow: none; }
+.mm .leaflet-tooltip::before { display: none; }
+.mm .pop-t { font-family: var(--display); font-weight: 700; font-size: 1.1rem; letter-spacing: -.01em; }
+.mm .pop-s { color: var(--muted); font-size: .8rem; margin-top: 2px; }
+.mm .pop-d { font-family: var(--mono); font-size: .72rem; color: var(--amber); margin-top: 8px; }
+.mm .pop-row { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.mm .orig { width: 18px; height: 18px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 3px rgba(11,13,18,.9), 0 0 22px 6px rgba(255,184,76,.55); position: relative; }
+.mm .orig::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 1px solid var(--amber); animation: mm-ring 1.8s ease-out infinite; }
+.mm .ping { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--paper); animation: mm-ring 1.2s ease-out infinite; }
+@keyframes mm-ring { 0% { opacity: .9; transform: scale(.5); } 100% { opacity: 0; transform: scale(2.4); } }
+.mm .arc { stroke-dasharray: 3 7; animation: mm-dash 1.1s linear infinite; }
+@keyframes mm-dash { to { stroke-dashoffset: -20; } }
+
+.mm .hud { position: absolute; z-index: 500; pointer-events: none; }
+.mm .hud > * { pointer-events: auto; }
+.mm .hud.tl { top: 14px; left: 14px; right: 60px; display: flex; flex-wrap: wrap; gap: 6px; }
+.mm .hud.bl { bottom: 26px; left: 14px; right: 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+@media (max-width: 720px) {
+  /* one swipeable row of chips, so the map and its popups stay visible */
+  .mm .hud.tl { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+  .mm .hud.tl::-webkit-scrollbar { display: none; }
+  .mm .hud.tl .chip { flex: none; }
+}
+.mm .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line-2); font-size: .74rem; font-family: var(--mono); background: rgba(11,13,18,.82); backdrop-filter: blur(8px); cursor: pointer; color: var(--muted); }
+.mm .chip[data-layer="bible"].on { border-color: var(--cyan); color: var(--cyan); }
+.mm .chip.p.on { border-color: var(--pink); color: var(--pink); }
+.mm .chip.c.on { border-color: var(--amber); color: var(--amber); }
+.mm .legend { display: flex; gap: 12px; flex-wrap: wrap; font-family: var(--mono); font-size: .68rem; color: var(--muted); background: rgba(11,13,18,.82); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; }
+.mm .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+@media (max-width: 700px) { .mm .legend { display: none; } }
+.mm .caption { position: absolute; z-index: 500; top: 56px; left: 50%; transform: translateX(-50%); text-align: center; background: rgba(11,13,18,.88); backdrop-filter: blur(10px); border: 1px solid var(--line-2); border-radius: 16px; padding: 10px 18px; min-width: 240px; pointer-events: none; }
+.mm .caption .k { font-family: var(--mono); font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; color: var(--amber); }
+.mm .caption .n { font-family: var(--display); font-weight: 700; font-size: 1.4rem; letter-spacing: -.02em; }
+.mm .caption .d { color: var(--muted); font-size: .82rem; }
+.mm .loading { position: absolute; inset: 0; display: grid; place-items: center; z-index: 600; background: #0a0c11; color: var(--muted); font-family: var(--mono); font-size: .8rem; grid-auto-flow: column; gap: 10px; }
+.mm .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-2); border-top-color: var(--amber); animation: mm-spin 1s linear infinite; }
+@keyframes mm-spin { to { transform: rotate(360deg); } }
+
+.mm .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.mm .tabs { display: flex; gap: 2px; padding: 6px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.mm .tab { flex: 1; background: none; border: 0; border-radius: 10px; padding: 8px 8px; font-size: .82rem; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.mm .tab.on { background: var(--panel-2); color: var(--paper); }
+.mm .tab .n { font-family: var(--mono); font-size: .68rem; opacity: .7; }
+.mm .pane { padding: 14px 16px 16px; }
+.mm .fgroup { padding-bottom: 16px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+.mm .fgroup:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+.mm h4 { margin: 0 0 10px; font-family: var(--mono); font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.mm h4 small { text-transform: none; letter-spacing: 0; opacity: .7; margin-left: 6px; }
+.mm .seg { display: flex; background: var(--ink); border: 1px solid var(--line-2); border-radius: 999px; padding: 3px; gap: 2px; }
+.mm .seg button { flex: 1; border: 0; background: none; border-radius: 999px; padding: 6px 8px; font-size: .8rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.mm .seg button.on { background: var(--paper); color: var(--ink); }
+.mm .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.mm select { height: 34px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--ink); padding: 0 10px; flex: 1; min-width: 0; }
+.mm .hint { color: var(--muted); font-size: .78rem; margin: 8px 0 0; line-height: 1.45; }
+.mm .row .hint { margin: 0; flex-basis: 100%; }
+.mm .tiles { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+.mm .tile { aspect-ratio: 1; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); display: grid; place-items: center; font-family: var(--mono); font-size: .56rem; color: #5b6375; cursor: pointer; padding: 0; transition: transform .12s, background .2s; }
+.mm .tile:hover { transform: scale(1.12); color: var(--paper); }
+.mm .tile.on { background: rgba(255,184,76,.18); border-color: rgba(255,184,76,.6); color: var(--paper); }
+.mm .tile.none { opacity: .35; }
+.mm .seg.wrapseg { flex-wrap: wrap; border-radius: 16px; }
+.mm .seg.wrapseg button { flex: 1 1 auto; }
+.mm .cchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; max-height: 180px; overflow: auto; }
+.mm .cchip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-2); background: none; font-size: .76rem; cursor: pointer; }
+.mm .cchip b { font-family: var(--mono); font-weight: 500; color: var(--muted); font-size: .68rem; }
+.mm .cchip:hover { border-color: var(--paper); }
+.mm .cchip.on { border-color: var(--amber); background: rgba(255,184,76,.14); color: var(--paper); }
+.mm .cchip.more { color: var(--amber); }
+.mm .pop-f { font-size: 1.1rem; margin-right: 4px; }
+.mm .pop-v { display: inline-block; font-family: var(--mono); font-size: .62rem; letter-spacing: .06em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; margin-left: 4px; vertical-align: 2px; }
+.mm .lh small { font-family: var(--mono); font-size: .62rem; color: var(--muted); font-weight: 400; margin-left: 6px; text-transform: none; letter-spacing: 0; }
+.mm .heat .tile { cursor: pointer; color: var(--paper); }
+.mm .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mm .links a { font-family: var(--mono); font-size: .7rem; color: var(--cyan); text-decoration: none; border: 1px solid rgba(34,211,238,.3); border-radius: 8px; padding: 3px 7px; }
+.mm .links a:hover { background: rgba(34,211,238,.1); }
+.mm .params summary { cursor: pointer; color: var(--muted); font-size: .8rem; margin-top: 12px; }
+.mm .params table { width: 100%; font-size: .76rem; border-collapse: collapse; margin-top: 8px; }
+.mm .params td { border-top: 1px solid var(--line); padding: 6px 4px; vertical-align: top; color: var(--muted); }
+.mm .params td:first-child { font-family: var(--mono); color: var(--amber); white-space: nowrap; }
+.mm code { font-family: var(--mono); font-size: .9em; color: var(--paper); }
+
+.mm .mini-q { width: 100%; height: 36px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--ink); padding: 0 12px; outline: none; margin-bottom: 10px; }
+.mm .namelist { max-height: 560px; overflow-y: auto; display: flex; flex-direction: column; }
+.mm .nm { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; border-radius: 6px; }
+.mm .nm:hover { background: var(--panel-2); }
+.mm .nm i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.mm .nm b { font-weight: 600; }
+.mm .nm small { color: var(--muted); font-size: .74rem; display: block; }
+.mm .nm .c { margin-left: auto; font-family: var(--mono); font-size: .74rem; color: var(--muted); }
+
+.mm .lh { margin-top: 4px; }
+.mm .bars { display: flex; flex-direction: column; gap: 5px; margin-bottom: 20px; }
+.mm .bar { display: grid; grid-template-columns: 110px 1fr 28px; gap: 8px; align-items: center; font-size: .8rem; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.mm .bar span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mm .bar .track { height: 10px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+.mm .bar .fill { height: 100%; border-radius: 99px; }
+.mm .bar .v { font-family: var(--mono); font-size: .72rem; color: var(--muted); text-align: right; }
+.mm .bar:hover span:first-child { color: var(--amber); }
+.mm .far { margin-top: 18px; display: grid; gap: 8px; }
+.mm .far div { background: var(--panel-2); border-radius: 12px; padding: 10px 12px; font-size: .82rem; }
+.mm .far b { display: block; font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 500; margin-bottom: 3px; }
+.mm .far a { color: var(--amber); cursor: pointer; text-decoration: none; }
+
+.mm .dossier { padding: 16px; }
+.mm .dossier .kick { font-family: var(--mono); font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+.mm .dossier h2 { font-family: var(--display); font-size: 1.9rem; letter-spacing: -.03em; margin: 6px 0 2px; line-height: 1.05; }
+.mm .dossier .sub { color: var(--muted); font-size: .86rem; line-height: 1.5; }
+.mm .dossier .big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+.mm .dossier .big div { background: var(--panel-2); border-radius: 12px; padding: 8px 10px; }
+.mm .dossier .big dd { margin: 0; font-family: var(--display); font-weight: 700; font-size: 1.3rem; }
+.mm .dossier .big dt { font-family: var(--mono); font-size: .6rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.mm .refs { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 4px; }
+.mm .refs a { font-family: var(--mono); font-size: .7rem; text-decoration: none; padding: 3px 7px; border-radius: 7px; border: 1px solid var(--line-2); color: var(--paper); }
+.mm .refs a:hover { border-color: var(--cyan); color: var(--cyan); }
+.mm .refs a.hit { border-color: var(--amber); background: rgba(255,184,76,.14); color: var(--amber); }
+.mm .refs a.nt { color: var(--muted); }
+.mm .refs .more { font-size: .74rem; color: var(--muted); background: none; border: 0; cursor: pointer; text-decoration: underline; }
+.mm .towns { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.mm .towns button { font-size: .74rem; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line-2); background: none; cursor: pointer; }
+.mm .towns button:hover { border-color: var(--amber); color: var(--amber); }
+.mm .dossier .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.mm .x { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 2px 4px; }
+.mm .x:hover { color: var(--paper); }
+.mm .dsep { font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-top: 14px; }
+
+.mm .quiz { text-align: center; padding: 6px 0 4px; }
+.mm .q-score { display: flex; justify-content: space-between; font-family: var(--mono); font-size: .74rem; color: var(--muted); }
+.mm .q-score b { color: var(--paper); }
+.mm .q-kick { color: var(--amber); font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; margin: 22px 0 4px; }
+.mm .q-town { font-family: var(--display); font-size: 2rem; letter-spacing: -.03em; margin: 0; }
+.mm .q-sub { color: var(--muted); font-size: .86rem; margin: 6px 0 16px; }
+.mm .q-btns { display: flex; gap: 10px; justify-content: center; }
+.mm .q-reveal { min-height: 72px; margin: 16px 0 12px; font-size: .88rem; line-height: 1.5; }
+.mm .q-reveal .ok { color: var(--green); font-weight: 700; }
+.mm .q-reveal .no { color: var(--red); font-weight: 700; }
+
+.mm .credit { color: var(--muted); font-size: .74rem; line-height: 1.5; margin: 0 4px; }
+.mm .credit a { color: var(--paper); }
+.mm .toasts { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 2000; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+.mm .toast { background: var(--paper); color: var(--ink); font-weight: 600; font-size: .86rem; padding: 10px 16px; border-radius: 999px; box-shadow: 0 20px 40px -10px rgba(0,0,0,.6); animation: mm-in .25s ease-out; }
+@keyframes mm-in { from { opacity: 0; transform: translateY(8px); } }
+</style>
+
+<script>
+// @ts-nocheck
+import L from "leaflet";
+import POSTERS from "../data/bible-maps/towns.json"; // towns drawn at /bible-maps
+import "leaflet/dist/leaflet.css";
+
+(async () => {
+if (!document.getElementById("map")) return;
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n) => n.toLocaleString("en-US");
+
+/* ───────────── constants ───────────── */
+const STATE_NAMES = {AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"District of Columbia",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"};
+const TILES = {AK:[0,0],ME:[11,0],VT:[10,1],NH:[11,1],WA:[1,2],ID:[2,2],MT:[3,2],ND:[4,2],MN:[5,2],IL:[6,2],WI:[7,2],MI:[8,2],NY:[9,2],RI:[10,2],MA:[11,2],OR:[1,3],NV:[2,3],WY:[3,3],SD:[4,3],IA:[5,3],IN:[6,3],OH:[7,3],PA:[8,3],NJ:[9,3],CT:[10,3],CA:[1,4],UT:[2,4],CO:[3,4],NE:[4,4],MO:[5,4],KY:[6,4],WV:[7,4],VA:[8,4],MD:[9,4],DE:[10,4],AZ:[2,5],NM:[3,5],KS:[4,5],AR:[5,5],TN:[6,5],NC:[7,5],SC:[8,5],DC:[9,5],OK:[4,6],LA:[5,6],MS:[6,6],AL:[7,6],GA:[8,6],HI:[0,7],TX:[4,7],FL:[9,7]};
+const REGIONS = {
+  "new england": ["CT","ME","MA","NH","RI","VT"],
+  "northeast": ["CT","ME","MA","NH","RI","VT","NJ","NY","PA"],
+  "mid atlantic": ["NJ","NY","PA","DE","MD","DC"],
+  "south": ["DE","DC","FL","GA","MD","NC","SC","VA","WV","AL","KY","MS","TN","AR","LA","OK","TX"],
+  "deep south": ["AL","GA","LA","MS","SC"],
+  "midwest": ["IL","IN","MI","OH","WI","IA","KS","MN","MO","NE","ND","SD"],
+  "west": ["AZ","CO","ID","MT","NV","NM","UT","WY","AK","CA","HI","OR","WA"],
+};
+const NT_BOOKS = new Set(["Matthew","Mark","Luke","John","Acts","Romans","1 Corinthians","2 Corinthians","Galatians","Ephesians","Philippians","Colossians","1 Thessalonians","2 Thessalonians","1 Timothy","2 Timothy","Titus","Philemon","Hebrews","James","1 Peter","2 Peter","1 John","2 John","3 John","Jude","Revelation"]);
+const TM_LABEL = { O: "Tanakh", N: "New Testament", B: "Tanakh & New Testament" };
+const COLOR = { bible: "#22d3ee", old: "#f472b6" };
+const CONT = { NA: "North America", SA: "South America", EU: "Europe", AF: "Africa", OC: "Oceania", AS: "Asia" };
+const REGION_NAMES = (() => { try { return new Intl.DisplayNames(["en"], { type: "region" }); } catch { return null; } })();
+const cname = (cc) => { if (cc === "US") return "United States"; try { return REGION_NAMES?.of(cc) || cc; } catch { return cc; } };
+const flag = (cc) => cc && cc.length === 2 ? String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 127397 + c.charCodeAt(0))) : "🏳️";
+const where = (t) => t.cc === "US" ? (STATE_NAMES[t.a] ? t.a : "US") : cname(t.cc);       // short: "PA", "Brazil"
+const whereLong = (t) => t.cc === "US" ? `${STATE_NAMES[t.a] || "the US"}, US` : cname(t.cc);
+const popLabel = (n) => !n ? "" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M people" : n >= 1e4 ? Math.round(n / 1e3) + "k people" : fmt(n) + " people";
+
+/* ───────────── helpers ───────────── */
+const normName = (s) => String(s).toLowerCase()
+  .replace(/^(town|city|village|borough|township) of /, "").replace(/ (township|town|city|village|borough)$/, "")
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+const R = 6371;
+const toRad = (d) => d * Math.PI / 180, toDeg = (r) => r * 180 / Math.PI;
+function km(a, b) {
+  const dLat = toRad(b[0] - a[0]), dLng = toRad(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const mi = (k) => Math.round(k * 0.621371);
+const distLabel = (k) => `${fmt(mi(k))} mi · ${fmt(Math.round(k))} km`;
+function arcPoints(a, b, n = 64) {
+  const [la1, lo1, la2, lo2] = [toRad(a[0]), toRad(a[1]), toRad(b[0]), toRad(b[1])];
+  const d = 2 * Math.asin(Math.sqrt(Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin((lo2 - lo1) / 2) ** 2));
+  if (d < 1e-6) return [a, b];
+  const pts = [];
+  let prevLng = null;
+  for (let i = 0; i <= n; i++) {
+    const f = i / n, A = Math.sin((1 - f) * d) / Math.sin(d), B = Math.sin(f * d) / Math.sin(d);
+    const x = A * Math.cos(la1) * Math.cos(lo1) + B * Math.cos(la2) * Math.cos(lo2);
+    const y = A * Math.cos(la1) * Math.sin(lo1) + B * Math.cos(la2) * Math.sin(lo2);
+    const z = A * Math.sin(la1) + B * Math.sin(la2);
+    let lng = toDeg(Math.atan2(y, x));
+    if (prevLng !== null) { while (lng - prevLng > 180) lng -= 360; while (lng - prevLng < -180) lng += 360; }
+    prevLng = lng;
+    pts.push([toDeg(Math.atan2(z, Math.sqrt(x * x + y * y))), lng]);
+  }
+  return pts;
+}
+function toast(msg) {
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
+  $("#toasts").appendChild(t); setTimeout(() => t.remove(), 2600);
+}
+const centroid = (cs) => [cs.reduce((s, c) => s + c[0], 0) / cs.length, cs.reduce((s, c) => s + c[1], 0) / cs.length];
+
+/* ───────────── data ───────────── */
+const D = await fetch("/megamap/world.json").then((r) => r.json());
+const COUNTRY_CONT = D.countries;     // ISO2 → continent code
+const BOOKS = D.books;               // Tanakh book → chapter count
+const PARSHAS = D.parshas;           // name → [book, c1, v1, c2, v2]
+
+// One group per name and origin kind. Same-named biblical places (three Rhodeses) merge.
+const groups = new Map();
+function addGroup(kind, name) {
+  const key = normName(name), id = kind[0] + ":" + key;
+  if (!groups.has(id)) groups.set(id, { id, key, kind, name, origins: [], refs: [], refKeys: new Set(), tm: null, towns: [], townKeys: new Set(), aliases: new Set([key]), countries: new Set() });
+  return groups.get(id);
+}
+for (const p of D.bible) {
+  const g = addGroup("bible", p.name);
+  g.origins.push({ c: p.c.length > 2 ? centroid(p.c) : p.c[0], poly: p.c.length > 2 ? p.c : null, label: p.alt });
+  if (p.alt && normName(p.alt) !== g.key) g.alias = p.alt;
+  g.tm = !g.tm || g.tm === p.tm ? p.tm : "B";
+  for (const r of p.refs) { const k = r.join("|"); if (!g.refKeys.has(k)) { g.refKeys.add(k); g.refs.push(r); } }
+  for (const t of p.towns) { const k = t.cc + t.p.join(","); if (!g.townKeys.has(k)) { g.townKeys.add(k); g.towns.push({ ...t, s: t.a, g }); g.aliases.add(normName(t.n)); g.countries.add(t.cc); } }
+}
+for (const u of D.old) {
+  const g = addGroup("old", u.name);
+  g.verified = !!u.v;
+  for (const o of u.origins) g.origins.push({ c: o.p, cc: o.cc, pop: o.pop, label: `${o.n}, ${cname(o.cc)}` });
+  g.home = g.origins[0]?.cc || "GB";
+  for (const t of u.towns) { const k = t.cc + t.p.join(","); if (!g.townKeys.has(k)) { g.townKeys.add(k); g.towns.push({ ...t, s: t.a, g }); g.aliases.add(normName(t.n)); g.countries.add(t.cc); } }
+}
+const ALL = [...groups.values()].filter((g) => g.towns.length);
+const ALL_TOWNS = ALL.flatMap((g) => g.towns);
+for (const g of ALL) for (const t of g.towns) t.km = Math.min(...g.origins.map((o) => km(o.c, t.p)));
+const COUNTRIES = [...new Set(ALL_TOWNS.map((t) => t.cc))];
+
+/* ───────────── parsha lookup ───────────── */
+const skel = (s) => normName(s).replace(/[aeiouyh' ]/g, "").replace(/(.)\1+/g, "$1");
+const flat = (s) => normName(s).replace(/ /g, "");
+function findParsha(q) {
+  if (!q) return [];
+  const f = flat(q);
+  let hit = Object.keys(PARSHAS).find((k) => flat(k) === f) || Object.keys(PARSHAS).find((k) => skel(k) === skel(q));
+  if (hit) return [hit];
+  // Doubled parshiyot like "Vayakhel-Pekudei"
+  const parts = String(q).split(/[-–]| and /i).map((s) => s.trim()).filter(Boolean);
+  if (parts.length > 1) { const hits = parts.flatMap(findParsha); if (hits.length === parts.length) return hits; }
+  return [];
+}
+async function thisWeeksParsha() {
+  try {
+    const r = await fetch("https://www.sefaria.org/api/calendars").then((r) => r.json());
+    const it = r.calendar_items.find((x) => x.title?.en === "Parashat Hashavua");
+    if (it) return it.displayValue.en;
+  } catch {}
+  try {
+    const r = await fetch("https://www.hebcal.com/shabbat?cfg=json&geonameid=281184&M=on").then((r) => r.json());
+    const it = r.items.find((x) => x.category === "parashat");
+    if (it) return it.title.replace(/^Parashat /, "");
+  } catch {}
+  return null;
+}
+const findBook = (q) => {
+  if (!q) return null;
+  const f = flat(String(q).replace(/^II /i, "2 ").replace(/^I /i, "1 "));
+  return Object.keys(BOOKS).find((b) => flat(b) === f) || Object.keys(BOOKS).find((b) => flat(b).startsWith(f)) || null;
+};
+
+/* ───────────── state ───────────── */
+const S = { layers: { bible: true, old: true }, testament: "all", refmode: "none", parsha: [], book: "", chapter: "", continent: "", countries: new Set(), states: new Set(), names: [], arcs: false, originals: true };
+
+function refMatch(r) {
+  if (S.refmode === "parsha" && S.parsha.length) {
+    return S.parsha.some((p) => { const [b, c1, v1, c2, v2] = PARSHAS[p]; if (r[0] !== b) return false; const x = r[1] * 1000 + r[2]; return x >= c1 * 1000 + v1 && x <= c2 * 1000 + v2; });
+  }
+  if (S.refmode === "book" && S.book) return r[0] === S.book && (!S.chapter || r[1] === +S.chapter);
+  return false;
+}
+const refActive = () => (S.refmode === "parsha" && S.parsha.length) || (S.refmode === "book" && S.book);
+function groupPasses(g, ignoreNames = false) {
+  if (!S.layers[g.kind]) return false;
+  if (!ignoreNames && S.names.length && !S.names.some((n) => g.aliases.has(n) || g.key === n)) return false;
+  if (g.kind === "bible") {
+    if (S.testament === "old" && g.tm === "N") return false;
+    if (S.testament === "new" && g.tm === "O") return false;
+    if (refActive() && !g.refs.some(refMatch)) return false;
+  } else if (refActive()) return false;
+  return true;
+}
+const townPasses = (t) =>
+  (!S.continent || COUNTRY_CONT[t.cc] === S.continent) &&
+  (!S.countries.size || S.countries.has(t.cc)) &&
+  (!S.states.size || (t.cc === "US" && S.states.has(t.s)));
+function visible(ignoreNames = false) {
+  const gs = [], ts = [];
+  for (const g of ALL) {
+    if (!groupPasses(g, ignoreNames)) continue;
+    const tt = g.towns.filter(townPasses);
+    if (!tt.length) continue;
+    gs.push({ g, towns: tt }); ts.push(...tt);
+  }
+  return { gs, ts };
+}
+
+/* ───────────── URL ───────────── */
+function parseCountries(v) {
+  const out = new Set();
+  for (let part of String(v).split(",")) {
+    part = part.trim(); if (!part) continue;
+    const up = part.toUpperCase();
+    if (COUNTRIES.includes(up)) { out.add(up); continue; }
+    const n = normName(part), hit = COUNTRIES.find((c) => normName(cname(c)) === n) || COUNTRIES.find((c) => normName(cname(c)).startsWith(n));
+    if (hit) out.add(hit);
+  }
+  return out;
+}
+function parseContinent(v) {
+  const up = String(v || "").toUpperCase(); if (CONT[up]) return up;
+  const n = normName(v); return Object.keys(CONT).find((k) => normName(CONT[k]) === n || normName(CONT[k]).startsWith(n)) || "";
+}
+function parseStates(v) {
+  const out = new Set();
+  for (let part of String(v).split(",")) {
+    part = part.trim(); if (!part) continue;
+    const n = normName(part).replace(/-/g, " ");
+    if (REGIONS[n]) { REGIONS[n].forEach((s) => out.add(s)); continue; }
+    const up = part.toUpperCase();
+    if (STATE_NAMES[up]) { out.add(up); continue; }
+    const hit = Object.entries(STATE_NAMES).find(([, name]) => normName(name) === n);
+    if (hit) out.add(hit[0]);
+  }
+  return out;
+}
+let pendingThisWeek = false;
+function readURL() {
+  const p = new URLSearchParams(location.search);
+  // legacy MegaMap params
+  if (p.has("usuk") || p.has("usbiblical")) { S.layers.old = p.get("usuk") === "1"; S.layers.bible = p.get("usbiblical") === "1"; if (!S.layers.old && !S.layers.bible) S.layers.bible = S.layers.old = true; }
+  if (p.get("bibrefbook")) p.set("book", p.get("bibrefbook"));
+  if (p.get("bibrefchapter")) p.set("chapter", p.get("bibrefchapter"));
+  if (p.get("bibrefparsha")) p.set("parsha", p.get("bibrefparsha"));
+  for (const k of ["city", "place", "q"]) if (p.get(k) && !p.get("name")) p.set("name", p.get(k));
+
+  if (p.get("layers")) { const l = p.get("layers").toLowerCase(); S.layers.bible = /bib/.test(l); S.layers.old = /uk|brit|old|euro/.test(l); if (!S.layers.bible && !S.layers.old) S.layers.bible = S.layers.old = true; }
+  const t = (p.get("testament") || "").toLowerCase();
+  S.testament = /old|tanakh|hebrew/.test(t) ? "old" : /new/.test(t) ? "new" : "all";
+  if (p.get("parsha")) {
+    const v = p.get("parsha");
+    if (/^(this|current|now)/i.test(v)) { S.refmode = "parsha"; pendingThisWeek = true; }
+    else { const hit = findParsha(v); if (hit.length) { S.refmode = "parsha"; S.parsha = hit; } else toast(`No parsha called “${v}”`); }
+  } else if (p.get("book")) {
+    const b = findBook(p.get("book"));
+    if (b) { S.refmode = "book"; S.book = b; S.chapter = p.get("chapter") || ""; } else toast(`No book called “${p.get("book")}”`);
+  }
+  if (p.get("continent")) S.continent = parseContinent(p.get("continent"));
+  if (p.get("country")) S.countries = parseCountries(p.get("country"));
+  if (p.get("states")) { S.states = parseStates(p.get("states")); if (S.states.size && !S.countries.size) S.countries = new Set(["US"]); }
+  if (p.get("name")) S.names = p.get("name").split(",").map(normName).filter(Boolean);
+  S.arcs = p.get("arcs") === "1";
+  // ?originals=0 maps only the namesakes (no UK towns or biblical sites); ?view=us = US towns only.
+  if (/^(0|no|off|false|hide)$/i.test(p.get("originals") || "")) S.originals = false;
+  if ((p.get("view") || "").toLowerCase() === "us") { S.originals = false; if (!S.countries.size) S.countries = new Set(["US"]); }
+  return { tour: p.get("tour") === "1", quiz: p.get("quiz") === "1" };
+}
+function writeURL() {
+  const p = new URLSearchParams();
+  if (S.names.length) p.set("name", S.names.map(displayName).join(","));
+  if (!(S.layers.bible && S.layers.old)) p.set("layers", S.layers.bible ? "bible" : "old");
+  if (S.testament !== "all") p.set("testament", S.testament);
+  if (S.refmode === "parsha" && S.parsha.length) p.set("parsha", S.parsha.join("-"));
+  if (S.refmode === "book" && S.book) { p.set("book", S.book); if (S.chapter) p.set("chapter", S.chapter); }
+  if (S.continent) p.set("continent", S.continent);
+  if (S.countries.size) p.set("country", [...S.countries].sort().join(","));
+  if (S.states.size) p.set("states", [...S.states].sort().join(","));
+  if (S.arcs) p.set("arcs", "1");
+  if (!S.originals) p.set("originals", "0");
+  const qs = p.toString().replace(/%2C/g, ",").replace(/%20/g, "+");
+  history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
+}
+function displayName(key) {
+  const g = ALL.find((g) => g.key === key) || ALL.find((g) => g.aliases.has(key));
+  if (g) return g.key === key ? g.name : (g.towns.find((t) => normName(t.n) === key)?.n || g.name);
+  return key.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/* ───────────── map ───────────── */
+const map = L.map("map", { zoomControl: true, minZoom: 2, worldCopyJump: true, preferCanvas: true }).setView([22, -40], 2);
+// popups open below the chip bar and above the bottom buttons
+L.Popup.mergeOptions({ autoPanPaddingTopLeft: [12, 64], autoPanPaddingBottomRight: [12, 70] });
+map.zoomControl.setPosition("topright");
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+  attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors · places: <a href="https://www.openbible.info/geo/">OpenBible.info</a>', maxNativeZoom: 16, maxZoom: 18,
+}).addTo(map);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 16, maxZoom: 18, opacity: 0.8 }).addTo(map);
+// A generous hit area so small circles are easy to tap, on a phone especially
+const TOUCH = matchMedia("(pointer: coarse)").matches;
+const renderer = L.canvas({ padding: 0.3, tolerance: TOUCH ? 10 : 5 });
+const L_arcs = L.layerGroup().addTo(map), L_towns = L.layerGroup().addTo(map), L_orig = L.layerGroup().addTo(map), L_fx = L.layerGroup().addTo(map);
+
+function nearestOrigin(g, p) { return g.origins.reduce((a, b) => (km(a.c, p) < km(b.c, p) ? a : b)); }
+function originWords(g, t) {
+  if (g.kind === "bible") return `named for the biblical <b>${esc(g.name)}</b>`;
+  const o = nearestOrigin(g, t.p);
+  if (t.v || (g.verified && t.cc === "US")) return `named for <b>${esc(o.label)}</b>`;
+  return t.pre ? `a “new” <b>${esc(o.label)}</b>` : `shares its name with <b>${esc(o.label)}</b>`;
+}
+function townPopup(t) {
+  const g = t.g, o = nearestOrigin(g, t.p);
+  const verse = g.kind === "bible" && g.refs.length ? `<div class="pop-s">${esc(g.name)} appears in ${fmt(g.refs.length)} verse${g.refs.length > 1 ? "s" : ""}, first <a href="${refHref(g.refs[0])}" target="_blank" rel="noopener" style="color:var(--cyan)">${esc(refLabel(g.refs[0]))}</a></div>` : "";
+  const sib = g.towns.length - 1, ncc = g.countries.size;
+  return `<div class="pop-t"><span class="pop-f">${flag(t.cc)}</span>${esc(t.n)}${t.v ? '<span class="pop-v" style="color:var(--green)">checked</span>' : ""}</div>
+    <div class="pop-s">${t.t ? esc(t.t) + " in " : ""}${esc(whereLong(t))}${t.pop ? " · " + popLabel(t.pop) : ""}</div>
+    <div class="pop-s" style="margin-top:6px">${originWords(g, t)}</div>
+    ${verse}
+    <div class="pop-d">${distLabel(t.km)} from the original</div>
+    <div class="pop-row">
+      ${sib ? `<button class="btn sm primary" data-focus="${esc(g.key)}">All ${fmt(g.towns.length)}${ncc > 1 ? ` in ${ncc} countries` : ""} →</button>` : `<button class="btn sm primary" data-focus="${esc(g.key)}">Show the arc home →</button>`}
+      <button class="btn sm" data-fly="${o.c.join(",")}" data-z="${g.kind === "bible" ? 9 : 10}">Fly to the original</button>
+      <a class="btn sm" href="https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(t.n + " " + (t.cc === "US" ? STATE_NAMES[t.a] || "" : cname(t.cc)))}" target="_blank" rel="noopener">Wikipedia ↗</a>
+    </div>`;
+}
+function arcPopup(g, t) {
+  const o = nearestOrigin(g, t.p);
+  return `<div class="pop-t">${esc(o.label || g.name)} → ${flag(t.cc)} ${esc(t.n)}</div><div class="pop-s">${esc(whereLong(t))}</div><div class="pop-d">${distLabel(t.km)}</div>
+    <div class="pop-row"><button class="btn sm" data-fly="${o.c.join(",")}">The original</button><button class="btn sm" data-fly="${t.p.join(",")}">The namesake</button></div>`;
+}
+document.addEventListener("click", (e) => {
+  const f = e.target.closest("[data-focus]"); if (f) { e.preventDefault(); focusNames([f.dataset.focus]); }
+  const fly = e.target.closest("[data-fly]"); if (fly) { const [la, ln] = fly.dataset.fly.split(",").map(Number); map.flyTo([la, ln], Math.max(map.getZoom(), +(fly.dataset.z || 9)), { duration: 1.2 }); pingAt([la, ln]); }
+});
+function pingAt(p) {
+  L_fx.clearLayers();
+  L.marker(p, { icon: L.divIcon({ className: "", html: '<div class="ping"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false }).addTo(L_fx);
+  setTimeout(() => L_fx.clearLayers(), 3600);
+}
+
+let current = { gs: [], ts: [] };
+let fitNext = true;
+function render() {
+  current = visible();
+  L_towns.clearLayers(); L_orig.clearLayers(); L_arcs.clearLayers();
+  const focus = S.names.length > 0;
+  const drawArcs = S.originals && (focus || S.arcs);
+  // Everything shares one canvas, so every circle and arc can be clicked (a second canvas on
+  // top would swallow the clicks). Arcs go down first so the town circles sit above them.
+  if (drawArcs) for (const { g, towns } of current.gs) for (const t of towns) {
+    const o = nearestOrigin(g, t.p);
+    const line = L.polyline(arcPoints(o.c, t.p, focus ? 64 : 24), { renderer, color: COLOR[g.kind], weight: focus ? 2 : 0.6, opacity: focus ? 0.75 : 0.18, dashArray: focus ? "5 6" : null, interactive: focus });
+    if (focus) line.bindTooltip(`${o.label || g.name} → ${t.n} · ${fmt(mi(t.km))} mi`, { sticky: true }).bindPopup(() => arcPopup(g, t));
+    line.addTo(L_arcs);
+  }
+  for (const { g, towns } of current.gs) {
+    for (const t of towns) {
+      const big = t.pop >= 100000 || t.t === "city";
+      L.circleMarker(t.p, { renderer, radius: (focus ? 6.5 : big ? 5 : 3.8) + (TOUCH ? 1 : 0), color: "#0b0d12", weight: 1, fillColor: COLOR[g.kind], fillOpacity: 0.9 })
+        .bindTooltip(`${flag(t.cc)} ${t.n}, ${where(t)} · ${g.kind === "bible" ? "📜 " + g.name : "🏰 " + (g.origins[0]?.label || g.name)}`, { direction: "top", offset: [0, -4] })
+        .bindPopup(() => townPopup(t), { maxWidth: 320 }).addTo(L_towns);
+    }
+    if (!S.originals) continue;
+    if (!focus) for (const o of g.origins) {
+      // Every original, always: UK towns pink-ringed, biblical sites cyan-ringed, amber centres.
+      L.circleMarker(o.c, { renderer, radius: 4.2, color: COLOR[g.kind], weight: 1.5, fillColor: "#ffb84c", fillOpacity: 0.95 })
+        .bindTooltip(g.kind === "bible" ? `📜 ${g.name} (biblical) · ${g.towns.length} namesake${g.towns.length > 1 ? "s" : ""}` : `${flag(o.cc)} ${o.label} · ${g.towns.length} namesake${g.towns.length > 1 ? "s" : ""}`, { direction: "top", offset: [0, -4] })
+        .bindPopup(() => origPopup(g, o)).addTo(L_orig);
+    }
+    else for (const o of g.origins) {
+      if (o.poly) L.polygon(o.poly, { renderer, color: "#ffb84c", weight: 1, fillOpacity: 0.08, dashArray: "3 5", interactive: false }).addTo(L_orig);
+      L.marker(o.c, { icon: L.divIcon({ className: "", html: '<div class="orig"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }), zIndexOffset: 1000 })
+        .bindTooltip(g.kind === "bible" ? `${g.name} (original)` : `${o.label} (original)`, { direction: "top" })
+        .bindPopup(() => origPopup(g, o)).addTo(L_orig);
+    }
+  }
+  $("#arcs-chip").classList.toggle("on", S.arcs);
+  $("#orig-chip").classList.toggle("on", S.originals);
+  if (fitNext) { fit(); fitNext = false; }
+  renderStats(); renderDossier(); renderNames(); renderLeaders(); renderWhere(); renderStateTiles(); syncControls(); writeURL();
+}
+function origPopup(g, o) {
+  const n = g.towns.length, flags = [...g.countries].map(flag).join(" ");
+  if (g.kind === "bible") {
+    return `<div class="pop-t">📜 ${esc(g.name)}</div><div class="pop-s">${esc(o.label || g.name)} · ${TM_LABEL[g.tm] || ""}</div>
+    <div class="pop-s" style="margin-top:6px">${fmt(g.refs.length)} verses · ${fmt(n)} namesake${n > 1 ? "s" : ""} in ${g.countries.size} countr${g.countries.size > 1 ? "ies" : "y"} ${flags}</div>
+    <div class="pop-row"><button class="btn sm primary" data-focus="${esc(g.key)}">Show the namesakes →</button>${g.refs[0] ? `<a class="btn sm" href="${refHref(g.refs[0])}" target="_blank" rel="noopener">Read ${esc(refLabel(g.refs[0]))}</a>` : ""}</div>`;
+  }
+  return `<div class="pop-t"><span class="pop-f">${flag(o.cc)}</span>${esc(o.label)}</div><div class="pop-s">${o.pop ? popLabel(o.pop) + " · " : ""}${fmt(n)} namesake${n > 1 ? "s" : ""} abroad ${flags}</div>
+    <div class="pop-row"><button class="btn sm primary" data-focus="${esc(g.key)}">Show the ${esc(g.name)}s →</button><a class="btn sm" href="https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(o.label)}" target="_blank" rel="noopener">Wikipedia ↗</a></div>`;
+}
+function fit() {
+  map.invalidateSize();
+  const pts = current.ts.map((t) => t.p);
+  if (S.originals) for (const { g } of current.gs) for (const o of g.origins) pts.push(o.c);
+  if (!pts.length) return;
+  if (pts.length === 1) return map.flyTo(pts[0], 9, { duration: 1 });
+  map.flyToBounds(L.latLngBounds(pts), { padding: [50, 50], maxZoom: 9, duration: 1 });
+}
+
+/* ───────────── refs ───────────── */
+const refLabel = (r) => `${r[0]} ${r[1]}:${r[2]}`;
+const refHref = (r) => NT_BOOKS.has(r[0])
+  ? `https://www.biblegateway.com/passage/?search=${encodeURIComponent(refLabel(r))}&version=ESV`
+  : `/mega-bible?book=${encodeURIComponent(r[0])}&chapter=${r[1]}&verse=${r[2]}`;
+
+/* ───────────── panels ───────────── */
+function renderStats() {
+  const ts = current.ts, gs = current.gs;
+  const ccs = new Set(ts.map((t) => t.cc));
+  const nb = gs.filter((x) => x.g.kind === "bible"), nu = gs.filter((x) => x.g.kind === "old");
+  const far = ts.reduce((a, t) => (!a || t.km > a.km ? t : a), null);
+  $("#stats").innerHTML = `
+    <div><dd>${fmt(ts.length)}</dd><dt>towns</dt></div>
+    <div><dd style="color:var(--cyan)">${fmt(nb.length)}</dd><dt>biblical names</dt></div>
+    <div><dd style="color:var(--pink)">${fmt(nu.length)}</dd><dt>Old World towns they came from</dt></div>
+    <div><dd>${ccs.size}</dd><dt>countries</dt></div>
+    <div><dd style="color:var(--amber)">${far ? fmt(mi(far.km)) : "–"}<small style="font-size:.9rem"> mi</small></dd><dt>${far ? `longest trip: ${esc(far.n)}, ${esc(where(far))}` : "longest trip"}</dt></div>`;
+}
+
+let refsOpen = false;
+function renderDossier() {
+  const el = $("#dossier");
+  if (!S.names.length) { el.classList.add("hidden"); $("#tour-btn").classList.add("hidden"); return; }
+  el.classList.remove("hidden"); $("#tour-btn").classList.remove("hidden");
+  const blocks = current.gs.map(({ g, towns }) => {
+    const ccs = [...new Set(towns.map((t) => t.cc))];
+    const far = towns.reduce((a, t) => (t.km > a.km ? t : a)), near = towns.reduce((a, t) => (t.km < a.km ? t : a));
+    let refs = "";
+    if (g.kind === "bible") {
+      const hits = refActive() ? g.refs.filter(refMatch) : [];
+      const list = [...hits, ...g.refs.filter((r) => !hits.includes(r))];
+      const shown = refsOpen ? list : list.slice(0, 14);
+      refs = `<div class="dsep">${fmt(g.refs.length)} verse${g.refs.length > 1 ? "s" : ""}${hits.length ? ` · ${hits.length} in your filter` : ""}</div>
+        <div class="refs">${shown.map((r) => `<a href="${refHref(r)}" target="_blank" rel="noopener" class="${hits.includes(r) ? "hit" : ""} ${NT_BOOKS.has(r[0]) ? "nt" : ""}">${esc(refLabel(r))}</a>`).join("")}
+        ${list.length > shown.length ? `<button class="more" data-morerefs>+${fmt(list.length - shown.length)} more</button>` : ""}</div>`;
+    }
+    const o0 = g.origins[0];
+    const kindLine = g.kind === "bible"
+      ? `Named for the biblical ${esc(g.name)}${g.alias && g.alias !== g.name ? ` ${esc(g.alias.startsWith(g.name) ? g.alias.slice(g.name.length).trim() : "(" + g.alias + ")")}` : ""}, in the ${TM_LABEL[g.tm] || "Bible"}.${towns.some((t) => normName(t.n) !== g.key && t.cc !== "US") ? " Abroad it goes by local spellings too." : ""}`
+      : `${flag(o0.cc)} After ${esc(o0.label)}${o0.pop ? ` (${popLabel(o0.pop)})` : ""}.${g.verified ? " The US towns are checked; the others share the name." : " These towns share its name; most took it from there."}`;
+    const byCountry = {};
+    for (const t of towns) (byCountry[t.cc] ||= []).push(t);
+    const order = Object.keys(byCountry).sort((a, b) => byCountry[b].length - byCountry[a].length || cname(a).localeCompare(cname(b)));
+    return `<div class="kick"><span style="color:${COLOR[g.kind]}">${g.kind === "bible" ? "📜 Biblical name" : "🏰 Old World name"}</span><button class="x" data-clear title="Clear">✕</button></div>
+      <h2>${esc(g.name)}</h2>
+      <div class="sub">${kindLine}</div>
+      <dl class="big"><div><dd>${fmt(towns.length)}</dd><dt>towns</dt></div><div><dd>${ccs.length}</dd><dt>countr${ccs.length > 1 ? "ies" : "y"}</dt></div><div><dd>${fmt(mi(far.km))}</dd><dt>mi, farthest</dt></div></dl>
+      <div class="sub">Farthest from home: <a data-fly="${far.p.join(",")}" href="#">${flag(far.cc)} ${esc(far.n)}, ${esc(where(far))}</a>, ${distLabel(far.km)} away. Nearest: <a data-fly="${near.p.join(",")}" href="#">${flag(near.cc)} ${esc(near.n)}, ${esc(where(near))}</a>.</div>
+      ${refs}
+      <div class="dsep">The namesakes</div>
+      ${order.map((cc) => `<div class="sub" style="margin-top:8px">${flag(cc)} <b>${esc(cname(cc))}</b> · ${byCountry[cc].length}</div><div class="towns">${byCountry[cc].slice().sort((a, b) => (a.s || "").localeCompare(b.s || "") || a.n.localeCompare(b.n)).map((t) => `<button data-fly="${t.p.join(",")}" title="${esc(t.t || popLabel(t.pop))} · ${distLabel(t.km)}">${esc(cc === "US" ? (t.n === g.name ? t.s : t.n + ", " + t.s) : t.n)}</button>`).join("")}</div>`).join("")}`;
+  });
+  const missing = S.names.filter((n) => !current.gs.some(({ g }) => g.aliases.has(n) || g.key === n));
+  el.innerHTML = (blocks.join('<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">') || `<div class="kick"><span>No match</span><button class="x" data-clear>✕</button></div>`)
+    + (missing.length ? `<p class="hint">${missing.map((n) => `“${esc(displayName(n))}”`).join(", ")}: not in the ${refActive() || S.states.size || S.testament !== "all" ? "current filter" : "data"}.</p>` : "")
+    + `<div class="acts"><button class="btn sm primary" data-tour>▶ Tour</button><button class="btn sm" data-share>Copy link</button><button class="btn sm" data-clear>Show everything</button>${POSTERS.filter((t) => S.names.includes(normName(t.place)) && current.gs.some(({ g }) => g.kind === "bible" && g.key === normName(t.place))).map((t) => `<a class="btn sm" href="/bible-maps?town=${t.slug}">Bible Map of ${esc(t.town)}, ${t.state}</a>`).join("")}</div>`;
+}
+$("#dossier").addEventListener("click", (e) => {
+  if (e.target.closest("[data-clear]")) { S.names = []; fitNext = true; stopTour(); render(); }
+  if (e.target.closest("[data-morerefs]")) { refsOpen = true; renderDossier(); }
+  if (e.target.closest("[data-tour]")) startTour();
+  if (e.target.closest("[data-share]")) share();
+});
+
+function renderNames() {
+  const { gs } = visible(true);
+  const f = normName($("#names-q").value);
+  const list = gs.filter(({ g }) => !f || g.key.includes(f)).sort((a, b) => b.towns.length - a.towns.length || a.g.name.localeCompare(b.g.name));
+  $("#names-count").textContent = gs.length;
+  $("#namelist").innerHTML = list.slice(0, 400).map(({ g, towns }) => {
+    const ccs = [...new Set(towns.map((t) => t.cc))];
+    const on = S.names.includes(g.key);
+    return `<button class="nm" data-focus="${esc(g.key)}" style="${on ? "background:var(--panel-2)" : ""}"><i style="background:${COLOR[g.kind]}"></i><span><b>${esc(g.name)}</b><small>${g.kind === "bible" ? TM_LABEL[g.tm] || "Bible" : flag(g.home) + " " + esc(cname(g.home))} · ${ccs.slice(0, 8).map(flag).join("")}${ccs.length > 8 ? "…" : ""}</small></span><span class="c">${towns.length}</span></button>`;
+  }).join("") || `<p class="hint">Nothing matches the filters.</p>`;
+}
+$("#names-q").addEventListener("input", renderNames);
+
+function renderLeaders() {
+  const { gs, ts } = visible(true);
+  const top = gs.slice().sort((a, b) => b.towns.length - a.towns.length).slice(0, 12);
+  const max = top[0]?.towns.length || 1;
+  $("#bars").innerHTML = top.map(({ g, towns }) => `<button class="bar" data-focus="${esc(g.key)}"><span>${esc(g.name)}</span><span class="track"><span class="fill" style="display:block;width:${(towns.length / max) * 100}%;background:${COLOR[g.kind]}"></span></span><span class="v">${towns.length}</span></button>`).join("") || '<p class="hint">Nothing matches.</p>';
+  const perC = {}; for (const t of ts) perC[t.cc] = (perC[t.cc] || 0) + 1;
+  const ctop = Object.entries(perC).sort((a, b) => b[1] - a[1]).slice(0, 14), cmax = ctop[0]?.[1] || 1;
+  $("#cbars").innerHTML = ctop.map(([cc, n]) => `<button class="bar" data-country="${cc}"><span>${flag(cc)} ${esc(cname(cc))}</span><span class="track"><span class="fill" style="display:block;width:${(n / cmax) * 100}%;background:var(--amber)"></span></span><span class="v">${n}</span></button>`).join("") || '<p class="hint">Nothing matches.</p>';
+  const per = {}; for (const t of ts) if (t.cc === "US") per[t.s] = (per[t.s] || 0) + 1;
+  const pmax = Math.max(1, ...Object.values(per));
+  $("#heat-tiles").innerHTML = Object.entries(TILES).map(([s, [c, r]]) => {
+    const n = per[s] || 0, a = n ? 0.12 + 0.75 * Math.sqrt(n / pmax) : 0;
+    return `<button class="tile" data-only="${s}" title="${STATE_NAMES[s]}: ${n} town${n === 1 ? "" : "s"}" style="grid-column:${c + 1};grid-row:${r + 1};background:${n ? `rgba(255,184,76,${a.toFixed(2)})` : ""};${n ? "" : "opacity:.35"}">${s}</button>`;
+  }).join("");
+  const sorted = ts.slice().sort((a, b) => b.km - a.km);
+  const top3 = Object.entries(perC).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const north = ts.reduce((a, t) => (!a || t.p[0] > a.p[0] ? t : a), null);
+  const south = ts.reduce((a, t) => (!a || t.p[0] < a.p[0] ? t : a), null);
+  $("#far").innerHTML = ts.length ? `
+    <div><b>Farthest from home</b><a data-fly="${sorted[0].p.join(",")}">${flag(sorted[0].cc)} ${esc(sorted[0].n)}, ${esc(where(sorted[0]))}</a>: ${distLabel(sorted[0].km)} from ${esc(sorted[0].g.kind === "bible" ? "the biblical " + sorted[0].g.name : nearestOrigin(sorted[0].g, sorted[0].p).label)}</div>
+    <div><b>Closest to home</b><a data-fly="${sorted.at(-1).p.join(",")}">${flag(sorted.at(-1).cc)} ${esc(sorted.at(-1).n)}, ${esc(where(sorted.at(-1)))}</a>: ${distLabel(sorted.at(-1).km)}</div>
+    <div><b>Northernmost · southernmost</b><a data-fly="${north.p.join(",")}">${flag(north.cc)} ${esc(north.n)}</a> · <a data-fly="${south.p.join(",")}">${flag(south.cc)} ${esc(south.n)}</a></div>
+    <div><b>Most borrowing countries</b>${top3.map(([cc, n]) => `${flag(cc)} ${esc(cname(cc))} (${n})`).join(", ")}</div>` : "";
+}
+$("#heat-tiles").addEventListener("click", (e) => { const t = e.target.closest("[data-only]"); if (!t) return; S.countries = new Set(["US"]); S.states = new Set([t.dataset.only]); fitNext = true; render(); });
+$("#cbars").addEventListener("click", (e) => { const b = e.target.closest("[data-country]"); if (!b) return; S.countries = new Set([b.dataset.country]); S.states.clear(); fitNext = true; render(); showTab("filters"); });
+
+let allCountries = false;
+function renderWhere() {
+  // country counts under every filter except geography
+  const counts = {};
+  for (const g of ALL) if (groupPasses(g, true)) for (const t of g.towns) if (!S.continent || COUNTRY_CONT[t.cc] === S.continent) counts[t.cc] = (counts[t.cc] || 0) + 1;
+  const list = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const shown = allCountries ? list : list.slice(0, 18);
+  for (const cc of S.countries) if (!shown.some(([c]) => c === cc)) shown.push([cc, counts[cc] || 0]);
+  $("#country-chips").innerHTML = shown.map(([cc, n]) => `<button class="cchip ${S.countries.has(cc) ? "on" : ""}" data-cc="${cc}" title="${esc(cname(cc))}">${flag(cc)} ${esc(cname(cc))} <b>${n}</b></button>`).join("")
+    + (list.length > 18 ? `<button class="cchip more" data-morecc>${allCountries ? "Fewer" : `All ${list.length} countries`}</button>` : "");
+  $$("#continent button").forEach((b) => b.classList.toggle("on", b.dataset.v === S.continent));
+  $("#where-note").textContent = S.countries.size ? [...S.countries].map(cname).join(", ") : S.continent ? CONT[S.continent] : "the whole world";
+  $("#us-states").classList.toggle("hidden", !S.countries.has("US"));
+}
+$("#country-chips").addEventListener("click", (e) => {
+  if (e.target.closest("[data-morecc]")) { allCountries = !allCountries; renderWhere(); return; }
+  const b = e.target.closest("[data-cc]"); if (!b) return;
+  const cc = b.dataset.cc;
+  if (S.countries.has(cc)) S.countries.delete(cc); else S.countries.add(cc);
+  if (!S.countries.has("US")) S.states.clear();
+  fitNext = true; render();
+});
+$$("#continent button").forEach((b) => b.onclick = () => { S.continent = b.dataset.v; S.countries.clear(); S.states.clear(); fitNext = true; render(); });
+function renderStateTiles() {
+  const { ts } = visible(true);
+  const has = new Set(); for (const g of ALL) if (groupPasses(g, true)) for (const t of g.towns) has.add(t.s);
+  $("#state-tiles").innerHTML = Object.entries(TILES).map(([s, [c, r]]) =>
+    `<button class="tile ${S.states.has(s) ? "on" : ""} ${has.has(s) ? "" : "none"}" data-st="${s}" title="${STATE_NAMES[s]}" style="grid-column:${c + 1};grid-row:${r + 1}">${s}</button>`).join("");
+  $("#states-note").textContent = S.states.size ? `${S.states.size} selected` : "all";
+}
+$("#state-tiles").addEventListener("click", (e) => {
+  const t = e.target.closest("[data-st]"); if (!t) return;
+  const s = t.dataset.st;
+  S.countries.add("US");
+  if (e.shiftKey) S.states = new Set([s]);
+  else if (S.states.has(s)) S.states.delete(s); else S.states.add(s);
+  fitNext = true; render();
+});
+$("#states-reset").onclick = () => { S.states.clear(); fitNext = true; render(); };
+
+/* ───────────── controls ───────────── */
+$("#parsha-sel").innerHTML = Object.keys(PARSHAS).map((p) => `<option>${esc(p)}</option>`).join("");
+$("#book-sel").innerHTML = `<option value="">Choose a book</option>` + Object.keys(BOOKS).map((b) => `<option>${esc(b)}</option>`).join("");
+function fillChapters() {
+  const n = BOOKS[S.book] || 0;
+  $("#chapter-sel").innerHTML = `<option value="">All chapters</option>` + Array.from({ length: n }, (_, i) => `<option value="${i + 1}">Chapter ${i + 1}</option>`).join("");
+  $("#chapter-sel").value = S.chapter;
+}
+function syncControls() {
+  $$("[data-layer]").forEach((b) => b.classList.toggle("on", !!S.layers[b.dataset.layer]));
+  $$("#testament button").forEach((b) => b.classList.toggle("on", b.dataset.v === S.testament));
+  $$("#refmode button").forEach((b) => b.classList.toggle("on", b.dataset.v === S.refmode));
+  $("#parsha-row").classList.toggle("hidden", S.refmode !== "parsha");
+  $("#book-row").classList.toggle("hidden", S.refmode !== "book");
+  if (S.parsha.length) $("#parsha-sel").value = S.parsha[0];
+  $("#book-sel").value = S.book; if ($("#chapter-sel").options.length !== (BOOKS[S.book] || 0) + 1) fillChapters();
+  $("#chapter-sel").value = S.chapter;
+  let hint = "";
+  if (refActive()) {
+    const what = S.refmode === "parsha" ? `Parashat ${S.parsha.join("–")} (${S.parsha.map((p) => { const [b, c1, v1, c2, v2] = PARSHAS[p]; return `${b} ${c1}:${v1}–${c2}:${v2}`; }).join(", ")})` : `${S.book}${S.chapter ? " " + S.chapter : ""}`;
+    const n = current.gs.length;
+    hint = `${n} place${n === 1 ? "" : "s"} named in ${esc(what)} gave ${fmt(current.ts.length)} town${current.ts.length === 1 ? "" : "s"} in ${new Set(current.ts.map((t) => t.cc)).size} countr${new Set(current.ts.map((t) => t.cc)).size === 1 ? "y" : "ies"} their names.${S.layers.old ? " Old World names are hidden while a verse filter is on." : ""}`;
+  }
+  $("#ref-hint").innerHTML = hint;
+}
+$$("[data-layer]").forEach((b) => b.onclick = () => { S.layers[b.dataset.layer] = !S.layers[b.dataset.layer]; if (!S.layers.bible && !S.layers.old) S.layers[b.dataset.layer === "bible" ? "old" : "bible"] = true; render(); });
+$("#arcs-chip").onclick = () => { S.arcs = !S.arcs; if (S.arcs) S.originals = true; render(); };
+$("#orig-chip").onclick = () => { S.originals = !S.originals; if (!S.originals) S.arcs = false; fitNext = true; render(); };
+$$("#testament button").forEach((b) => b.onclick = () => { S.testament = b.dataset.v; render(); });
+$$("#refmode button").forEach((b) => b.onclick = () => {
+  S.refmode = b.dataset.v;
+  if (S.refmode === "parsha" && !S.parsha.length) S.parsha = [$("#parsha-sel").value];
+  if (S.refmode !== "none" && !S.layers.bible) S.layers.bible = true;
+  fitNext = true; render();
+});
+$("#parsha-sel").onchange = (e) => { S.parsha = [e.target.value]; fitNext = true; render(); };
+$("#book-sel").onchange = (e) => { S.book = e.target.value; S.chapter = ""; fillChapters(); fitNext = true; render(); };
+$("#chapter-sel").onchange = (e) => { S.chapter = e.target.value; fitNext = true; render(); };
+$("#this-week").onclick = async () => {
+  const name = await thisWeeksParsha();
+  const hit = name ? findParsha(name) : [];
+  if (!hit.length) return toast(name ? `This week is ${name}, which isn't in the Torah list` : "Couldn't reach the calendar");
+  S.refmode = "parsha"; S.parsha = hit; S.layers.bible = true; fitNext = true; render();
+  toast(`This week: ${hit.join("–")}`);
+};
+$("#fit-btn").onclick = fit;
+const JUMPS = { world: [[-45, -130], [62, 150]], us: [[24, -125], [50, -66]], latam: [[-40, -95], [28, -34]], eu: [[36, -10], [60, 30]], oc: [[-46, 112], [-10, 178]], il: [[29, 30.5], [37.5, 44]] };
+$$("[data-jump]").forEach((b) => b.onclick = () => map.flyToBounds(JUMPS[b.dataset.jump], { duration: 1.2 }));
+$$(".tab").forEach((t) => t.onclick = () => showTab(t.dataset.tab));
+function showTab(name) {
+  $$(".tab").forEach((x) => x.classList.toggle("on", x.dataset.tab === name));
+  $$(".pane").forEach((x) => x.classList.toggle("hidden", x.dataset.pane !== name));
+}
+
+function focusNames(keys) {
+  S.names = keys.map(normName).filter(Boolean);
+  // a focused name must be visible: switch its layer on
+  for (const k of S.names) { const g = ALL.find((g) => g.key === k || g.aliases.has(k)); if (g) S.layers[g.kind] = true; }
+  refsOpen = false; fitNext = true; stopTour(); map.closePopup(); render();
+  document.querySelector(".mapcard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+async function share() {
+  writeURL();
+  try { await navigator.clipboard.writeText(location.href); toast("Link copied"); }
+  catch { prompt("Copy this link", location.href); }
+}
+$("#share-btn").onclick = share;
+$("#surprise-btn").onclick = () => {
+  const pool = ALL.filter((g) => g.towns.length >= 3 && groupPasses(g, true));
+  const g = pool[Math.floor(Math.random() * pool.length)] || ALL[0];
+  focusNames([g.key]);
+};
+
+/* ───────────── search ───────────── */
+const q = $("#q"), res = $("#results");
+let hits = [], sel = 0;
+function search(v) {
+  const f = normName(v);
+  if (!f) { res.classList.add("hidden"); return; }
+  const parts = v.split(",").map(normName).filter(Boolean);
+  hits = [];
+  if (parts.length > 1) hits.push({ type: "multi", keys: parts, label: parts.map(displayName).join(" + "), sub: "Show them together" });
+  const stateHits = Object.entries(STATE_NAMES).filter(([s, n]) => normName(n).startsWith(f) || s.toLowerCase() === f);
+  const countryHits = f.length >= 3 ? COUNTRIES.filter((c) => c !== "US" && normName(cname(c)).startsWith(f)).slice(0, 3) : [];
+  const regionHits = Object.keys(REGIONS).filter((r) => r.startsWith(f));
+  const last = parts.at(-1) || f;
+  const gHits = ALL.filter((g) => g.key.startsWith(last) || [...g.aliases].some((a) => a.startsWith(last)))
+    .concat(ALL.filter((g) => !g.key.startsWith(last) && g.key.includes(last)))
+    .slice(0, 12);
+  for (const g of gHits) hits.push({ type: "group", g });
+  for (const c of countryHits) hits.push({ type: "country", c });
+  for (const [s, n] of stateHits.slice(0, 3)) hits.push({ type: "state", s, label: n });
+  for (const r of regionHits) hits.push({ type: "region", r });
+  const pHit = findParsha(v);
+  if (pHit.length) hits.push({ type: "parsha", p: pHit });
+  sel = 0;
+  res.innerHTML = hits.length ? hits.map((h, i) => {
+    if (h.type === "group") return `<button data-i="${i}" class="${i === sel ? "on" : ""}"><span style="color:${COLOR[h.g.kind]}">●</span><span><span class="rn">${esc(h.g.name)}</span><br><span class="rs">${h.g.kind === "bible" ? "Biblical · " + (TM_LABEL[h.g.tm] || "") : "Old World · " + flag(h.g.home) + " " + esc(cname(h.g.home))} · ${[...h.g.countries].slice(0, 6).map(flag).join("")}</span></span><span class="rp">${h.g.towns.length} towns</span></button>`;
+    if (h.type === "country") return `<button data-i="${i}"><span>${flag(h.c)}</span><span class="rn">${esc(cname(h.c))}</span><span class="rp">filter country</span></button>`;
+    if (h.type === "state") return `<button data-i="${i}"><span>🗺️</span><span class="rn">${esc(h.label)}</span><span class="rp">filter state</span></button>`;
+    if (h.type === "region") return `<button data-i="${i}"><span>🧭</span><span class="rn">${esc(h.r.replace(/\b\w/g, (c) => c.toUpperCase()))}</span><span class="rp">filter region</span></button>`;
+    if (h.type === "parsha") return `<button data-i="${i}"><span>📖</span><span class="rn">Parashat ${esc(h.p.join("–"))}</span><span class="rp">places in it</span></button>`;
+    return `<button data-i="${i}"><span>✨</span><span><span class="rn">${esc(h.label)}</span><br><span class="rs">${h.sub}</span></span></button>`;
+  }).join("") : `<div class="empty">No town in the data is named “${esc(v)}”. Try another spelling.</div>`;
+  res.classList.remove("hidden");
+}
+function pick(i) {
+  const h = hits[i]; if (!h) return;
+  res.classList.add("hidden"); q.value = ""; q.blur();
+  if (h.type === "group") focusNames([h.g.key]);
+  else if (h.type === "multi") focusNames(h.keys);
+  else if (h.type === "country") { S.countries = new Set([h.c]); S.states.clear(); S.continent = ""; fitNext = true; render(); }
+  else if (h.type === "state") { S.countries = new Set(["US"]); S.states = new Set([h.s]); fitNext = true; render(); }
+  else if (h.type === "region") { S.countries = new Set(["US"]); S.states = new Set(REGIONS[h.r]); fitNext = true; render(); }
+  else if (h.type === "parsha") { S.refmode = "parsha"; S.parsha = h.p; S.layers.bible = true; fitNext = true; render(); showTab("filters"); }
+}
+q.addEventListener("input", () => search(q.value));
+q.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sel = (sel + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % Math.max(1, hits.length); $$("button", res).forEach((b, i) => b.classList.toggle("on", i === sel)); }
+  if (e.key === "Enter") { e.preventDefault(); pick(sel); }
+  if (e.key === "Escape") { res.classList.add("hidden"); q.blur(); }
+});
+res.addEventListener("mousedown", (e) => { const b = e.target.closest("[data-i]"); if (b) { e.preventDefault(); pick(+b.dataset.i); } });
+q.addEventListener("blur", () => setTimeout(() => res.classList.add("hidden"), 150));
+document.addEventListener("keydown", (e) => { if (e.key === "/" && document.activeElement?.tagName !== "INPUT") { e.preventDefault(); q.focus(); } });
+
+/* ───────────── tour ───────────── */
+let touring = null;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function stopTour() { if (touring) touring.stop = true; touring = null; $("#caption").classList.add("hidden"); $("#tour-btn").textContent = "▶ Tour the namesakes"; }
+function caption(k, n, d) { $("#cap-k").textContent = k; $("#cap-n").textContent = n; $("#cap-d").textContent = d; $("#caption").classList.remove("hidden"); }
+async function startTour() {
+  if (touring) return stopTour();
+  if (!S.names.length || !current.gs.length) return;
+  const me = (touring = { stop: false });
+  $("#tour-btn").textContent = "■ Stop tour";
+  map.closePopup();
+  for (const { g, towns } of current.gs) {
+    const o = g.origins[0];
+    caption(g.kind === "bible" ? "Where the name began" : "The original", g.kind === "bible" ? g.name : `${flag(o.cc)} ${o.label}`, g.kind === "bible" ? (g.refs[0] ? `first in ${refLabel(g.refs[0])}` : "") : (o.pop ? popLabel(o.pop) : ""));
+    map.flyTo(o.c, 7, { duration: 2 }); await sleep(3200); if (me.stop) return;
+    const order = towns.slice().sort((a, b) => a.p[1] - b.p[1]);
+    let i = 0;
+    for (const t of order) {
+      i++;
+      caption(`Namesake ${i} of ${order.length}`, `${flag(t.cc)} ${t.n}, ${where(t)}`, `${t.t ? t.t + " · " : t.pop ? popLabel(t.pop) + " · " : ""}${distLabel(t.km)} from the original`);
+      map.flyTo(t.p, 9, { duration: i === 1 ? 3 : 1.6 }); pingAt(t.p);
+      await sleep(i === 1 ? 4200 : 2600); if (me.stop) return;
+    }
+  }
+  stopTour(); fit();
+}
+$("#tour-btn").onclick = startTour;
+
+/* ───────────── quiz: Bible or Old World? ───────────── */
+const QZ = { score: 0, total: 0, streak: 0, best: +(localStorage.getItem("megamap-best") || 0), cur: null, answered: true };
+$("#q-best").textContent = QZ.best;
+function quizNext() {
+  const pool = ALL_TOWNS.filter((t) => t.g.towns.length >= 1);
+  const t = pool[Math.floor(Math.random() * pool.length)];
+  QZ.cur = t; QZ.answered = false;
+  S.names = []; L_arcs.clearLayers(); L_orig.clearLayers();
+  $("#q-town").textContent = `${flag(t.cc)} ${t.n}`;
+  $("#q-sub").textContent = `A ${t.t || "town"} in ${t.cc === "US" ? STATE_NAMES[t.s] || "the US" : cname(t.cc)}${t.pop ? ` (${popLabel(t.pop)})` : ""}. Where does the name come from?`;
+  $("#q-reveal").innerHTML = "";
+  $("#q-bible").disabled = $("#q-uk").disabled = false;
+  $("#q-next").textContent = "Skip";
+  map.flyTo(t.p, 7, { duration: 1.4 }); pingAt(t.p);
+}
+function quizAnswer(kind) {
+  if (QZ.answered || !QZ.cur) return;
+  QZ.answered = true;
+  const t = QZ.cur, g = t.g, ok = g.kind === (kind === "uk" ? "old" : kind);
+  QZ.total++; if (ok) { QZ.score++; QZ.streak++; } else QZ.streak = 0;
+  if (QZ.streak > QZ.best) { QZ.best = QZ.streak; localStorage.setItem("megamap-best", QZ.best); }
+  $("#q-score").textContent = QZ.score; $("#q-total").textContent = QZ.total; $("#q-streak").textContent = QZ.streak; $("#q-best").textContent = QZ.best;
+  $("#q-bible").disabled = $("#q-uk").disabled = true;
+  const o = g.origins.reduce((a, b) => (km(a.c, t.p) < km(b.c, t.p) ? a : b));
+  const why = g.kind === "bible"
+    ? `Named for the biblical <b>${esc(g.name)}</b>${g.refs[0] ? `, first mentioned in <a href="${refHref(g.refs[0])}" target="_blank" rel="noopener" style="color:var(--cyan)">${esc(refLabel(g.refs[0]))}</a>` : ""}.`
+    : `${originWords(g, t).replace(/^./, (c) => c.toUpperCase())}.`;
+  $("#q-reveal").innerHTML = `<span class="${ok ? "ok" : "no"}">${ok ? "Right!" : "Not quite."}</span> ${why}<br><span style="color:var(--muted)">${distLabel(t.km)} from the original · ${g.towns.length} town${g.towns.length > 1 ? "s" : ""} in ${g.countries.size} countr${g.countries.size > 1 ? "ies" : "y"} share the name.</span> <a href="#" data-focus="${esc(g.key)}" style="color:var(--amber)">See them all</a>`;
+  $("#q-next").textContent = "Next town →";
+  L_arcs.clearLayers(); L_orig.clearLayers();
+  L.polyline(arcPoints(o.c, t.p), { renderer, color: COLOR[g.kind], weight: 2, dashArray: "5 6", interactive: false }).addTo(L_arcs);
+  L.marker(o.c, { icon: L.divIcon({ className: "", html: '<div class="orig"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(L_orig);
+  map.flyToBounds(L.latLngBounds([o.c, t.p]), { padding: [60, 60], duration: 1.6 });
+}
+$("#q-next").onclick = quizNext;
+$("#q-bible").onclick = () => quizAnswer("bible");
+$("#q-uk").onclick = () => quizAnswer("old");
+document.addEventListener("keydown", (e) => {
+  if ($('[data-pane="quiz"]').classList.contains("hidden") || document.activeElement?.tagName === "INPUT") return;
+  if (e.key.toLowerCase() === "b") quizAnswer("bible");
+  if (e.key.toLowerCase() === "u" || e.key.toLowerCase() === "o") quizAnswer("old");
+  if (e.key === "Enter" || e.key === "n") quizNext();
+});
+$$(".tab").forEach((t) => t.addEventListener("click", () => { if (t.dataset.tab !== "quiz" && QZ.cur) { QZ.cur = null; render(); } }));
+
+/* ───────────── boot ───────────── */
+const boot = readURL();
+if (pendingThisWeek) {
+  const name = await thisWeeksParsha(); const hit = name ? findParsha(name) : [];
+  if (hit.length) S.parsha = hit; else { S.refmode = "none"; toast("Couldn't find this week's parsha"); }
+}
+$("#loading").remove();
+render();
+if (boot.quiz) { showTab("quiz"); quizNext(); }
+else if (boot.tour && S.names.length) setTimeout(startTour, 1400);
+})();
+</script>

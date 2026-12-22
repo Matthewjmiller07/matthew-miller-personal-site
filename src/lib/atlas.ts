@@ -54,6 +54,7 @@ const HIDDEN: RegExp[] = [
   /^\/(desk|parasha-books|proposals|aviya-schedules|torah-schedules)(\/|$)/,
   /^\/(aviya|rabbi-dweck-dashboard|competitive-intel|print-quote|color|pistachios-old)$/,
   /^\/warmhouse\/(for|tracker)/,
+  /^\/bible-maps\/tracker$/,
   /^\/aptonyms\/certificate\/(review|invites)$/,
   /^\/ross\/kit$/,
   /^\/art\/sukkah-posters$/,
@@ -70,14 +71,14 @@ const RULES: [RegExp, string][] = [
   [/^\/(rav-asher-weiss|rav-asher-weiss-booklets|jewish-studies|jj|search|source-sheet-creator|language|memory|stiff-necked-people|am-hasefer|language-of-blessing|torahschedule|studyschedules|books|rav-nachman|phds-on-the-parsha|uriel-simon|yom-tov-sheini|thanksgiving)$/, 'voices'],
   [/^\/vayigash$/, 'tanakh'],
   [/^\/(929|parasha-sheet)(\/|$)|^\/3d\/(parsha|plagues)$/, 'tanakh'],
-  [/^\/(mega-bible|mega-bible\/ki|literary-bible|painted-torah|genealogies|kings-names|kohelet|psalm-emotions|haftarah-explorer|parsha-art|parsha-explorer|parasha|shnayim|bible-coins|biblical-timelines|graetz|sefaria-memory|my-brothers)$/, 'tanakh'],
+  [/^\/(mega-bible|mega-bible\/ki|literary-bible|painted-torah|genealogies|kings-names|kohelet|megamap|bible-maps|psalm-emotions|haftarah-explorer|parsha-art|parsha-explorer|parasha|shnayim|bible-coins|biblical-timelines|graetz|sefaria-memory|my-brothers)$/, 'tanakh'],
   [/^\/(zmanim-widget|3d-print-tools\/leshem-yichud|calendars)(\/|$)/, 'practice'],
-  [/^\/(mega|mega-siddur|siddur|mega-mishnah|mega-maimonides|rambam-sun|yad|omer|zmanim|zmanim-watchface|bracha|kosher-scanner|kashrus-publications|cheese|tefillin-trials|tefillin-trials\/lite|tefillin-trials\/knots|tefillin-violation-tickets\/codebook|jewish-learning-hub|moreh|coffee)$/, 'practice'],
+  [/^\/(mega|mega-siddur|siddur|mega-mishnah|mega-maimonides|rambam-sun|yad|omer|zmanim|zmanim-watchface|bracha|kosher-scanner|kashrus-publications|cheese|dalet-knot|tefillin-trials|tefillin-trials\/lite|tefillin-trials\/knots|tefillin-violation-tickets|tefillin-violation-tickets\/codebook|jewish-learning-hub|moreh|coffee)$/, 'practice'],
   [/^\/(israel|kolnoa|balashon|aptonyms)(\/|$)/, 'israel'],
   [/^\/(kosher-cafes|imported-foods|tourism-library|oleh-car|kids-in-wartime|lost-in-translation|trees|produce)$/, 'israel'],
   [/^\/(air-quality|arxiv-feed|chess-puzzle|chicago-pulse|crypto-vibes|github-trending|hn-live|iss-now|live-sports|on-this-day|quake-watch|radio-world|sky-above|solar-watch|wiki-pulse|world-pulse|weather|weather-avatar)$/, 'pulse'],
   [/^\/(jewish-home-of-the-future|art|3d|3d-print-tools)(\/|$)/, 'studio'],
-  [/^\/(catapult|color-by-number|micrography|ai-matthew|face-demo|Gucci|localopoly|business-card-calendar|business-card-designer|videos|slop|ready-set-go)$/, 'studio'],
+  [/^\/(catapult|color-by-number|micrography|pinmap|ai-matthew|face-demo|Gucci|localopoly|business-card-calendar|business-card-designer|videos|slop|ready-set-go)$/, 'studio'],
   [/^\/(parenting|warmhouse)(\/|$)/, 'home'],
   [/^\/(kids|qidquotes|ross|pistachios|tjs|mansions)$/, 'home'],
   [/^\/newsletter(\/|$)/, 'matthew'],
@@ -93,7 +94,7 @@ const BRIGHT: Record<string, 2 | 3> = {
   '/jewish-home-of-the-future': 3, '/micrography': 2, '/shas-art': 2, '/about': 3, '/projects': 2, '/newsletter': 3, '/writings': 2,
   '/services': 2, '/parenting': 2, '/kids': 2, '/ross': 2, '/videos': 2, '/books': 2, '/calendars': 2,
   '/warmhouse': 2, '/ready-set-go': 2, '/literary-bible': 2, '/phds-on-the-parsha': 2, '/thanksgiving': 2,
-  '/my-brothers': 2,
+  '/my-brothers': 2, '/tefillin-violation-tickets': 2, '/pinmap': 2, '/megamap': 2, '/bible-maps': 3,
 };
 
 const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
@@ -105,6 +106,8 @@ const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
   '/trees': { title: 'Israel’s Urban Forest', desc: 'Tree canopy data for Israeli cities.' },
   '/jj': { title: 'Against the Thirteen Principles', desc: 'The Podcast of Jewish Ideas, sorted by which of the Thirteen Principles each episode pushes on.' },
   '/tefillin-trials': { title: 'Hineni: The Tefillin Trials' },
+  '/tefillin-violation-tickets': { title: 'Tefillin Violation Tickets', desc: 'Print a joke ticket for a tefillin mistake on a pocket printer; its QR code opens the shiur on it, with sources, audio and transcript.' },
+  '/tefillin-violation-tickets/codebook': { title: 'The Tefillin Violation Codebook', desc: 'Every tefillin violation ticket by Shulchan Aruch siman, each with its shiur section.' },
   '/tefillin-trials/knots': { title: 'The Knot Explorer', desc: 'Every way to tie the shel yad and keep its yud by the bayit, on a 3D arm: Ashkenaz, Sefard, Chabad, the Chazon Ish and more.' },
   '/tefillin-trials/lite': { title: 'Hineni Lite (and VR)', desc: 'The Tefillin Trials on plain three.js: every shiur a level, fast on any phone, playable in a VR headset.' },
   '/transcriptions/breitowitz-qa': { title: 'Rabbi Breitowitz Q&A', desc: 'Rabbi Yitzchak Breitowitz’s Q&A sessions, transcribed and searchable.' },
@@ -131,6 +134,10 @@ const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
 };
 
 const KEYWORDS: Record<string, string> = {
+  '/bible-maps': 'bible maps poster print micrography street map hebrew verses town biblical name bethlehem salem zion hebron jericho gift rabbi minister pastor congregation synagogue church',
+  '/genealogies': 'name explorer book of generations family tree israeli baby names cbs census names by parsha parasha explore by parsha weekly portion names in the torah haaderet vehaemunah ha-aderet emunah hymn words names',
+  '/megamap': 'megamap mega map biblical place names world towns named after bible britain uk england europe old world spain latin america belen belem jerusalem bethlehem manchester toledo namesakes parsha map quiz bible or old world',
+  '/pinmap': 'pinmap pin map travel tracker places visited countries states cities 50 states world map globe passport stamps trips',
   '/vayigash': 'rashi vayigash elevation aliyah geography israel joseph genesis 45 ויגש רש״י',
   '/am-hasefer': 'am hasefer people of the book ahl al-kitab quran islam muhammad rav asher weiss teichtal ahad haam amiel kook heine volk des buches word history etymology',
   '/my-brothers': 'joseph yosef jacob yaakov brothers music video song suno coat of many colors vayeshev vayigash vayechi miketz ani yosef et achai anochi akhai anokhi mevakesh judah benjamin film animation',
@@ -140,7 +147,7 @@ const KEYWORDS: Record<string, string> = {
   '/aptonyms/certificate': 'aptonym certificate certified linkedin credential nominative determinism name fits job',
   '/ready-set-go': 'startup game startups word game fill in the blank unicorn ipo tech company names quiz hinge ring nest hatch',
   '/slop': 'slop kitchen gross disgusting food combos recipe generator ai food photography whatsapp',
-  '/jewish-home-of-the-future': 'Jewish home of the future inventions patents design Blender 3D house Judaica Hadar lulav etrog esrog Sukkot four species Shabbat שבת סוכות לולב אתרוג פטנטים',
+  '/jewish-home-of-the-future': 'Jewish home of the future inventions patents design Blender 3D house Judaica Nitzotz smart socket outlet Sabbath mode touch screen sensor ניצוץ שקע חכם שבת Shomer refrigerator magnetic sensor slider שומר מקרר חיישן מגנט שבת Kavua induction cooking adapter קבוע כיריים אינדוקציה מתאם Kesher tefillin strap magnetic fastener קשר תפילין אוחז רצועת תפילין Sahar Shabbat lamp shutter bulb סהר מנורת שבת Hadar lulav etrog esrog Sukkot four species Shabbat שבת סוכות לולב אתרוג פטנטים',
   '/rambam-sun': 'rambam maimonides mishneh torah yesodei hatorah sun earth moon ptolemy astronomy 170 volume diameter שמש רמב״ם',
   '/mega-maimonides': 'rambam mishneh torah',
   '/yad': 'rambam maimonides mishneh torah yad hachazakah mighty hand jev typesafe halakha data art',
@@ -158,9 +165,11 @@ const KEYWORDS: Record<string, string> = {
   '/rav-nachman': 'breslov rebbe nachman',
   '/transcriptions': 'shiur shiurim torah lectures',
   '/produce': 'supermarket shuk fruit vegetables yerakot peirot hebrew names 3d hapax sand3d',
+  '/dalet-knot': 'tefillin shel rosh dalet daled knot kesher straps retzuot tying resize 3d תפילין של ראש קשר דלת רצועות',
   '/tefillin-trials': 'tefillin game hineni shiur yad keha hefsek chatzitzah amputee 3d',
   '/tefillin-trials/knots': 'tefillin knot kesher yud shel yad retzuot straps chabad sefard ashkenaz 3d model',
   '/tefillin-trials/lite': 'tefillin game vr virtual reality headset quest webxr lite fast shiur',
+  '/tefillin-violation-tickets': 'tefillin violation tickets citation ticket joke receipt thermal printer goojprt bluetooth qr code shiur audio gabbai',
   '/tefillin-violation-tickets/codebook': 'tefillin violation tickets citation joke receipt printer qr code shiur transcript sofer hefsek shel rosh hairline siman shulchan aruch orach chayim 25 27',
 };
 
