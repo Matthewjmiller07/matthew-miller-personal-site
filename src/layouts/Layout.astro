@@ -32,11 +32,26 @@ const defaultOgImage = '/og-default.jpg?v=2'; // 1200x630
 
 const title = pageSpecificTitle ? `${pageSpecificTitle} | ${siteTitleBase}` : `${siteTitleBase} | ${siteTagline}`;
 const description = pageSpecificDescription || defaultDescription;
+// Link previews (WhatsApp, iMessage, Slack) cut descriptions off mid-word after roughly
+// 120 characters. Give them whole sentences that fit; the full text stays in <meta description>.
+function previewText(s: string, n = 125): string {
+  const parts = s.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) || [s];
+  let out = '';
+  for (const p of parts) { if (out && (out + p).length > n) break; out += p; }
+  out = out.trim();
+  if (out.length <= n + 25) return out;
+  // One long sentence: end it at its last colon, semicolon, dash or comma that fits.
+  const head = out.slice(0, n);
+  const at = Math.max(head.lastIndexOf(': '), head.lastIndexOf('; '), head.lastIndexOf(' — '), head.lastIndexOf(' – '), head.lastIndexOf(', '));
+  if (at >= 40) return head.slice(0, at).trim() + '.';
+  return head.replace(/\s+\S*$/, '') + '…';
+}
+const ogDescription = previewText(description);
 // A page's own image wins; then its generated card (scripts/og/generate.mjs); then the default.
 const route = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const autoCard = (ogAuto as Record<string, string>)[route] ? `/og/auto${route}.jpg?v=${(ogAuto as Record<string, string>)[route]}` : null;
 const ogImage = `https://theothermatthewmiller.com${pageSpecificImage || autoCard || defaultOgImage}`;
-const ogIsCard = !pageSpecificImage || pageSpecificImage === '/og/megamap.jpg';
+const ogIsCard = !pageSpecificImage || pageSpecificImage.startsWith('/og/megamap.jpg');
 const ogUrl = `https://theothermatthewmiller.com${Astro.url.pathname}${Astro.url.search}`;
 ---
 
@@ -65,7 +80,7 @@ const ogUrl = `https://theothermatthewmiller.com${Astro.url.pathname}${Astro.url
 
     {/* Open Graph / Social Media Meta Tags */}
     <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:description" content={ogDescription} />
     <meta property="og:type" content="website" />
     <meta property="og:image" content={ogImage} />
     {ogIsCard && <meta property="og:image:width" content="1200" />}
@@ -77,7 +92,7 @@ const ogUrl = `https://theothermatthewmiller.com${Astro.url.pathname}${Astro.url
     {/* Twitter Card Tags */}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
+    <meta name="twitter:description" content={ogDescription} />
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={pageSpecificImageAlt || description} />
     {/* <meta name="twitter:site" content="@YourTwitterHandle"> */}

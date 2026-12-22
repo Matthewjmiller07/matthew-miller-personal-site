@@ -27,7 +27,14 @@ const all = process.argv.includes('--all');
 const old = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) : {};
 const { stars } = loadAtlas();
 const byId = Object.fromEntries(CONSTELLATIONS.map((c) => [c.id, c]));
-const shorten = (s, n = 190) => (s.length > n ? s.slice(0, s.lastIndexOf(' ', n)).replace(/[,;:—–-]$/, '') + '…' : s);
+// Whole sentences only, as many as fit; a first sentence that is too long on its own is
+// kept whole too (the card shrinks its type to fit rather than cutting it off).
+const shorten = (s, n = 200) => {
+  const parts = s.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) || [s];
+  let out = '';
+  for (const p of parts) { if (out && (out + p).length > n) break; out += p; }
+  return out.trim().length > 320 ? out.slice(0, out.lastIndexOf(' ', 300)).replace(/[,;:—–-]$/, '') + '…' : out.trim();
+};
 
 const jobs = [], manifest = {};
 for (const s of stars) {
