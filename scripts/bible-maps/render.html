@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>Bible Maps renderer</title>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&display=swap" rel="stylesheet">
+<canvas id="c"></canvas>
+<script type="module">
+import { drawPoster, wording, posterSize } from '../../src/lib/bible-maps.js';
+window.draw = async (o) => {
+  const j = (u) => fetch(u).then((r) => r.json()), key = o.place.toLowerCase();
+  for (const w of [400, 500, 700, 900]) for (const t of ['Aa', 'אב']) await document.fonts.load(`${w} 40px 'Frank Ruhl Libre'`, t);
+  const [verses, townMap, bibleMap] = await Promise.all([j(`/public/bible-maps/verses/${key}.json`), j(`/public/bible-maps/maps/${o.slug}.json`), j(`/public/bible-maps/maps/biblical-${key}.json`)]);
+  const c = document.getElementById('c'), s = posterSize(o.portrait); c.width = s.W * o.k; c.height = s.H * o.k;
+  const t = performance.now();
+  const r = await drawPoster({ ...o, ctx: c.getContext('2d'), words: wording(verses, o.lang), he: verses.he, townMap, bibleMap });
+  return { ...r, ms: Math.round(performance.now() - t), w: c.width, h: c.height };
+};
+window.ready = true;
+</script>

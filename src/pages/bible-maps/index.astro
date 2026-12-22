@@ -1,0 +1,345 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import towns from '../../data/bible-maps/towns.json';
+const states: Record<string, string> = { PA: 'Pennsylvania', MA: 'Massachusetts', IL: 'Illinois', CT: 'Connecticut', NY: 'New York', MD: 'Maryland', GA: 'Georgia', MS: 'Mississippi', CA: 'California', KY: 'Kentucky', IN: 'Indiana' };
+---
+
+<Layout
+  title="Bible Maps: your town, written in Scripture"
+  description="An American town with a biblical name beside the place it was named for, at the same scale. Every street, river and border is written in the verses that name it. Bethlehem, Pennsylvania and Bethlehem of Judah; Salem, Zion, Hebron, Jericho and more, in Hebrew or English."
+  image="/bible-maps/og.jpg"
+  imageAlt="A micrography map of Bethlehem, Pennsylvania beside Bethlehem of Judah, its streets written in Hebrew verses."
+  noTransitions
+>
+  <link slot="head" rel="preconnect" href="https://fonts.googleapis.com" />
+  <link slot="head" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+<div class="bm">
+  <header class="bm-hero">
+    <p class="bm-eyebrow">Bible Maps</p>
+    <h1>Your town, written in Scripture.</h1>
+    <p class="bm-sub">A town with a biblical name, beside the place it was named for, at the same scale. Look closely: every street, river and border is a line of the verses that name it.</p>
+  </header>
+
+  <section class="bm-studio">
+    <div class="bm-stage" id="stage">
+      <div class="bm-frame" id="frame"><canvas id="poster" aria-label="Bible Map poster"></canvas><canvas id="lens" class="bm-lens" hidden></canvas></div>
+      <div class="bm-status"><span id="status" role="status">Mixing the ink…</span><button type="button" id="zoom" class="bm-link">Read the streets</button></div>
+    </div>
+
+    <form class="bm-controls" id="controls" onsubmit="return false">
+      <label class="bm-f"><span>Town</span>
+        <select id="town">{towns.map((t) => <option value={t.slug}>{t.town}, {states[t.state]}</option>)}</select>
+        <small id="town-line"></small>
+      </label>
+      <fieldset class="bm-f"><legend>Written in</legend>
+        <div class="bm-seg" id="words"><button type="button" data-v="he">Hebrew</button><button type="button" data-v="jps">JPS 1917</button><button type="button" data-v="kjv">King James</button><button type="button" data-v="cite">References</button></div>
+        <small id="words-note"></small>
+      </fieldset>
+      <details class="bm-f bm-verses" id="verses">
+        <summary>Verses: <b id="v-count"></b></summary>
+        <div class="bm-quick"><button type="button" data-pick="all">All</button><button type="button" data-pick="known">Best known</button><button type="button" data-pick="none">Clear</button></div>
+        <div class="bm-list" id="v-list"></div>
+      </details>
+      <fieldset class="bm-f"><legend>Style</legend>
+        <div class="bm-sw" id="style">
+          <button type="button" data-v="parchment"><i style="background:linear-gradient(135deg,#efe3c8 50%,#8f2416 50%)"></i>Parchment</button>
+          <button type="button" data-v="midnight"><i style="background:linear-gradient(135deg,#0c1328 50%,#f0c55c 50%)"></i>Midnight gold</button>
+          <button type="button" data-v="tekhelet"><i style="background:linear-gradient(135deg,#f5f7fb 50%,#1b3a8c 50%)"></i>Tekhelet</button>
+          <button type="button" data-v="ink"><i style="background:linear-gradient(135deg,#fff 50%,#111 50%)"></i>Ink</button>
+        </div>
+      </fieldset>
+      <fieldset class="bm-f"><legend>Biblical references</legend>
+        <div class="bm-seg" id="refs"><button type="button" data-v="full">List them</button><button type="button" data-v="line">One line</button><button type="button" data-v="none">None</button></div>
+      </fieldset>
+      <fieldset class="bm-f"><legend>Shape</legend>
+        <div class="bm-seg" id="layout"><button type="button" data-v="landscape">24 × 18 in</button><button type="button" data-v="portrait">18 × 24 in</button></div>
+      </fieldset>
+      <label class="bm-f"><span>Dedication</span><input id="for" maxlength="90" placeholder="For the congregation of…" autocomplete="off"></label>
+      <div class="bm-acts">
+        <button type="button" class="bm-btn primary" id="order">Order a print</button>
+        <button type="button" class="bm-btn" id="copy">Copy link</button>
+      </div>
+      <small class="bm-proof">You’re looking at a proof. Prints come without the watermark, sharp enough to read every street.</small>
+    </form>
+  </section>
+
+  <section class="bm-towns" aria-label="Towns">
+    <h2>Eighteen towns so far</h2>
+    <div class="bm-grid" id="grid">
+      {towns.map((t) => (
+        <a href={`?town=${t.slug}`} data-town={t.slug}>
+          <img src={`/bible-maps/thumbs/${t.slug}.webp`} alt={`Bible Map of ${t.town}, ${states[t.state]}`} width="640" height="480" loading="lazy">
+          <b>{t.town}, {states[t.state]}</b><span>{t.line}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="bm-how">
+    <h2>An old scribal art, with a street grid</h2>
+    <p>Micrography is a Jewish art more than a thousand years old. Scribes copying the Bible drew lions, vines and knotted borders out of lines of tiny writing. These maps do the same with real streets. The lines on the left come from today’s town and the lines on the right from the biblical site as it is mapped today, both drawn to one scale and centered on the heart of the city.</p>
+    <p>In Hebrew, the Tetragrammaton is written ה׳ and Elohim is written אלקים, as is customary outside a sacred text. You can make <a href="/micrography">your own micrography</a> too, or see <a href="/megamap">every town with a borrowed name</a>.</p>
+  </section>
+
+  <section class="bm-request" id="request">
+    <div>
+      <h2>For rabbis, ministers and congregations</h2>
+      <p>Tell me what you have in mind and it comes straight to me. I’ll write back about a print for your lobby, study or a gift, with your congregation’s name on it.</p>
+      <p>If your town isn’t in the list, name it: any place with a biblical name can be drawn.</p>
+    </div>
+    <form id="ask" novalidate>
+      <fieldset class="bm-pick"><legend>What brings you here?</legend>
+        <label><input type="radio" name="interest" value="order"><span>I’d like to order a print</span></label>
+        <label><input type="radio" name="interest" value="price"><span>Send me prices and sizes</span></label>
+        <label><input type="radio" name="interest" value="gift"><span>It’s for a gift</span></label>
+        <label><input type="radio" name="interest" value="look"><span>I just love it</span></label>
+      </fieldset>
+      <div class="bm-two"><label>Your name<input name="name" required maxlength="120" autocomplete="name"></label><label>Email<input name="email" type="email" required maxlength="200" autocomplete="email"></label></div>
+      <div class="bm-two"><label>I’m a
+        <select name="role"><option value="">Choose one</option><option>Rabbi</option><option>Pastor or minister</option><option>Priest</option><option>Congregation staff</option><option>Board or committee member</option><option>Member of a congregation</option><option>Teacher</option><option>Someone who lives there</option><option>Something else</option></select></label>
+        <label>Congregation or school<input name="congregation" maxlength="200" autocomplete="organization"></label></div>
+      <label>Town<input name="town" maxlength="120"></label>
+      <div id="buying" hidden>
+        <fieldset class="bm-pick"><legend>Where would it go?</legend>
+          {['Lobby or sanctuary', 'Rabbi’s or pastor’s study', 'Classroom', 'Home', 'Donor or clergy gift', 'Fundraiser'].map((u) => <label><input type="checkbox" name="uses" value={u}><span>{u}</span></label>)}
+        </fieldset>
+        <div class="bm-two">
+          <label>How many?<select name="quantity"><option value="">Not sure yet</option><option>1</option><option>2 to 5</option><option>6 to 20</option><option>More than 20</option></select></label>
+          <label>By when?<select name="timing"><option value="">No rush</option><option>In the next month</option><option>In 1 to 3 months</option><option>For a set date (say below)</option></select></label>
+        </div>
+      </div>
+      <label>Anything I should know<textarea name="note" rows="3" maxlength="2000"></textarea></label>
+      <label class="bm-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+      <button class="bm-btn primary" type="submit">Send it to Matthew</button>
+      <p id="ask-msg" role="status"></p>
+      <small>The design you have open above comes along with it.</small>
+    </form>
+  </section>
+  <p class="bm-credit">Streets and water © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>. Place identifications from <a href="https://www.openbible.info/geo/">OpenBible.info</a>; some ancient sites are traditional or debated. Text: Miqra according to the Masorah, JPS 1917, King James Version.</p>
+</div>
+</Layout>
+
+<script id="bm-towns" type="application/json" is:inline set:html={JSON.stringify(towns)} />
+
+<style is:global>
+.bm { --bg: #0b0d12; --panel: #12151d; --line: rgba(255,255,255,.12); --paper: #f0ece2; --muted: #a3abb9; --gold: #e2b65c; --serif: 'Frank Ruhl Libre', Georgia, serif; --sans: Inter, system-ui, sans-serif; background: var(--bg); color: var(--paper); border-radius: 22px; padding: clamp(28px, 5vw, 64px) clamp(16px, 4vw, 56px); font-family: var(--sans); overflow: clip; }
+.bm * { box-sizing: border-box; }
+.bm h1, .bm h2 { font-family: var(--serif) !important; font-weight: 700; letter-spacing: -.01em; color: var(--paper) !important; margin: 0; text-wrap: balance; }
+.bm h1 { font-size: clamp(2.4rem, 6vw, 4.6rem) !important; line-height: 1.02; }
+.bm h2 { font-size: clamp(1.6rem, 3vw, 2.3rem) !important; line-height: 1.12; }
+.bm p { line-height: 1.6; margin: 0; }
+.bm .bm-eyebrow { font: 700 .95rem 'Space Grotesk', sans-serif; color: var(--gold) !important; margin-bottom: 12px; }
+.bm .bm-sub { color: var(--muted) !important; font-size: clamp(1rem, 1.6vw, 1.18rem); max-width: 62ch; margin-top: 16px; }
+.bm a { color: var(--gold); }
+.bm-hero { margin-bottom: 32px; }
+.bm-studio { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1080px) { .bm-studio { grid-template-columns: minmax(0, 1fr) 300px; } .bm-stage { position: sticky; top: 16px; } }
+.bm-stage { min-width: 0; }
+.bm-frame { position: relative; overflow: hidden; background: #0c0e14; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 40px 90px -30px #000; cursor: zoom-in; }
+.bm-frame canvas#poster { display: block; width: 100%; height: auto; }
+.bm-frame.portrait { max-width: 720px; margin: 0 auto; }
+.bm-frame.reading { overflow: auto; max-height: 82vh; cursor: grab; } .bm-frame.reading canvas#poster { width: auto; max-width: none; }
+.bm-lens { position: absolute; width: 260px; height: 260px; border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 3px var(--gold), 0 20px 50px rgba(0,0,0,.6); }
+.bm-lens[hidden] { display: none; }
+.bm-status { display: flex; justify-content: space-between; gap: 16px; font-size: .86rem; color: var(--muted); margin-top: 12px; }
+.bm-link { background: none; border: 0; color: var(--gold); font: inherit; text-decoration: underline; cursor: pointer; padding: 0; white-space: nowrap; }
+.bm-controls { display: grid; gap: 18px; min-width: 0; }
+.bm-f { border: 0; padding: 0; margin: 0; display: grid; gap: 7px; min-width: 0; }
+.bm-f > span, .bm-f > legend { font-size: .86rem; font-weight: 600; color: var(--paper); padding: 0; margin-bottom: 7px; } .bm-f > span { margin: 0; }
+.bm-f small { color: var(--muted); font-size: .8rem; line-height: 1.4; } .bm-f small:empty { display: none; }
+.bm select, .bm input, .bm textarea { width: 100%; font: 400 1rem var(--sans); color: var(--paper); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.bm :is(select, input, textarea, button, a):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.bm-seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.bm-seg button { flex: 1 1 auto; background: var(--panel); border: 0; border-left: 1px solid var(--line); color: var(--muted); font: 500 .82rem var(--sans); padding: 10px 6px; cursor: pointer; }
+.bm-seg button:first-child { border-left: 0; }
+.bm-seg button.on { background: var(--paper); color: #14161c; } .bm-seg button:disabled { opacity: .35; cursor: not-allowed; }
+.bm-verses summary { font-size: .86rem; font-weight: 600; cursor: pointer; color: var(--paper); } .bm-verses summary b { color: var(--gold); font-weight: 600; }
+.bm-quick { display: flex; gap: 6px; margin: 10px 0; } .bm-quick button { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--paper); font: 500 .8rem var(--sans); padding: 6px 11px; cursor: pointer; } .bm-quick button:hover { border-color: var(--gold); }
+.bm-list { max-height: 340px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 10px; background: var(--panel); }
+.bm-list fieldset { border: 0; padding: 0; margin: 10px 0 0; min-width: 0; } .bm-list legend { font-weight: 600; font-size: .88rem; color: var(--paper); padding: 0; }
+.bm-list label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; } .bm-list .v { font-size: .82rem; line-height: 1.45; padding: 5px 0 5px 18px; } .bm-list .v > span { min-width: 0; color: var(--muted); } .bm-list .v b { color: var(--paper); } .bm-list [dir=rtl] { font-family: var(--serif); font-size: .95rem; display: block; }
+.bm input[type=checkbox] { width: 16px; height: 16px; flex: none; margin: 2px 0 0; padding: 0; accent-color: var(--gold); }
+.bm-sw { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bm-sw button { display: flex; align-items: center; gap: 9px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; color: var(--paper); font: 500 .84rem var(--sans); padding: 8px 10px; cursor: pointer; text-align: left; }
+.bm-sw i { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); flex: none; }
+.bm-sw button.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+.bm-acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.bm-btn { font: 600 .95rem var(--sans); border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--paper); padding: 12px 16px; cursor: pointer; }
+.bm-btn.primary { background: var(--gold); border-color: var(--gold); color: #1c1405; } .bm-btn:hover { filter: brightness(1.1); } .bm-btn:disabled { opacity: .5; cursor: progress; }
+.bm-proof { color: var(--muted); font-size: .82rem; line-height: 1.45; }
+.bm-towns { margin-top: clamp(56px, 9vw, 110px); }
+.bm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 30px 24px; margin-top: 26px; }
+.bm-grid a { color: inherit; text-decoration: none; display: grid; gap: 3px; } .bm-grid img { width: 100%; height: auto; aspect-ratio: 4 / 3; margin: 0 0 8px; border-radius: 0; transition: transform .3s; } .bm-grid a:hover img { transform: translateY(-4px); }
+.bm-grid b { font-family: var(--serif); font-size: 1.12rem; } .bm-grid span { color: var(--muted); font-size: .88rem; }
+.bm-how { margin-top: clamp(56px, 9vw, 110px); max-width: 68ch; display: grid; gap: 16px; } .bm-how p { color: #cfd3da !important; }
+.bm-request { scroll-margin-top: 90px; margin-top: clamp(56px, 9vw, 110px); background: #efe3c8; color: #2b1d0f; border-radius: 16px; padding: clamp(22px, 4vw, 48px); display: grid; gap: 28px; }
+@media (min-width: 900px) { .bm-request { grid-template-columns: 1fr 1.25fr; gap: 56px; } }
+.bm-request h2 { color: #2b1d0f !important; margin-bottom: 14px; } .bm-request p { color: #4b3520 !important; }
+.bm-request form { display: grid; gap: 14px; } .bm-request label { display: grid; gap: 5px; font-size: .88rem; font-weight: 600; color: #2b1d0f; }
+.bm-request :is(input, textarea) { background: #fffaf0; color: #2b1d0f; border-color: #c9b083; } .bm-request small { color: #7a5f3c; }
+.bm-request .bm-btn.primary { background: #8f2416; border-color: #8f2416; color: #fff7e6; justify-self: start; }
+.bm-two { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.bm-pick { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; } .bm-pick legend { color: #2b1d0f !important; font-size: .88rem; font-weight: 600; margin-bottom: 8px; padding: 0; }
+.bm-request .bm-pick label { display: block; position: relative; } .bm-pick input { position: absolute; opacity: 0; width: 1px !important; }
+.bm-pick span { color: #2b1d0f !important; display: block; background: #fffaf0; border: 1px solid #c9b083; border-radius: 10px; padding: 10px 14px; font-weight: 500; font-size: .92rem; cursor: pointer; }
+.bm-pick input:checked + span { background: #2b1d0f; border-color: #2b1d0f; color: #f6edd8 !important; } .bm-pick input:focus-visible + span { outline: 2px solid #8f2416; outline-offset: 2px; }
+#buying { display: grid; gap: 14px; } #buying[hidden] { display: none; }
+.bm-request select { background: #fffaf0; color: #2b1d0f; border-color: #c9b083; }
+.bm-hp { position: absolute !important; left: -9999px; }
+.bm-credit { margin-top: 40px !important; font-size: .78rem; color: var(--muted) !important; }
+</style>
+
+<script>
+// @ts-nocheck
+import { drawPoster, wording, posterSize, resetWidths, parseChosen, formatChosen } from '../../lib/bible-maps.js';
+
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const TOWNS = JSON.parse($('#bm-towns').textContent), bySlug = Object.fromEntries(TOWNS.map((t) => [t.slug, t]));
+const canvas = $('#poster'), frame = $('#frame'), lens = $('#lens'), statusEl = $('#status');
+const small = matchMedia('(max-width: 800px), (pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const q = new URLSearchParams(location.search);
+const pick = (k, list, d) => (list.includes(q.get(k)) ? q.get(k) : d);
+const S = {
+  town: bySlug[q.get('town')] ? q.get('town') : 'bethlehem-pa', style: pick('style', ['parchment', 'midnight', 'tekhelet', 'ink'], 'parchment'),
+  words: pick('words', ['he', 'jps', 'kjv', 'cite'], 'he'), refs: pick('refs', ['full', 'line', 'none'], 'full'),
+  layout: pick('layout', ['landscape', 'portrait'], 'landscape'), verses: formatChosen(parseChosen(q.get('verses'))), for: (q.get('for') || '').slice(0, 90),
+};
+const lead = q.get('lead');
+
+const cache = new Map(), get = (u) => { if (!cache.has(u)) cache.set(u, fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); })); return cache.get(u); };
+let fonts;
+const loadFonts = () => (fonts ||= Promise.race([
+  Promise.all([400, 500, 700, 900].flatMap((w) => ['Aa', 'אב'].map((t) => document.fonts.load(`${w} 40px 'Frank Ruhl Libre'`, t)))).then(resetWidths),
+  new Promise((r) => setTimeout(r, 5000)),
+]));
+
+// The poster is drawn large off screen (that is what the lens and the reading view look into) and
+// shown scaled to the page at the screen's own resolution, so the letters stay crisp.
+const master = document.createElement('canvas');
+let run = 0, showing = 0;
+async function show(final) {
+  const me = ++showing; if (frame.classList.contains('reading')) { canvas.width = master.width; canvas.height = master.height; canvas.getContext('2d').drawImage(master, 0, 0); return; }
+  const w = Math.min(master.width, Math.round((frame.clientWidth || 900) * Math.min(2, devicePixelRatio || 1))), h = Math.round((w * master.height) / master.width);
+  let src = master; if (final && window.createImageBitmap) try { src = await createImageBitmap(master, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }); } catch { /* drawImage below will do */ }
+  if (me !== showing) return;
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } const c = canvas.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(src, 0, 0, w, h);
+}
+async function render({ k = small ? 0.8 : 1.2, animate = !still } = {}) {
+  const target = master, me = ++run, t = bySlug[S.town], portrait = S.layout === 'portrait', key = t.place.toLowerCase();
+  const [verses, townMap, bibleMap] = await Promise.all([get(`/bible-maps/verses/${key}.json`), get(`/bible-maps/maps/${t.slug}.json`), get(`/bible-maps/maps/biblical-${key}.json`), loadFonts()]);
+  if (me !== run) return null;
+  const { W, H } = posterSize(portrait); target.width = Math.round(W * k); target.height = Math.round(H * k);
+  frame.classList.toggle('portrait', portrait);
+  let last = performance.now(), shown = 0;
+  const r = await drawPoster({
+    ctx: target.getContext('2d'), k, style: S.style, portrait, refs: S.refs, words: wording(verses, S.words, { chosen: S.verses }), town: t.town, state: t.state, place: t.place, he: t.he, bibleCaption: t.where, townMap, bibleMap, dedication: S.for, proof: true,
+    // Let the page breathe, and let people watch the scribe at work.
+    tick: async (n) => {
+      if (me !== run) return false;
+      if (performance.now() - last > (animate ? 14 : 60)) { if (n) statusEl.textContent = `Writing… ${n.toLocaleString()} letters`; if (performance.now() - shown > 90) { show(); shown = performance.now(); } await new Promise((f) => (document.hidden ? setTimeout(f) : requestAnimationFrame(f))); last = performance.now(); }
+      return me === run;
+    },
+  });
+  if (r) { show(true); statusEl.textContent = `${r.letters.toLocaleString()} letters of Scripture. ${matchMedia('(hover: hover)').matches ? 'Hover to magnify.' : ''}`; }
+  return r;
+}
+
+function sync() {
+  const t = bySlug[S.town];
+  if (!t.tanakh && S.words !== 'cite') S.words = 'kjv';
+  $('#town').value = S.town; $('#town-line').textContent = `${t.line}.`;
+  for (const id of ['words', 'style', 'refs', 'layout']) $$(`#${id} button`).forEach((b) => { const on = b.dataset.v === S[id]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (id === 'words') b.disabled = !t.tanakh && !['kjv', 'cite'].includes(b.dataset.v); });
+  $('#words-note').textContent = !t.tanakh ? `${t.place} is named only in the New Testament, so its verses are in the King James.` : S.words === 'cite' ? 'The streets spell out chapter and verse instead of the text.' : S.words === 'kjv' ? 'The full text of the verses.' : 'The full text of the verses, from the Hebrew Bible only.';
+  if (document.activeElement !== $('#for')) $('#for').value = S.for;
+  verseList();
+  const town = $('#ask [name=town]'); if (!town.dataset.touched) town.value = `${t.town}, ${t.state}`;
+}
+// Choosing verses. An empty choice means all of them, which is also what a plain link shows.
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let listed = '', usable = [];
+async function verseList() {
+  const t = bySlug[S.town], key = `${t.place}/${S.words}`, V = (await get(`/bible-maps/verses/${t.place.toLowerCase()}.json`)).v;
+  if (key !== `${bySlug[S.town].place}/${S.words}`) return; // the town changed while this loaded
+  const heb = S.words === 'he' || S.words === 'jps', on = parseChosen(S.verses);
+  usable = V.map((e, i) => i).filter((i) => !heb || !V[i].nt);
+  if (key !== listed) {
+    listed = key; const books = new Map(); for (const i of usable) { if (!books.has(V[i].b)) books.set(V[i].b, []); books.get(V[i].b).push(i); }
+    $('#v-list').innerHTML = [...books].map(([b, ids]) => `<fieldset><legend><label><input type="checkbox" data-book="${ids.join()}"> ${b}</label></legend>${ids.map((i) => { const e = V[i], he = S.words === 'he'; return `<label class="v"><input type="checkbox" data-v="${i}"><span><b>${heb && !e.nt ? `${e.hc}:${e.hv}` : `${e.c}:${e.v}`}</b> <span${he ? ' dir="rtl" lang="he"' : ''}>${esc(he ? e.h.replace(/יהוה/g, 'ה׳') : S.words === 'jps' ? e.j : e.k)}</span></span></label>`; }).join('')}</fieldset>`).join('');
+  }
+  const all = !usable.some((i) => on.has(i)); marks((i) => all || on.has(i));
+}
+function marks(is) {
+  $$('#v-list [data-v]').forEach((c) => { if (is) c.checked = is(+c.dataset.v); });
+  $$('#v-list [data-book]').forEach((c) => { const xs = c.dataset.book.split(',').map((i) => $(`#v-list [data-v="${i}"]`).checked), n = xs.filter(Boolean).length; c.checked = n === xs.length; c.indeterminate = n > 0 && n < xs.length; });
+  const n = $$('#v-list [data-v]:checked').length; $('#v-count').textContent = n === usable.length ? `all ${n}` : n ? `${n} of ${usable.length}` : 'pick at least one'; return n;
+}
+let picking; function picked() {
+  clearTimeout(picking); if (!marks()) return; // nothing chosen yet: leave the map as it is
+  picking = setTimeout(() => { const ids = $$('#v-list [data-v]:checked').map((c) => +c.dataset.v); set({ verses: ids.length === usable.length ? '' : formatChosen(new Set(ids)) }); }, 450);
+}
+$('#v-list').addEventListener('change', (e) => { if (e.target.dataset.book) for (const i of e.target.dataset.book.split(',')) $(`#v-list [data-v="${i}"]`).checked = e.target.checked; picked(); });
+$('.bm-quick').onclick = async (e) => {
+  const how = e.target.dataset.pick; if (!how) return; const t = bySlug[S.town], V = (await get(`/bible-maps/verses/${t.place.toLowerCase()}.json`)).v;
+  marks((i) => how === 'all' || (how === 'known' && t.known.includes(`${V[i].b} ${V[i].c}:${V[i].v}`))); picked();
+};
+function url(full) {
+  const p = new URLSearchParams({ town: S.town });
+  if (S.style !== 'parchment') p.set('style', S.style); if (S.words !== 'he') p.set('words', S.words); if (S.refs !== 'full') p.set('refs', S.refs); if (S.layout !== 'landscape') p.set('layout', S.layout); if (S.verses) p.set('verses', S.verses); if (S.for) p.set('for', S.for);
+  if (lead && !full) p.set('lead', lead);
+  return `${full ? location.origin : ''}/bible-maps?${p}`;
+}
+function set(patch) {
+  const was = bySlug[S.town]; if (patch.town && patch.town !== S.town) S.verses = ''; Object.assign(S, patch);
+  if (patch.town && !was.tanakh && bySlug[S.town].tanakh) S.words = 'he';
+  read(false); sync(); history.replaceState(null, '', url()); render().catch(fail);
+}
+const fail = () => { statusEl.textContent = 'The map didn’t load. Check your connection and try again.'; };
+
+$('#town').onchange = (e) => set({ town: e.target.value });
+for (const id of ['words', 'style', 'refs', 'layout']) $(`#${id}`).onclick = (e) => { const b = e.target.closest('button'); if (b && !b.disabled && S[id] !== b.dataset.v) set({ [id]: b.dataset.v }); };
+let typing; $('#for').oninput = (e) => { clearTimeout(typing); typing = setTimeout(() => set({ for: e.target.value.trim() }), 700); };
+$('#grid').onclick = (e) => { const a = e.target.closest('a[data-town]'); if (!a || e.metaKey || e.ctrlKey) return; e.preventDefault(); set({ town: a.dataset.town }); $('#stage').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); };
+
+// magnifier
+frame.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || frame.classList.contains('reading')) return;
+  const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, d = 260, dpr = Math.min(2, devicePixelRatio || 1);
+  if (x < 0 || y < 0 || x > b.width || y > b.height) { lens.hidden = true; return; }
+  lens.hidden = false; lens.style.left = `${x - d / 2}px`; lens.style.top = `${y - d / 2}px`;
+  if (lens.width !== d * dpr) lens.width = lens.height = d * dpr;
+  const s = master.width / b.width, src = d * 1.7, c = lens.getContext('2d'); // a few streets at a time
+  c.fillStyle = '#000'; c.fillRect(0, 0, lens.width, lens.height); c.imageSmoothingQuality = 'high'; c.drawImage(master, x * s - src / 2, y * s - src / 2, src, src, 0, 0, lens.width, lens.height);
+});
+frame.addEventListener('pointerleave', () => { lens.hidden = true; });
+function read(on, fx = 0.28, fy = 0.51) {
+  frame.classList.toggle('reading', on); lens.hidden = true; $('#zoom').textContent = on ? 'See the whole map' : 'Read the streets';
+  show(true); if (on) { canvas.style.width = `${master.width / Math.min(2, devicePixelRatio || 1) * 1.1}px`; frame.scrollLeft = canvas.offsetWidth * fx - frame.clientWidth / 2; frame.scrollTop = canvas.offsetHeight * fy - frame.clientHeight / 2; } else canvas.style.width = '';
+}
+$('#zoom').onclick = () => read(!frame.classList.contains('reading'), S.layout === 'portrait' ? 0.34 : 0.28, S.layout === 'portrait' ? 0.37 : 0.51);
+let drag = null, moved = 0;
+frame.addEventListener('pointerdown', (e) => { moved = 0; if (frame.classList.contains('reading') && e.pointerType === 'mouse') { drag = [e.clientX, e.clientY, frame.scrollLeft, frame.scrollTop]; frame.setPointerCapture(e.pointerId); } });
+frame.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag[0], dy = e.clientY - drag[1]; moved = Math.hypot(dx, dy); frame.scrollLeft = drag[2] - dx; frame.scrollTop = drag[3] - dy; });
+frame.addEventListener('pointerup', () => { drag = null; });
+frame.addEventListener('click', (e) => { if (moved > 5) return; const on = frame.classList.contains('reading'), b = canvas.getBoundingClientRect(); read(!on, (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); });
+
+$('#order').onclick = () => { const r = $('#ask [value=order]'); r.checked = true; $('#buying').hidden = false; $('#request').scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); setTimeout(() => $('#ask [name=name]').focus({ preventScroll: true }), still ? 0 : 600); };
+frame.addEventListener('contextmenu', (e) => e.preventDefault());
+$('#copy').onclick = async (e) => { const b = e.currentTarget; try { await navigator.clipboard.writeText(url(true)); b.textContent = 'Copied'; } catch { prompt('Copy this link', url(true)); } setTimeout(() => { b.textContent = 'Copy link'; }, 2000); };
+
+$('#ask [name=town]').oninput = (e) => { e.target.dataset.touched = '1'; };
+$('#ask').addEventListener('change', (e) => { if (e.target.name === 'interest') $('#buying').hidden = e.target.value === 'look'; });
+$('#ask').onsubmit = async (e) => {
+  e.preventDefault(); const f = e.target, msg = $('#ask-msg'), btn = f.querySelector('button'); btn.disabled = true; msg.textContent = 'Sending…';
+  try {
+    const r = await fetch('/api/bible-maps', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...Object.fromEntries(new FormData(f)), uses: new FormData(f).getAll('uses'), design: S, lead, src: q.get('src') }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error);
+    f.reset(); $('#buying').hidden = true; msg.textContent = 'Thank you. It’s on its way to me and I’ll write back soon.';
+  } catch (err) { msg.textContent = err.message || 'That didn’t send. Please try again.'; }
+  btn.disabled = false;
+};
+if (S.for) $('#ask [name=congregation]').value = S.for.replace(/^For (the )?/i, '');
+if (lead && !localStorage.getItem('bible-maps-owner')) fetch('/api/bible-maps', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ opened: lead }) }).catch(() => {});
+
+let sized; new ResizeObserver(() => { clearTimeout(sized); sized = setTimeout(() => master.width > 300 && show(true), 150); }).observe(frame);
+sync(); render().catch(fail);
+</script>
