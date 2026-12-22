@@ -2,6 +2,9 @@
 //
 //   node --experimental-strip-types scripts/og/generate.mjs [--all]
 //
+// Runs by itself on GitHub (.github/workflows/og-cards.yml) whenever a page lands on main,
+// including the daily daf game, and commits any new cards.
+//
 // Renders scripts/og/card.html with Playwright to public/og/auto/<route>.jpg (1200×630),
 // coloured by the page's Atlas constellation, and records each in src/data/og-auto.json,
 // which Layout.astro reads: a page that passes its own `image` keeps it, a page with a
@@ -13,7 +16,8 @@ import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { loadAtlas, CONSTELLATIONS } from '../../src/lib/atlas.ts';
 
-const require = createRequire(import.meta.url);
+// PW_DIR: where CI installed Playwright on its own (the repo doesn't depend on it)
+const require = createRequire(process.env.PW_DIR ? path.join(process.env.PW_DIR, 'noop.js') : import.meta.url);
 const { chromium } = require('playwright');
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const manifestPath = path.join(root, 'src/data/og-auto.json');
@@ -50,8 +54,11 @@ if (jobs.length) {
   }
   await browser.close();
 }
-// The site-wide default (home page, and any page without a card of its own).
-{
+// The site-wide default (home page, and any page without a card of its own). Its chip counts
+// the pages, so it is redrawn only when that count (or the template) changes.
+const defaultHash = crypto.createHash('sha1').update(String(stars.length) + fs.readFileSync(path.join(root, 'scripts/og/card.html'))).digest('hex').slice(0, 10);
+manifest.__default = defaultHash;
+if (all || old.__default !== defaultHash) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
   await page.goto('file://' + path.join(root, 'scripts/og/card.html'), { waitUntil: 'networkidle' });
@@ -66,6 +73,6 @@ if (jobs.length) {
   await browser.close();
 }
 // drop cards for pages that no longer exist
-for (const r of Object.keys(old)) if (!manifest[r]) fs.rmSync(path.join(outDir, r.slice(1) + '.jpg'), { force: true });
+for (const r of Object.keys(old)) if (!manifest[r] && r.startsWith('/')) fs.rmSync(path.join(outDir, r.slice(1) + '.jpg'), { force: true });
 fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 0) + '\n');
 console.log(`${stars.length} pages, ${jobs.length} cards rendered`);

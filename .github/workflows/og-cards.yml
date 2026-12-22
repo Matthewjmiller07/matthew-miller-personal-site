@@ -1,0 +1,67 @@
+# Link-preview cards (og:image) for new and changed pages.
+#
+# Runs scripts/og/generate.mjs, which draws a 1200x630 card for every page on the Atlas that
+# doesn't have an up-to-date one, and commits the new cards plus src/data/og-auto.json.
+# Triggers:
+# - a push to main that touches a page (the Mac mini's daf pushes, merged PRs, anything);
+# - the cloud "Daf Yomi game" workflow finishing: its push uses GITHUB_TOKEN, which doesn't
+#   start other workflows, so this catches those daf games;
+# - "Run workflow" by hand.
+# The commit has no [deploy], so cards go live with the nightly deploy like everything else.
+name: Link-preview cards
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/pages/**'
+      - 'src/lib/atlas.ts'
+      - 'scripts/og/**'
+  workflow_run:
+    workflows: ['Daf Yomi game']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: og-cards
+  cancel-in-progress: false
+
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright and Chromium (outside the repo)
+        run: |
+          npm install --prefix /tmp/pw --no-audit --no-fund playwright@1.63.0
+          /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Draw cards for new or changed pages
+        env:
+          PW_DIR: /tmp/pw
+        run: node --experimental-strip-types scripts/og/generate.mjs
+
+      - name: Commit new cards
+        run: |
+          git config user.name "og-card-bot"
+          git config user.email "matthewjmiller07+ogbot@gmail.com"
+          git add public/og/auto src/data/og-auto.json public/og-default.jpg
+          if git diff --cached --quiet; then echo "No new cards."; exit 0; fi
+          git commit -m "Link-preview cards for new pages"
+          for i in 1 2 3 4; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
