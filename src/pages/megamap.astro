@@ -48,6 +48,7 @@ import Layout from '../layouts/Layout.astro';
       <div class="hud tl">
         <button class="chip on" data-layer="bible">● Biblical names</button>
         <button class="chip p on" data-layer="old">● Old World names</button>
+        <button class="chip c on" id="orig-chip" title="Show the original UK towns and biblical sites">◎ Originals</button>
         <button class="chip c" id="arcs-chip">⟿ Arcs home</button>
         <button class="chip" data-jump="world">🌍 World</button>
         <button class="chip" data-jump="us">🇺🇸 US</button>
@@ -124,6 +125,8 @@ import Layout from '../layouts/Layout.astro';
               <a href="?parsha=Lech-Lecha">?parsha=Lech-Lecha</a>
               <a href="?book=Joshua&chapter=15&states=TN,AL">?book=Joshua&amp;chapter=15&amp;states=TN,AL</a>
               <a href="?layers=old&states=New+England">?layers=old&amp;states=New England</a>
+              <a href="?view=us">?view=us</a>
+              <a href="?view=us&layers=old">?view=us&amp;layers=old</a>
               <a href="?quiz=1">?quiz=1</a>
             </div>
             <details class="params">
@@ -138,6 +141,8 @@ import Layout from '../layouts/Layout.astro';
                 <tr><td>parsha</td><td>Any spelling: <code>Vayigash</code>, <code>Lech Lecha</code>, or <code>this-week</code></td></tr>
                 <tr><td>book, chapter</td><td><code>book=1 Kings&amp;chapter=9</code>. Chapter is optional.</td></tr>
                 <tr><td>tour</td><td><code>1</code> starts the namesake tour on load</td></tr>
+                <tr><td>originals</td><td><code>0</code> hides the original UK towns and biblical sites, so only the namesakes are mapped</td></tr>
+                <tr><td>view</td><td><code>us</code> is a shortcut for US towns only: <code>country=US&amp;originals=0</code></td></tr>
                 <tr><td>arcs</td><td><code>1</code> draws every arc home</td></tr>
                 <tr><td>quiz</td><td><code>1</code> opens Bible or Old World</td></tr>
               </table>
@@ -558,7 +563,7 @@ const findBook = (q) => {
 };
 
 /* ───────────── state ───────────── */
-const S = { layers: { bible: true, old: true }, testament: "all", refmode: "none", parsha: [], book: "", chapter: "", continent: "", countries: new Set(), states: new Set(), names: [], arcs: false };
+const S = { layers: { bible: true, old: true }, testament: "all", refmode: "none", parsha: [], book: "", chapter: "", continent: "", countries: new Set(), states: new Set(), names: [], arcs: false, originals: true };
 
 function refMatch(r) {
   if (S.refmode === "parsha" && S.parsha.length) {
@@ -648,6 +653,9 @@ function readURL() {
   if (p.get("states")) { S.states = parseStates(p.get("states")); if (S.states.size && !S.countries.size) S.countries = new Set(["US"]); }
   if (p.get("name")) S.names = p.get("name").split(",").map(normName).filter(Boolean);
   S.arcs = p.get("arcs") === "1";
+  // ?originals=0 maps only the namesakes (no UK towns or biblical sites); ?view=us = US towns only.
+  if (/^(0|no|off|false|hide)$/i.test(p.get("originals") || "")) S.originals = false;
+  if ((p.get("view") || "").toLowerCase() === "us") { S.originals = false; if (!S.countries.size) S.countries = new Set(["US"]); }
   return { tour: p.get("tour") === "1", quiz: p.get("quiz") === "1" };
 }
 function writeURL() {
@@ -661,6 +669,7 @@ function writeURL() {
   if (S.countries.size) p.set("country", [...S.countries].sort().join(","));
   if (S.states.size) p.set("states", [...S.states].sort().join(","));
   if (S.arcs) p.set("arcs", "1");
+  if (!S.originals) p.set("originals", "0");
   const qs = p.toString().replace(/%2C/g, ",").replace(/%20/g, "+");
   history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
 }
@@ -727,7 +736,7 @@ function render() {
   current = visible();
   L_towns.clearLayers(); L_orig.clearLayers(); L_arcs.clearLayers();
   const focus = S.names.length > 0;
-  const drawArcs = focus || S.arcs;
+  const drawArcs = S.originals && (focus || S.arcs);
   // Everything shares one canvas, so every circle and arc can be clicked (a second canvas on
   // top would swallow the clicks). Arcs go down first so the town circles sit above them.
   if (drawArcs) for (const { g, towns } of current.gs) for (const t of towns) {
@@ -743,6 +752,7 @@ function render() {
         .bindTooltip(`${flag(t.cc)} ${t.n}, ${where(t)} · ${g.kind === "bible" ? "📜 " + g.name : "🏰 " + (g.origins[0]?.label || g.name)}`, { direction: "top", offset: [0, -4] })
         .bindPopup(() => townPopup(t), { maxWidth: 320 }).addTo(L_towns);
     }
+    if (!S.originals) continue;
     if (!focus) for (const o of g.origins) {
       // Every original, always: UK towns pink-ringed, biblical sites cyan-ringed, amber centres.
       L.circleMarker(o.c, { renderer, radius: 4.2, color: COLOR[g.kind], weight: 1.5, fillColor: "#ffb84c", fillOpacity: 0.95 })
@@ -757,6 +767,7 @@ function render() {
     }
   }
   $("#arcs-chip").classList.toggle("on", S.arcs);
+  $("#orig-chip").classList.toggle("on", S.originals);
   if (fitNext) { fit(); fitNext = false; }
   renderStats(); renderDossier(); renderNames(); renderLeaders(); renderWhere(); renderStateTiles(); syncControls(); writeURL();
 }
@@ -773,7 +784,7 @@ function origPopup(g, o) {
 function fit() {
   map.invalidateSize();
   const pts = current.ts.map((t) => t.p);
-  for (const { g } of current.gs) for (const o of g.origins) pts.push(o.c);
+  if (S.originals) for (const { g } of current.gs) for (const o of g.origins) pts.push(o.c);
   if (!pts.length) return;
   if (pts.length === 1) return map.flyTo(pts[0], 9, { duration: 1 });
   map.flyToBounds(L.latLngBounds(pts), { padding: [50, 50], maxZoom: 9, duration: 1 });
@@ -950,7 +961,8 @@ function syncControls() {
   $("#ref-hint").innerHTML = hint;
 }
 $$("[data-layer]").forEach((b) => b.onclick = () => { S.layers[b.dataset.layer] = !S.layers[b.dataset.layer]; if (!S.layers.bible && !S.layers.old) S.layers[b.dataset.layer === "bible" ? "old" : "bible"] = true; render(); });
-$("#arcs-chip").onclick = () => { S.arcs = !S.arcs; render(); };
+$("#arcs-chip").onclick = () => { S.arcs = !S.arcs; if (S.arcs) S.originals = true; render(); };
+$("#orig-chip").onclick = () => { S.originals = !S.originals; if (!S.originals) S.arcs = false; fitNext = true; render(); };
 $$("#testament button").forEach((b) => b.onclick = () => { S.testament = b.dataset.v; render(); });
 $$("#refmode button").forEach((b) => b.onclick = () => {
   S.refmode = b.dataset.v;
