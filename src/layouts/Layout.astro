@@ -4,6 +4,7 @@ import Footer from '../components/Footer.astro';
 import NewsletterPopup from '../components/NewsletterPopup.astro';
 import { ViewTransitions } from 'astro:transitions';
 import '../styles/global.css'; // Handled by @layer base in global.css now
+import ogAuto from '../data/og-auto.json'; // per-page link-preview cards (scripts/og/generate.mjs)
 
 export interface Props {
   title?: string;
@@ -27,11 +28,15 @@ const {
 const siteTitleBase = 'Matthew Miller';
 const siteTagline = 'AI, Automation, Analytics | Jewish Studies';
 const defaultDescription = `Personal site of ${siteTitleBase} - Principal Analyst in AI, Automation, and Analytics, and Jewish Studies Aficionado. Explore tech insights, Jewish studies projects, and media appearances.`;
-const defaultOgImage = '/og-default.jpg'; // 1200x630
+const defaultOgImage = '/og-default.jpg?v=2'; // 1200x630
 
 const title = pageSpecificTitle ? `${pageSpecificTitle} | ${siteTitleBase}` : `${siteTitleBase} | ${siteTagline}`;
 const description = pageSpecificDescription || defaultDescription;
-const ogImage = `https://theothermatthewmiller.com${pageSpecificImage || defaultOgImage}`;
+// A page's own image wins; then its generated card (scripts/og/generate.mjs); then the default.
+const route = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const autoCard = (ogAuto as Record<string, string>)[route] ? `/og/auto${route}.jpg?v=${(ogAuto as Record<string, string>)[route]}` : null;
+const ogImage = `https://theothermatthewmiller.com${pageSpecificImage || autoCard || defaultOgImage}`;
+const ogIsCard = !pageSpecificImage || pageSpecificImage === '/og/megamap.jpg';
 const ogUrl = `https://theothermatthewmiller.com${Astro.url.pathname}${Astro.url.search}`;
 ---
 
@@ -63,6 +68,8 @@ const ogUrl = `https://theothermatthewmiller.com${Astro.url.pathname}${Astro.url
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:image" content={ogImage} />
+    {ogIsCard && <meta property="og:image:width" content="1200" />}
+    {ogIsCard && <meta property="og:image:height" content="630" />}
     <meta property="og:image:alt" content={pageSpecificImageAlt || description} />
     <meta property="og:url" content={ogUrl} />
     <meta property="og:site_name" content={siteTitleBase} />
