@@ -171,7 +171,8 @@ function clearRuns(roads, x0, y0, size) {
 
 /**
  * Draw a poster. Async: it yields to `tick` so the page can show the writing as it happens.
- * o: { ctx, k, style, portrait, refs: 'none'|'line'|'full', words, town, state, place, he, townMap, bibleMap, dedication, tick }
+ * o: { ctx, k, style, portrait, refs: 'none'|'line'|'full', words, town, state, place, he, townMap, bibleMap, dedication, proof, tick }
+ * proof: watermark it. The public page only ever shows proofs; print files are made from the tracker.
  */
 export async function drawPoster(o) {
   const { ctx, k } = o, S = STYLES[o.style] || STYLES.parchment, L = layoutFor(o.portrait), { W, H, R } = L;
@@ -297,6 +298,11 @@ export async function drawPoster(o) {
     y -= 6;
   }
   if (o.refs !== 'none') text(intro, W / 2, y, 27, S.ink, { wt: 500 });
+  if (o.proof) {
+    ctx.save(); ctx.scale(k, k); ctx.fillStyle = lighten(S.major, 0.15); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `700 54px ${FONT}`;
+    for (const [cx, cy] of [L.A, L.B]) for (const d of [-420, -140, 140, 420]) { ctx.save(); ctx.translate(cx, cy + d); ctx.rotate(-0.42); ctx.fillText('PROOF    theothermatthewmiller.com    PROOF', 0, 0); ctx.restore(); }
+    ctx.restore();
+  }
   return { letters: sc.letters, miles: mi };
 }
 export const posterSize = (portrait) => { const { W, H } = layoutFor(portrait); return { W, H }; };

@@ -7,6 +7,7 @@ import towns from '../../data/bible-maps/towns.json';
 
 <Layout title="Bible Maps leads" description="Private." noTransitions>
   <meta slot="head" name="robots" content="noindex, nofollow" />
+  <link slot="head" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <div class="bt">
     <header><div><h1>Bible Maps leads</h1><p id="sum"></p></div><div class="bt-top" id="top" hidden><button type="button" id="addbtn">Add a lead</button><button type="button" id="csv">Export CSV</button></div></header>
     <form id="login" hidden><label>Passcode<input type="password" name="pass" autocomplete="current-password" required></label><button class="go">Open</button><p id="login-msg" role="status"></p></form>
@@ -45,6 +46,7 @@ import towns from '../../data/bible-maps/towns.json';
 .bt-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-bottom: 20px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
 .bt-filters { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 10px; } .bt-filters label { white-space: nowrap; color: var(--muted); } @media (max-width: 860px) { .bt-filters { grid-template-columns: 1fr 1fr; } .bt-filters > :first-child { grid-column: 1 / -1; } }
 #count { font-size: .86rem; margin-bottom: 10px; }
+.tag { font: 700 .72rem Inter, sans-serif; border-radius: 5px; padding: 3px 7px; margin-right: 6px; background: #3a4254; color: #dfe5f0; } .tag.HOT { background: #d9432f; color: #fff; } .tag.WARM { background: var(--gold); color: #1c1405; }
 .ld { border-top: 1px solid var(--line); padding: 14px 0; display: grid; gap: 10px 22px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.1fr); } @media (max-width: 860px) { .ld { grid-template-columns: 1fr; } }
 .ld b { font-size: 1.02rem; } .ld .m { color: var(--muted); font-size: .84rem; line-height: 1.55; overflow-wrap: anywhere; } .ld .m a { color: var(--gold); } .ld .row { display: flex; gap: 6px; flex-wrap: wrap; } .ld .col { display: grid; gap: 7px; align-content: start; } .ld .two { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .ld .warn { color: #f3a683; font-size: .82rem; } .ld .hot { color: #7fd99a; font-size: .84rem; } .ld .saved { color: #7fd99a; font-size: .8rem; min-height: 1em; }
@@ -52,6 +54,7 @@ import towns from '../../data/bible-maps/towns.json';
 
 <script>
 // @ts-nocheck
+import { drawPoster, wording, posterSize, resetWidths } from '../../lib/bible-maps.js';
 const $ = (s, r = document) => r.querySelector(s), TOWNS = Object.fromEntries(JSON.parse($('#bt-towns').textContent).map((t) => [t.slug, t]));
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KEY = 'bible-maps-pass'; let pass = sessionStorage.getItem(KEY) || '', leads = [], reqs = [], statuses = [], shown = 60;
@@ -59,12 +62,12 @@ const api = async (body) => { const r = await fetch('/api/bible-maps-tracker', {
 const jewish = (l) => l.tradition === 'Jewish', safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 
 function link(l) {
-  const t = TOWNS[l.town_slug], p = new URLSearchParams({ town: l.town_slug, words: jewish(l) && t.tanakh ? 'he' : 'kjv', for: `For ${l.name}`.slice(0, 90), lead: l.id });
+  const t = TOWNS[l.town_slug], p = new URLSearchParams({ town: l.town_slug, words: jewish(l) && t.tanakh ? 'he' : 'kjv', for: `For ${l.name}`.slice(0, 90), lead: l.id, src: 'email' });
   return `${location.origin}/bible-maps?${p}`;
 }
 function draft(l) {
   const t = TOWNS[l.town_slug], who = l.clergy_name ? `${l.clergy_title || (jewish(l) ? 'Rabbi' : 'Pastor')} ${l.clergy_name.split(' ').pop()}` : jewish(l) ? 'Rabbi' : 'Pastor';
-  return { subject: `${t.town}, written in the verses that name it`, body: `Dear ${who},\n\nI made a map of ${t.town} for ${l.name}. It sets your town beside the biblical ${t.place}, at the same scale, and every street is written in the ${jewish(l) && t.tanakh ? 'Hebrew ' : ''}verses that name it:\n\n${link(l)}\n\nYou can zoom in and read the streets, and download it free. If you'd like one printed for your lobby or study, or as a gift, just reply.\n\nMatthew Miller\ntheothermatthewmiller.com\n\nIf you'd rather not hear from me again, reply and say so and I won't write again.` };
+  return { subject: `${t.town}, written in the verses that name it`, body: `Dear ${who},\n\nI made a map of ${t.town} for ${l.name}. It sets your town beside the biblical ${t.place}, at the same scale, and every street is written in the ${jewish(l) && t.tanakh ? 'Hebrew ' : ''}verses that name it:\n\n${link(l)}\n\nYou can zoom in and read the streets. If you'd like one printed for your lobby or study, or as a gift, there's a short form on the page, or just reply.\n\nMatthew Miller\ntheothermatthewmiller.com\n\nIf you'd rather not hear from me again, reply and say so and I won't write again.` };
 }
 function filtered() {
   const q = $('#f-q').value.toLowerCase().trim(), t = $('#f-town').value, d = $('#f-trad').value, s = $('#f-status').value, e = $('#f-email').checked;
@@ -81,17 +84,31 @@ function draw() {
   $('#list').innerHTML = L.slice(0, shown).map((l) => { const t = TOWNS[l.town_slug], w = safeUrl(l.website); return `<article class="ld" data-id="${l.id}">
     <div class="col"><b>${esc(l.name)}</b><div class="m">${esc(l.tradition)}, ${esc(t.town)}, ${t.state}<br>${esc(l.address)}${l.address ? '<br>' : ''}${l.phone ? `<a href="tel:${esc(l.phone)}">${esc(l.phone)}</a> ` : ''}${l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a> ` : ''}${w ? `<a href="${esc(w)}" target="_blank" rel="noopener noreferrer">Website</a>` : ''}</div>
       ${jewish(l) && !t.tanakh ? `<div class="warn">${esc(t.place)} appears only in the New Testament. Not a fit for a synagogue as it stands.</div>` : ''}${l.opens ? `<div class="hot">Opened their map ${l.opens} time${l.opens > 1 ? 's' : ''}, last ${new Date(l.last_opened_at).toLocaleDateString()}</div>` : ''}
-      <div class="row"><a class="b" href="${esc(link(l))}" target="_blank">Their map</a><button data-a="email">Copy email</button>${l.email ? '<button data-a="mail">Open in mail</button>' : ''}</div></div>
+      <div class="row"><a class="b" href="${esc(link(l))}" target="_blank">Their map</a><button data-a="email">Copy email</button><button data-a="print">Print file</button>${l.email ? '<button data-a="mail">Open in mail</button>' : ''}</div></div>
     <div class="col"><div class="two"><select data-f="status" aria-label="Status">${statuses.map((s) => `<option${s === l.status ? ' selected' : ''}>${s}</option>`).join('')}</select><input type="date" data-f="contacted_at" aria-label="Contacted on" value="${esc(l.contacted_at)}"></div>
       <div class="two"><input data-f="clergy_name" placeholder="${jewish(l) ? 'Rabbi' : 'Minister'}’s name" value="${esc(l.clergy_name)}"><input data-f="email" type="email" placeholder="Email" value="${esc(l.email)}"></div><div class="saved" role="status"></div></div>
     <div class="col"><input data-f="next_step" placeholder="Next step" value="${esc(l.next_step)}"><textarea data-f="notes" rows="2" placeholder="Notes">${esc(l.notes)}</textarea></div></article>`; }).join('');
 }
 function requests() {
-  $('#reqs').innerHTML = reqs.length ? `<h2>Requests from the page</h2>${reqs.map((r) => { const d = r.design || {}; return `<article class="${r.handled ? 'done' : ''}"><b>${esc(r.name)}${r.role ? `, ${esc(r.role)}` : ''}${r.congregation ? `, ${esc(r.congregation)}` : ''}</b><div class="m">${esc(r.town)} · <a href="mailto:${esc(r.email)}" style="color:var(--gold)">${esc(r.email)}</a> · ${new Date(r.created_at).toLocaleString()}</div>${r.note ? `<div>${esc(r.note)}</div>` : ''}<div class="row"><a class="b" target="_blank" href="/bible-maps?${esc(new URLSearchParams(d))}">Their design</a> <button data-r="${r.id}">${r.handled ? 'Reopen' : 'Mark handled'}</button></div></article>`; }).join('')}` : '';
+  $('#reqs').innerHTML = reqs.length ? `<h2>Requests from the page</h2>${reqs.map((r) => { const d = r.design || {}; return `<article class="${r.handled ? 'done' : ''}"><b><i class="tag ${esc(r.tag)}">${esc(r.tag)}</i> ${esc(r.name)}${r.role ? `, ${esc(r.role)}` : ''}${r.congregation ? `, ${esc(r.congregation)}` : ''}</b><div class="m">${esc(r.town)} · <a href="mailto:${esc(r.email)}" style="color:var(--gold)">${esc(r.email)}</a> · ${new Date(r.created_at).toLocaleString()}</div>${[r.uses?.join(', '), r.quantity && `${r.quantity} print(s)`, r.timing, r.src && `from ${r.src}`].filter(Boolean).length ? `<div class="m">${esc([r.uses?.join(', '), r.quantity && `${r.quantity} print(s)`, r.timing, r.src && `from ${r.src}`].filter(Boolean).join(' · '))}</div>` : ''}${r.note ? `<div>${esc(r.note)}</div>` : ''}<div class="row"><a class="b" target="_blank" href="/bible-maps?${esc(new URLSearchParams(d))}">Their design</a> <button data-p="${r.id}">Print file</button> <button data-r="${r.id}">${r.handled ? 'Reopen' : 'Mark handled'}</button></div></article>`; }).join('')}` : '';
+}
+// The clean, full-size file (24×18 or 18×24 in at 300 dpi). Only made here; the public page shows watermarked proofs.
+async function printFile(d, btn) {
+  const label = btn.textContent, t = TOWNS[d.town] || TOWNS['bethlehem-pa'], key = t.place.toLowerCase(), j = (u) => fetch(u).then((r) => r.json());
+  btn.disabled = true; btn.textContent = 'Drawing…';
+  try {
+    await Promise.all([400, 500, 700, 900].flatMap((w) => ['Aa', 'אב'].map((x) => document.fonts.load(`${w} 40px 'Frank Ruhl Libre'`, x)))); resetWidths();
+    const [verses, townMap, bibleMap] = await Promise.all([j(`/bible-maps/verses/${key}.json`), j(`/bible-maps/maps/${t.slug}.json`), j(`/bible-maps/maps/biblical-${key}.json`)]);
+    const portrait = d.layout === 'portrait', { W, H } = posterSize(portrait), c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
+    await drawPoster({ ctx: c.getContext('2d'), k: 2, style: d.style || 'parchment', portrait, refs: d.refs || 'full', words: wording(verses, d.words || (t.tanakh ? 'he' : 'kjv')), town: t.town, state: t.state, place: t.place, he: t.he, bibleCaption: t.where, townMap, bibleMap, dedication: d.for || '' });
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png')); if (!blob) throw new Error();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `bible-map-${t.slug}-${d.style || 'parchment'}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); btn.textContent = 'Saved';
+  } catch { btn.textContent = 'Didn’t work'; }
+  btn.disabled = false; setTimeout(() => { btn.textContent = label; }, 3000);
 }
 async function open() {
   try {
-    const j = await api(); ({ leads, statuses } = j); reqs = j.requests; sessionStorage.setItem(KEY, pass); localStorage.setItem('bible-maps-owner', '1');
+    const j = await api(); ({ leads, statuses } = j); const heat = { HOT: 0, WARM: 1, NEW: 2, CURIOUS: 3 }; reqs = j.requests.sort((a, b) => a.handled - b.handled || heat[a.tag] - heat[b.tag]); sessionStorage.setItem(KEY, pass); localStorage.setItem('bible-maps-owner', '1');
     $('#login').hidden = true; $('#app').hidden = $('#top').hidden = false;
     $('#f-status').innerHTML = '<option value="">Any status</option>' + statuses.map((s) => `<option>${s}</option>`).join('');
     $('#f-trad').innerHTML = '<option value="">All traditions</option>' + [...new Set(leads.map((l) => l.tradition).filter(Boolean))].sort().map((s) => `<option>${esc(s)}</option>`).join('');
@@ -111,10 +128,11 @@ $('#list').addEventListener('change', async (e) => {
 $('#list').addEventListener('click', async (e) => {
   const a = e.target.dataset.a; if (!a) return; const l = leads.find((x) => x.id === e.target.closest('.ld').dataset.id), d = draft(l);
   if (l.status === 'Do not contact') return alert('This congregation asked not to be contacted.');
+  if (a === 'print') return printFile(Object.fromEntries(new URL(link(l)).searchParams), e.target);
   if (a === 'mail') location.href = `mailto:${encodeURIComponent(l.email)}?subject=${encodeURIComponent(d.subject)}&body=${encodeURIComponent(d.body)}`;
   else { try { await navigator.clipboard.writeText(`Subject: ${d.subject}\n\n${d.body}`); e.target.textContent = 'Copied'; } catch { prompt('Copy this', d.body); } }
 });
-$('#reqs').addEventListener('click', async (e) => { const id = e.target.dataset.r; if (!id) return; const r = reqs.find((x) => x.id === id); try { await api({ request: id, handled: !r.handled }); r.handled = !r.handled; stats(); requests(); } catch (err) { alert(err.message); } });
+$('#reqs').addEventListener('click', async (e) => { const pid = e.target.dataset.p; if (pid) return printFile(reqs.find((x) => x.id === pid).design || {}, e.target); const id = e.target.dataset.r; if (!id) return; const r = reqs.find((x) => x.id === id); try { await api({ request: id, handled: !r.handled }); r.handled = !r.handled; stats(); requests(); } catch (err) { alert(err.message); } });
 $('#csv').onclick = () => {
   const cols = ['name', 'tradition', 'clergy_name', 'town_slug', 'address', 'phone', 'email', 'website', 'status', 'contacted_at', 'next_step', 'notes', 'opens'];
   const cell = (v) => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s) && !/^\+\d+$/.test(s)) s = `'${s}`; return `"${s.replace(/"/g, '""')}"`; };
