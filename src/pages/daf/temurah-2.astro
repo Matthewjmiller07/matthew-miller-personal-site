@@ -1,0 +1,367 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/temurah-2.json';
+const seen = new Set();
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary' && !seen.has(l.work) && seen.add(l.work)).slice(0, 5);
+const sefaria = (r) => `https://www.sefaria.org/${encodeURIComponent(r.replace(/ /g, '_'))}`;
+---
+
+<Layout
+  title="Animal for Animal: Daf Yomi Game for Temurah 2"
+  description="Temurah 2: drag an ordinary sheep into the right pen to rule whose swap makes it holy, spend the three times the Torah says 'his offering' the way Rabbi Meir and Rabbi Yehuda do, and turn the arrow between swapping and leaning."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700;900&display=swap" />
+
+  <style is:global>
+    .tm { --night:#17150f; --stone:#24211a; --wall:#4a4433; --wool:#efe6d2; --fleece:#b8ad94; --gold:#e8c15c; --olive:#9cbf7e; --rust:#e48b6a; background: radial-gradient(ellipse at top, #2a251a 0%, var(--night) 60%); min-height: 100vh; }
+    .tm .frank { font-family: 'Frank Ruhl Libre', serif; }
+    .tm .he { font-family: 'Frank Ruhl Libre', serif; direction: rtl; unicode-bidi: isolate; }
+    .tm .c-ink { color: var(--wool) !important; } .tm .c-dim { color: var(--fleece) !important; } .tm .c-gold { color: var(--gold) !important; }
+    .tm a.ref { color: var(--gold) !important; text-decoration: underline; text-underline-offset: 3px; }
+    .tm section { padding: 2.75rem 0; border-top: 1px dashed var(--wall); }
+    .tm .btn { border: 1px solid var(--wall); border-radius: .4rem; padding: .6rem .9rem; line-height: 1.45; color: var(--wool) !important; background: var(--stone); text-align: start; cursor: pointer; }
+    .tm .btn:hover:not(:disabled) { border-color: var(--gold); }
+    .tm .btn:disabled { cursor: default; opacity: .6; }
+    .tm .btn.go { background: var(--gold); border-color: var(--gold); color: var(--night) !important; font-weight: 700; }
+    .tm .btn.ok { border-color: var(--olive); opacity: 1; } .tm .btn.bad { border-color: var(--rust); opacity: 1; }
+    .tm button:focus-visible, .tm a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    .tm .say { margin-top: 1rem; line-height: 1.7; color: var(--wool) !important; }
+    .tm .say b.y { color: var(--olive); } .tm .say b.n { color: var(--rust); }
+
+    /* the fold */
+    .tm .fold { position: relative; background: repeating-linear-gradient(90deg, #2b2719 0 38px, #29251a 38px 76px); border: 10px solid var(--wall); border-radius: .6rem; padding: 1.1rem; touch-action: none; }
+    .tm .yard { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: end; min-height: 9.5rem; }
+    .tm .beast { display: flex; flex-direction: column; align-items: center; gap: .3rem; user-select: none; }
+    .tm .beast svg { width: 7rem; height: 5.5rem; overflow: visible; }
+    .tm .beast small { color: var(--fleece) !important; font-size: .8rem; text-align: center; }
+    .tm .halo { fill: none; stroke: var(--gold); stroke-width: 3; opacity: 0; transition: opacity .7s; }
+    .tm .holy .halo { opacity: 1; }
+    .tm .holy .glow { filter: drop-shadow(0 0 10px rgba(232,193,92,.75)); }
+    .tm #sheep { cursor: grab; border: 0; background: none; padding: .2rem; border-radius: .5rem; transition: transform .35s ease; }
+    .tm #sheep.drag { cursor: grabbing; transition: none; z-index: 5; position: relative; }
+    .tm #sheep:disabled { cursor: default; }
+    .tm .card { background: #f3ead4; color: #2a2316 !important; border-radius: .35rem; padding: .8rem 1rem; box-shadow: 0 6px 0 #8a7c58; margin: .5rem 0 1rem; }
+    .tm .card * { color: #2a2316 !important; }
+    .tm .pens { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin-top: 1rem; }
+    .tm .pen { min-height: 5.5rem; border: 3px dashed var(--wall); border-radius: .45rem; background: rgba(0,0,0,.25); color: var(--wool) !important; padding: .55rem; font-size: .92rem; line-height: 1.35; cursor: pointer; text-align: center; }
+    .tm .pen b { display: block; font-size: 1.05rem; }
+    .tm .pen.hot { border-color: var(--gold); background: rgba(232,193,92,.12); }
+    .tm .pen.ok { border-style: solid; border-color: var(--olive); } .tm .pen.bad { border-style: solid; border-color: var(--rust); }
+    .tm .pen:disabled { cursor: default; }
+    .tm .stamp { display: inline-block; margin-top: .5rem; padding: .2rem .7rem; border: 3px double var(--rust); color: var(--rust) !important; transform: rotate(-4deg); font-size: 1.2rem; }
+
+    /* coins */
+    .tm .coins { display: flex; gap: .8rem; flex-wrap: wrap; margin: 1rem 0; }
+    .tm .coin { width: 5.2rem; height: 5.2rem; border-radius: 50%; border: 3px solid #a8842f; background: radial-gradient(circle at 35% 30%, #f6dd8f, #c99b35 70%); color: #3b2a07 !important; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; box-shadow: 0 4px 0 #6f561d; }
+    .tm .coin span { color: #3b2a07 !important; } .tm .coin .he { font-size: 1.15rem; font-weight: 700; }
+    .tm .coin small { font-size: .7rem; }
+    .tm .coin.sel { outline: 3px solid var(--wool); outline-offset: 3px; transform: translateY(-3px); }
+    .tm .coin.spent { opacity: .25; cursor: default; }
+    .tm .slots { display: grid; gap: .55rem; }
+    .tm .slot { display: flex; gap: .7rem; align-items: center; border: 1px solid var(--wall); border-radius: .4rem; padding: .55rem .8rem; background: var(--stone); color: var(--wool) !important; cursor: pointer; text-align: start; min-height: 3.4rem; }
+    .tm .slot .dot { width: 2.3rem; height: 2.3rem; flex: none; border-radius: 50%; border: 2px dashed var(--wall); display: flex; align-items: center; justify-content: center; font-size: .75rem; color: #3b2a07 !important; }
+    .tm .slot.filled .dot { border: 2px solid #a8842f; background: radial-gradient(circle at 35% 30%, #f6dd8f, #c99b35 70%); }
+    .tm .slot.ok { border-color: var(--olive); } .tm .slot.bad { border-color: var(--rust); }
+    .tm .tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .tm .tab[aria-pressed="true"] { border-color: var(--gold); background: #3a3220; }
+
+    /* arrow */
+    .tm .hekesh { display: grid; grid-template-columns: 1fr auto 1fr; gap: .6rem; align-items: center; margin-top: 1rem; }
+    .tm .node { border: 2px solid var(--wall); border-radius: .5rem; padding: .8rem; text-align: center; background: var(--stone); }
+    .tm .node.src { border-color: var(--gold); }
+    .tm .arrow { font-size: 2.2rem; width: 4.2rem; height: 4.2rem; border-radius: 50%; border: 2px solid var(--gold); background: var(--night); color: var(--gold) !important; cursor: pointer; transition: transform .45s cubic-bezier(.3,1.4,.5,1); }
+    .tm .arrow.flip { transform: rotate(180deg); }
+    @media (max-width: 560px) { .tm .pens { grid-template-columns: 1fr; } .tm .pen { min-height: 3.6rem; } }
+    @media (prefers-reduced-motion: reduce) { .tm *, .tm *::before { transition: none !important; animation: none !important; } }
+  </style>
+
+  <main class="tm">
+    <div class="max-w-3xl mx-auto px-4 py-10">
+      <p class="c-dim"><a class="ref" href="/daf/">Daf Yomi Arcade</a>, <span class="he">תמורה ב׳</span></p>
+      <h1 class="frank text-5xl md:text-6xl font-black mt-4 c-ink">Animal for Animal</h1>
+      <p class="he text-2xl md:text-3xl mt-4 c-gold">וְאִם הָמֵר יָמִיר בְּהֵמָה בִּבְהֵמָה וְהָיָה הוּא וּתְמוּרָתוֹ יִהְיֶה קֹּדֶשׁ</p>
+      <p class="c-dim mt-1">“And if he does substitute animal for animal, then both it and its substitute shall be holy” (<a class="ref" href="https://www.sefaria.org/Leviticus.27.10" target="_blank" rel="noopener">Leviticus 27:10</a>).</p>
+      <p class="c-ink mt-5 leading-relaxed">A lamb has been set aside as an offering. Someone points at an ordinary sheep and says “this one instead.” The Torah forbids it, but if it happens, it doesn’t work as a swap. Nothing goes back to ordinary. The new animal becomes holy too, the old one stays holy, and the swapper is flogged.</p>
+      <p class="c-ink mt-3 leading-relaxed">Tractate Temurah opens with the obvious next question: whose words can do that?</p>
+      <p class="mt-4 c-dim">Score: <span id="score" class="c-gold font-bold">0</span> of <span id="max">0</span></p>
+
+      <section aria-labelledby="s1">
+        <h2 id="s1" class="frank text-3xl font-bold c-ink">“Everyone swaps”?</h2>
+        <p class="he text-xl mt-3 c-gold">הַכֹּל מְמִירִין… לֹא שֶׁאָדָם רַשַּׁאי לְהָמִיר</p>
+        <p class="c-ink mt-2 leading-relaxed">The mishna opens “Everyone substitutes, men and women alike,” then adds, “not that a person is permitted to substitute.” The Gemara asks how both can be true. How does Rav Yehuda read the first line?</p>
+        <div class="grid gap-2 mt-4" id="read"></div>
+        <div id="rfb" class="say" aria-live="polite"></div>
+      </section>
+
+      <section aria-labelledby="s2">
+        <h2 id="s2" class="frank text-3xl font-bold c-ink">The swap pen</h2>
+        <p class="c-dim mt-2 leading-relaxed">A swapper says “this sheep instead of that lamb.” Drag the sheep into the pen for the ruling, or tap a pen. Where the Sages disagree, the card says whose view to follow.</p>
+        <div class="fold mt-5" id="fold">
+          <div class="card" aria-live="polite"><p class="text-xs uppercase tracking-widest font-bold" id="cnum"></p><p class="font-bold text-lg mt-1" id="cwho"></p><p class="mt-1 leading-relaxed" id="cset"></p></div>
+          <div class="yard">
+            <div class="beast holy" id="lamb">
+              <svg viewBox="0 0 120 90" aria-hidden="true"><ellipse class="halo" cx="60" cy="10" rx="22" ry="6"/><g class="glow"><ellipse cx="58" cy="50" rx="34" ry="22" fill="#f4ecd8"/><circle cx="28" cy="38" r="8" fill="#f4ecd8"/><circle cx="44" cy="32" r="10" fill="#f4ecd8"/><circle cx="66" cy="30" r="11" fill="#f4ecd8"/><circle cx="86" cy="36" r="9" fill="#f4ecd8"/><ellipse cx="96" cy="44" rx="11" ry="9" fill="#3d3628"/><rect x="34" y="66" width="5" height="16" fill="#3d3628"/><rect x="50" y="68" width="5" height="16" fill="#3d3628"/><rect x="66" y="68" width="5" height="16" fill="#3d3628"/><rect x="80" y="66" width="5" height="16" fill="#3d3628"/></g></svg>
+              <small>The consecrated lamb</small>
+            </div>
+            <div class="beast" id="sbox">
+              <button id="sheep" aria-label="The ordinary sheep. Drag it into a pen, or use the pen buttons below.">
+                <svg viewBox="0 0 120 90" aria-hidden="true"><ellipse class="halo" cx="60" cy="10" rx="22" ry="6"/><g class="glow"><ellipse cx="58" cy="50" rx="34" ry="22" fill="#cfc4ab"/><circle cx="28" cy="38" r="8" fill="#cfc4ab"/><circle cx="44" cy="32" r="10" fill="#cfc4ab"/><circle cx="66" cy="30" r="11" fill="#cfc4ab"/><circle cx="86" cy="36" r="9" fill="#cfc4ab"/><ellipse cx="96" cy="44" rx="11" ry="9" fill="#3d3628"/><rect x="34" y="66" width="5" height="16" fill="#3d3628"/><rect x="50" y="68" width="5" height="16" fill="#3d3628"/><rect x="66" y="68" width="5" height="16" fill="#3d3628"/><rect x="80" y="66" width="5" height="16" fill="#3d3628"/></g></svg>
+              </button>
+              <small id="slabel">An ordinary sheep</small>
+            </div>
+          </div>
+          <div class="pens" id="pens">
+            <button class="pen" data-v="holy"><b>Both holy</b>The swap takes effect</button>
+            <button class="pen" data-v="none"><b>Stays ordinary</b>The words do nothing</button>
+            <button class="pen" data-v="open"><b>Left open</b>The daf asks and doesn’t settle it</button>
+          </div>
+        </div>
+        <div id="pfb" class="say" aria-live="polite"></div>
+        <button id="pnext" class="btn go mt-4" hidden>Next swapper</button>
+      </section>
+
+      <section aria-labelledby="s3">
+        <h2 id="s3" class="frank text-3xl font-bold c-ink">Three times “his offering”</h2>
+        <p class="c-ink mt-2 leading-relaxed">Before an offering is slaughtered, its owner leans his hands on its head (<em>semikha</em>). The peace-offering passage says <span class="he">קׇרְבָּנוֹ</span>, “his offering,” three times next to that leaning. Each one is a coin that teaches something. Pick a Sage, then spend his three coins: tap a coin, then the lesson it buys. Leave a lesson empty if that Sage doesn’t learn it.</p>
+        <div class="tabs mt-4" id="tabs" role="group" aria-label="Choose a Sage"></div>
+        <p id="sintro" class="c-dim mt-3 leading-relaxed"></p>
+        <div class="coins" id="coins"></div>
+        <div class="slots" id="slots"></div>
+        <div class="flex flex-wrap gap-3 mt-4"><button id="ccheck" class="btn go">Check the purse</button><button id="cclear" class="btn">Take the coins back</button></div>
+        <div id="cfb" class="say" aria-live="polite"></div>
+      </section>
+
+      <section aria-labelledby="s4">
+        <h2 id="s4" class="frank text-3xl font-bold c-ink">Which way does the arrow run?</h2>
+        <p class="c-ink mt-2 leading-relaxed">Both Sages tie the start of an offering’s life (swapping it) to its end (leaning on it before slaughter), so an heir can do both or neither. They disagree about which end has the verse and which end is learned from it. Point the arrow from the source to what it teaches, then lock it in.</p>
+        <p id="hwho" class="c-gold font-bold mt-5"></p>
+        <div class="hekesh">
+          <div class="node" id="nA"><p class="c-ink font-bold">The start</p><p class="c-dim text-sm">Can an heir swap?</p><p class="he c-gold mt-1">תְּמוּרָה</p></div>
+          <button class="arrow" id="arrow" aria-label="Arrow points from the start to the end. Tap to flip.">→</button>
+          <div class="node" id="nB"><p class="c-ink font-bold">The end</p><p class="c-dim text-sm">Does an heir lean?</p><p class="he c-gold mt-1">סְמִיכָה</p></div>
+        </div>
+        <button id="hlock" class="btn go mt-4">Lock the arrow</button>
+        <div id="hfb" class="say" aria-live="polite"></div>
+        <button id="hnext" class="btn go mt-4" hidden>Next Sage</button>
+
+        <div id="vpart" hidden>
+          <h3 class="frank text-2xl font-bold c-ink mt-10">The doubled verb and the extra “and”</h3>
+          <p class="c-ink mt-2 leading-relaxed">“<span class="he">וְאִם הָמֵר יָמִיר</span>”: the verse doubles the verb (<em>hamer yamir</em>, “shall surely substitute”) and starts with “and.” The rest of the passage speaks only of a man. What does each extra buy?</p>
+          <div id="verb"></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="s5">
+        <h2 id="s5" class="frank text-3xl font-bold c-ink">Learn the real daf</h2>
+        <p class="c-ink mt-2 leading-relaxed">Read it in <a class="ref" href="https://www.sefaria.org/Temurah.2a" target="_blank" rel="noopener">Temurah 2a</a> and <a class="ref" href="https://www.sefaria.org/Temurah.2b" target="_blank" rel="noopener">2b</a>. The verses are <a class="ref" href="https://www.sefaria.org/Leviticus.27.10" target="_blank" rel="noopener">Leviticus 27:10</a> and the peace-offering passage, <a class="ref" href="https://www.sefaria.org/Leviticus.3" target="_blank" rel="noopener">Leviticus 3</a>. Rami bar Ḥama’s questions about a minor and a gentile carry over to 3a.</p>
+        <ul class="mt-3 leading-loose">
+          {top.map((l) => <li><a class="ref" href={sefaria(l.refs[0].ref)} target="_blank" rel="noopener">{l.work} on this page</a></li>)}
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script is:inline>
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    let score = 0, max = 0;
+    const upd = () => { $('score').textContent = score; $('max').textContent = max; };
+    const sref = (s) => `<a class="ref" href="https://www.sefaria.org/Temurah.${s.replace(':', '.')}" target="_blank" rel="noopener">${s}</a>`;
+
+    /* 1. Can, not may */
+    const R = [
+      { t: 'Everyone is allowed to swap, from the start.', good: false },
+      { t: 'Everyone’s swap works: anyone can make an ordinary animal holy this way, but doing it is a sin.', good: true },
+      { t: 'Only men are allowed to swap. Women’s swaps work after the fact.', good: false },
+    ];
+    max++; upd();
+    $('read').innerHTML = R.map((r, i) => `<button class="btn" data-i="${i}">${r.t}</button>`).join('');
+    $('read').querySelectorAll('button').forEach((b) => b.onclick = () => {
+      const r = R[+b.dataset.i];
+      $('read').querySelectorAll('button').forEach((y) => { y.disabled = true; if (R[+y.dataset.i].good) y.classList.add('ok'); });
+      if (r.good) { score++; upd(); } else b.classList.add('bad');
+      $('rfb').innerHTML = `<b class="${r.good ? 'y' : 'n'}">${r.good ? 'That’s Rav Yehuda.' : 'Not that.'}</b> If “everyone substitutes” meant permission, the verse itself would contradict it before the mishna did: “He shall not alter it, nor substitute it.” So Rav Yehuda reads it as “everyone <em>can</em> make an animal holy by substituting, men and women alike.” It works only after the fact, and the swapper gets the forty lashes (${sref('2a:2')}–${sref('2a:4')}).`;
+    });
+
+    /* 2. The swap pen */
+    const P = [
+      { who: 'The man who consecrated the lamb', set: 'He set the lamb aside himself. Now he points at the sheep: “This instead.”', v: 'holy', lash: true, r: '2a:1',
+        n: 'The mishna’s basic case. The sheep becomes holy, the lamb stays holy, and he gets the forty lashes.' },
+      { who: 'A woman who consecrated the lamb', set: 'Every verse about swapping says “he.”', v: 'holy', lash: true, r: '2b:2',
+        n: 'The mishna says “men and women alike,” and both Sages find a word in the verse to include her (you’ll spend those words below). She is flogged too.' },
+      { who: 'An heir, according to Rabbi Meir', set: 'His father consecrated the lamb and died. The son says “this sheep instead.”', v: 'holy', r: '2a:6',
+        n: 'Rabbi Meir: an heir leans on an offering he inherited and can swap it. Our mishna’s “everyone” includes the heir, so it follows Rabbi Meir.' },
+      { who: 'An heir, according to Rabbi Yehuda', set: 'Same father, same lamb, same son.', v: 'none', r: '2a:6',
+        n: 'Rabbi Yehuda: only the one who consecrated the animal leans and swaps. The heir does neither, so the sheep stays ordinary.' },
+      { who: 'Two partners who own the lamb jointly', set: 'They brought it together. One points at a sheep.', v: 'none', r: '2b:5',
+        n: 'The mishna on 13a, quoted here: the public and partners do not make a substitute. That’s exactly why a woman needed her own verse: swapping is a punishment that doesn’t apply to everyone equally.' },
+      { who: 'A boy of eleven', set: 'He hasn’t reached the age when his vows count (twelve years and a day).', v: 'none', r: '2b:6',
+        n: '“Don’t even ask,” says the Gemara: he can’t consecrate an animal by a vow, so how could he consecrate one by swapping?' },
+      { who: 'A boy at the age of vows, not yet bar mitzva', set: 'His consecration counts: “when a man shall clearly utter [<em>yafli</em>] a vow” includes a discerning boy on the edge of adulthood.', v: 'open', r: '2b:7',
+        n: 'Rami bar Ḥama’s question. He can consecrate, so perhaps he can swap. But no minor can be punished, and swapping carries lashes. The daf leaves it hanging.' },
+      { who: 'A gentile, for his own offering', set: '“Any man [<em>ish ish</em>] who brings his offering” includes gentiles: their vowed and gift offerings are real.', v: 'none', r: '2b:9',
+        n: 'Rava cites a baraita: “gentiles do not make a substitute.” Rami bar Ḥama agrees this case is settled (2b:11). He will never be subject to punishment.' },
+      { who: 'A gentile who consecrated it for a Jew', set: 'The gentile set the lamb aside so that a Jew would gain atonement with it. Now the gentile tries to swap.', v: 'open', r: '2b:11',
+        n: 'This is Rami bar Ḥama’s real question: do we follow the one who consecrated it or the one it atones for? The Gemara reaches for Rabbi Abbahu’s teaching and carries the discussion over to 3a.' },
+      { who: 'The Jew it atones for', set: 'Someone else consecrated the lamb as an offering for him. He points at a sheep.', v: 'holy', r: '2b:12',
+        n: 'Rabbi Abbahu in Rabbi Yoḥanan’s name: the one who gains atonement can make a substitute, as if he had consecrated it himself. (If the animal is blemished and he redeems it, he doesn’t add the fifth. The one who consecrated it does.)' },
+    ];
+    const label = { holy: 'Both holy', none: 'Stays ordinary', open: 'Left open' };
+    max += P.length; upd();
+    let pi = 0, done = false;
+    const sheep = $('sheep'), sbox = $('sbox');
+    function deal() {
+      const p = P[pi]; done = false;
+      $('cnum').textContent = `Swapper ${pi + 1} of ${P.length}`;
+      $('cwho').textContent = p.who; $('cset').innerHTML = p.set;
+      sbox.classList.remove('holy'); sheep.style.transform = ''; sheep.disabled = false;
+      $('slabel').textContent = 'An ordinary sheep';
+      document.querySelectorAll('.pen').forEach((x) => { x.disabled = false; x.classList.remove('ok', 'bad', 'hot'); });
+      $('pfb').innerHTML = ''; $('pnext').hidden = true;
+    }
+    function rule(v) {
+      if (done) return; done = true;
+      const p = P[pi], good = v === p.v;
+      sheep.disabled = true;
+      document.querySelectorAll('.pen').forEach((x) => { x.disabled = true; x.classList.remove('hot'); if (x.dataset.v === p.v) x.classList.add('ok'); else if (x.dataset.v === v) x.classList.add('bad'); });
+      if (good) { score++; upd(); }
+      if (p.v === 'holy') { sbox.classList.add('holy'); $('slabel').textContent = 'Now holy, and the lamb still is'; }
+      else if (p.v === 'open') $('slabel').textContent = 'Holy? The daf doesn’t say yet';
+      sheep.style.transform = '';
+      $('pfb').innerHTML = `<b class="${good ? 'y' : 'n'}">${good ? 'Right.' : 'It’s “' + label[p.v] + '.”'}</b> ${p.n} (${sref(p.r)})` + (p.lash ? `<br><span class="stamp he">וְסוֹפֵג אֶת הָאַרְבָּעִים</span> <span class="c-dim text-sm">and he receives the forty lashes</span>` : '');
+      const last = pi === P.length - 1;
+      $('pnext').hidden = last;
+      if (last) $('pfb').innerHTML += `<p class="mt-3 c-gold">That’s every swapper on the page.</p>`;
+    }
+    document.querySelectorAll('.pen').forEach((x) => x.onclick = () => rule(x.dataset.v));
+    $('pnext').onclick = () => { pi++; deal(); sheep.focus({ preventScroll: true }); };
+    let start = null;
+    const penAt = (e) => { sheep.style.visibility = 'hidden'; const el = document.elementFromPoint(e.clientX, e.clientY); sheep.style.visibility = ''; return el && el.closest('.pen'); };
+    sheep.onpointerdown = (e) => { if (done) return; start = [e.clientX, e.clientY]; sheep.setPointerCapture(e.pointerId); sheep.classList.add('drag'); };
+    sheep.onpointermove = (e) => {
+      if (!start) return;
+      sheep.style.transform = `translate(${e.clientX - start[0]}px, ${e.clientY - start[1]}px)`;
+      const pen = penAt(e); document.querySelectorAll('.pen').forEach((x) => x.classList.toggle('hot', x === pen));
+    };
+    const drop = (e) => {
+      if (!start) return; sheep.classList.remove('drag');
+      const moved = Math.hypot(e.clientX - start[0], e.clientY - start[1]); start = null;
+      const pen = e.type === 'pointerup' ? penAt(e) : null;
+      if (pen && moved > 10) rule(pen.dataset.v); else { sheep.style.transform = ''; document.querySelectorAll('.pen').forEach((x) => x.classList.remove('hot')); if (moved <= 10) $('pfb').innerHTML = '<span class="c-dim">Drag the sheep down into a pen, or tap a pen.</span>'; }
+    };
+    sheep.onpointerup = sheep.onpointercancel = drop;
+    sheep.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); document.querySelector('.pen').focus(); } };
+    deal();
+
+    /* 3. Three coins */
+    const L = [
+      { id: 'goy', t: '“His offering,” not a gentile’s: a gentile doesn’t lean' },
+      { id: 'other', t: '“His offering,” not someone else’s: only the owner leans' },
+      { id: 'both', t: 'Not a gentile’s and not someone else’s, both from a single coin' },
+      { id: 'father', t: '“His offering,” not his father’s: an heir doesn’t lean' },
+      { id: 'partners', t: 'Joint owners all lean, each of them' },
+    ];
+    const S = [
+      { key: 'ry', name: 'Rabbi Yehuda', intro: 'Rabbi Yehuda: an heir doesn’t lean. The Gemara gives his reading first.', want: ['goy', 'other', 'father'], r: '2a:8',
+        n: 'One coin for each “not”: not a gentile’s, not someone else’s, not his father’s. That spends all three, so joint owners aren’t included in leaning: their offering isn’t “his” alone.' },
+      { key: 'rm', name: 'Rabbi Meir', intro: 'Rabbi Meir: an heir does lean. So what does he do with the third coin?', want: ['goy', 'other', 'partners'], r: '2a:9',
+        n: 'He has no “not his father’s,” since the heir leans. The free coin includes joint owners: every one of them leans on the shared offering.' },
+      { key: 'ry2', name: 'Rabbi Yehuda, the other answer', intro: '“And if you wish, say”: maybe Rabbi Yehuda does include joint owners after all. Make his three coins cover four lessons.', want: ['both', 'father', 'partners'], r: '2a:10',
+        n: 'He learns the gentile and the someone-else from one coin, which frees one to include joint owners. The third is still “not his father’s.”' },
+    ];
+    max += S.length; upd();
+    const solved = {};
+    let si = 0, picked = null, put = {};
+    function tabs() {
+      $('tabs').innerHTML = S.map((s, i) => `<button class="btn tab" data-i="${i}" aria-pressed="${i === si}">${solved[s.key] ? '✓ ' : ''}${s.name}</button>`).join('');
+      $('tabs').querySelectorAll('button').forEach((b) => b.onclick = () => { si = +b.dataset.i; purse(); });
+    }
+    function purse() {
+      const s = S[si]; picked = null; put = {}; tabs();
+      $('sintro').textContent = s.intro; $('cfb').innerHTML = '';
+      $('ccheck').disabled = !!solved[s.key];
+      $('coins').innerHTML = ['3:2', '3:8', '3:12'].map((v, k) => `<button class="coin" data-k="${k}" aria-label="Coin ${k + 1}: his offering, Leviticus ${v}"><span class="he">קׇרְבָּנוֹ</span><small><span>Lev ${v}</span></small></button>`).join('');
+      $('slots').innerHTML = L.map((l) => `<button class="slot" data-id="${l.id}"><span class="dot"></span><span>${l.t}</span></button>`).join('');
+      $('coins').querySelectorAll('.coin').forEach((c) => c.onclick = () => {
+        if (c.classList.contains('spent') || solved[s.key]) return;
+        picked = +c.dataset.k; $('coins').querySelectorAll('.coin').forEach((x) => x.classList.toggle('sel', x === c));
+      });
+      $('slots').querySelectorAll('.slot').forEach((b) => b.onclick = () => {
+        if (solved[s.key]) return;
+        const id = b.dataset.id;
+        if (put[id] !== undefined) { delete put[id]; coinState(); return; }
+        if (picked === null) { $('cfb').innerHTML = '<span class="c-dim">Tap a coin first.</span>'; return; }
+        put[id] = picked; picked = null; coinState();
+      });
+      coinState();
+    }
+    function coinState() {
+      const used = new Set(Object.values(put));
+      $('coins').querySelectorAll('.coin').forEach((c) => { c.classList.toggle('spent', used.has(+c.dataset.k)); c.classList.remove('sel'); });
+      $('slots').querySelectorAll('.slot').forEach((b) => { const k = put[b.dataset.id]; b.classList.toggle('filled', k !== undefined); b.querySelector('.dot').textContent = k !== undefined ? k + 1 : ''; b.classList.remove('ok', 'bad'); });
+      $('cfb').innerHTML = '';
+    }
+    $('cclear').onclick = () => { if (!solved[S[si].key]) { put = {}; coinState(); } };
+    $('ccheck').onclick = () => {
+      const s = S[si], ids = Object.keys(put);
+      if (ids.length < 3) { $('cfb').innerHTML = `<span class="c-dim">Spend all three coins. The Gemara never leaves a “his offering” unused.</span>`; return; }
+      const good = ids.length === 3 && s.want.every((w) => ids.includes(w));
+      $('slots').querySelectorAll('.slot').forEach((b) => { const id = b.dataset.id, inn = s.want.includes(id), has = put[id] !== undefined; if (has && inn) b.classList.add('ok'); else if (has !== inn) b.classList.add('bad'); });
+      if (good) {
+        solved[s.key] = true; score++; upd(); $('ccheck').disabled = true; tabs();
+        const left = S.findIndex((x) => !solved[x.key]);
+        $('cfb').innerHTML = `<b class="y">That’s how ${s.name.split(',')[0]} spends them.</b> ${s.n} (${sref(s.r)})` + (left >= 0 ? ` Next: <button class="btn" id="cnext">${S[left].name}</button>` : '<p class="mt-2 c-gold">All three purses balanced.</p>');
+        const nb = $('cnext'); if (nb) nb.onclick = () => { si = left; purse(); };
+      } else {
+        $('cfb').innerHTML = `<b class="n">Not his purse.</b> Red marks a lesson that's wrong to fill or wrong to leave empty. Tap a filled lesson to get its coin back.`;
+      }
+    };
+    purse();
+
+    /* 4. Arrow */
+    const H = [
+      { who: 'Rabbi Yehuda', from: 'B', r: '2a:7', n: 'Rabbi Yehuda learns the start from the end. The verse “his offering, not his father’s” says an heir doesn’t lean. So, just as the heir can’t lean at the end, he can’t swap at the start.' },
+      { who: 'Rabbi Meir', from: 'A', r: '2a:11', n: 'Rabbi Meir learns the end from the start. The doubled verb <span class="he">הָמֵר יָמִיר</span> includes the heir in swapping. So, just as the heir can swap at the start, he leans at the end (2b:1).' },
+    ];
+    max += H.length; upd();
+    let hi = 0, dir = 'A';
+    function setArrow() {
+      $('arrow').classList.toggle('flip', dir === 'B');
+      $('arrow').setAttribute('aria-label', `Arrow points from the ${dir === 'A' ? 'start to the end' : 'end to the start'}. Tap to flip.`);
+      $('nA').classList.toggle('src', dir === 'A'); $('nB').classList.toggle('src', dir === 'B');
+    }
+    function hround() { $('hwho').textContent = `According to ${H[hi].who}`; $('hlock').disabled = false; $('arrow').disabled = false; $('hfb').innerHTML = ''; $('hnext').hidden = true; setArrow(); }
+    $('arrow').onclick = () => { dir = dir === 'A' ? 'B' : 'A'; setArrow(); };
+    $('hlock').onclick = () => {
+      const h = H[hi], good = dir === h.from;
+      $('hlock').disabled = true; $('arrow').disabled = true;
+      if (good) { score++; upd(); } else { dir = h.from; setArrow(); }
+      $('hfb').innerHTML = `<b class="${good ? 'y' : 'n'}">${good ? 'Locked.' : 'The other way.'}</b> ${h.n} (${sref(h.r)})`;
+      if (hi < H.length - 1) $('hnext').hidden = false; else { $('vpart').hidden = false; verbs(); }
+    };
+    $('hnext').onclick = () => { hi++; hround(); };
+    hround();
+
+    /* 4b. The doubled verb */
+    const V = [
+      { q: 'Rabbi Meir: the doubled verb <span class="he">הָמֵר יָמִיר</span> includes…', o: ['the heir', 'a woman', 'nothing extra'], a: 0, r: '2a:11', n: 'For Rabbi Meir the doubling brings in the heir.' },
+      { q: 'Rabbi Meir: the extra “and” <span class="he">וְאִם</span> includes…', o: ['the heir', 'a woman', 'nothing extra'], a: 1, r: '2b:3', n: 'With the doubling already spent on the heir, he learns the woman from the “and.”' },
+      { q: 'Rabbi Yehuda: the doubled verb includes…', o: ['the heir', 'a woman', 'nothing extra'], a: 1, r: '2b:2', n: 'The heir is out for him, so the doubling includes a woman, as the baraita says: the whole passage speaks in the masculine, so where would a woman come from?' },
+      { q: 'Rabbi Yehuda: the extra “and” includes…', o: ['the heir', 'a woman', 'nothing extra'], a: 2, r: '2b:3', n: 'Rabbi Yehuda doesn’t expound “and if.”' },
+      { q: 'But the Torah already makes a woman like a man for every punishment (“a man or woman,” Numbers 5:6). Why did swapping need its own word?', o: ['Because women don’t bring offerings', 'Because this punishment doesn’t apply equally to all: partners and the public can’t swap', 'Because forty lashes is too harsh for a woman'], a: 1, r: '2b:5', n: 'That rule might cover only punishments that apply to individuals and the public alike. Swapping doesn’t, so you might have exempted women. The verse says she is flogged.' },
+    ];
+    let vDone = false;
+    function verbs() {
+      if (vDone) return; vDone = true; max += V.length; upd();
+      $('verb').innerHTML = V.map((x, k) => `<div class="mt-6"><p class="c-ink leading-relaxed font-bold">${x.q}</p><div class="grid gap-2 mt-3">${x.o.map((o, j) => `<button class="btn" data-k="${k}" data-j="${j}">${o}</button>`).join('')}</div><div id="v${k}" class="say" style="margin-top:.6rem" aria-live="polite"></div></div>`).join('');
+      $('verb').querySelectorAll('button').forEach((b) => b.onclick = () => {
+        const k = +b.dataset.k, x = V[k], good = +b.dataset.j === x.a;
+        b.parentElement.querySelectorAll('button').forEach((y) => { y.disabled = true; if (+y.dataset.j === x.a) y.classList.add('ok'); });
+        if (good) { score++; upd(); } else b.classList.add('bad');
+        $('v' + k).innerHTML = `<b class="${good ? 'y' : 'n'}">${good ? 'Right.' : 'Not quite.'}</b> ${x.n} (${sref(x.r)})` + (k === V.length - 1 ? `<p class="mt-3 c-gold">You scored ${score} of ${max} on the first page of Temurah.</p>` : '');
+      });
+    }
+  })();
+  </script>
+</Layout>
