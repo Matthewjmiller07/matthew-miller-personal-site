@@ -54,6 +54,7 @@ const HIDDEN: RegExp[] = [
   /^\/(desk|parasha-books|proposals|aviya-schedules|torah-schedules)(\/|$)/,
   /^\/(aviya|rabbi-dweck-dashboard|competitive-intel|print-quote|color|pistachios-old)$/,
   /^\/warmhouse\/(for|tracker)/,
+  /^\/bible-maps\/tracker$/,
   /^\/aptonyms\/certificate\/(review|invites)$/,
   /^\/ross\/kit$/,
   /^\/art\/sukkah-posters$/,
@@ -70,7 +71,7 @@ const RULES: [RegExp, string][] = [
   [/^\/(rav-asher-weiss|rav-asher-weiss-booklets|jewish-studies|jj|search|source-sheet-creator|language|memory|stiff-necked-people|am-hasefer|language-of-blessing|torahschedule|studyschedules|books|rav-nachman|phds-on-the-parsha|uriel-simon|yom-tov-sheini|thanksgiving)$/, 'voices'],
   [/^\/vayigash$/, 'tanakh'],
   [/^\/(929|parasha-sheet)(\/|$)|^\/3d\/(parsha|plagues)$/, 'tanakh'],
-  [/^\/(mega-bible|mega-bible\/ki|literary-bible|painted-torah|genealogies|kings-names|kohelet|megamap|psalm-emotions|haftarah-explorer|parsha-art|parsha-explorer|parasha|shnayim|bible-coins|biblical-timelines|graetz|sefaria-memory|my-brothers)$/, 'tanakh'],
+  [/^\/(mega-bible|mega-bible\/ki|literary-bible|painted-torah|genealogies|kings-names|kohelet|megamap|bible-maps|psalm-emotions|haftarah-explorer|parsha-art|parsha-explorer|parasha|shnayim|bible-coins|biblical-timelines|graetz|sefaria-memory|my-brothers)$/, 'tanakh'],
   [/^\/(zmanim-widget|3d-print-tools\/leshem-yichud|calendars)(\/|$)/, 'practice'],
   [/^\/(mega|mega-siddur|siddur|mega-mishnah|mega-maimonides|rambam-sun|yad|omer|zmanim|zmanim-watchface|bracha|kosher-scanner|kashrus-publications|cheese|tefillin-trials|tefillin-trials\/lite|tefillin-trials\/knots|tefillin-violation-tickets|tefillin-violation-tickets\/codebook|jewish-learning-hub|moreh|coffee)$/, 'practice'],
   [/^\/(israel|kolnoa|balashon|aptonyms)(\/|$)/, 'israel'],
@@ -93,7 +94,7 @@ const BRIGHT: Record<string, 2 | 3> = {
   '/jewish-home-of-the-future': 3, '/micrography': 2, '/shas-art': 2, '/about': 3, '/projects': 2, '/newsletter': 3, '/writings': 2,
   '/services': 2, '/parenting': 2, '/kids': 2, '/ross': 2, '/videos': 2, '/books': 2, '/calendars': 2,
   '/warmhouse': 2, '/ready-set-go': 2, '/literary-bible': 2, '/phds-on-the-parsha': 2, '/thanksgiving': 2,
-  '/my-brothers': 2, '/tefillin-violation-tickets': 2, '/pinmap': 2, '/megamap': 2,
+  '/my-brothers': 2, '/tefillin-violation-tickets': 2, '/pinmap': 2, '/megamap': 2, '/bible-maps': 3,
 };
 
 const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
@@ -133,6 +134,7 @@ const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
 };
 
 const KEYWORDS: Record<string, string> = {
+  '/bible-maps': 'bible maps poster print micrography street map hebrew verses town biblical name bethlehem salem zion hebron jericho gift rabbi minister pastor congregation synagogue church',
   '/genealogies': 'name explorer book of generations family tree israeli baby names cbs census names by parsha parasha explore by parsha weekly portion names in the torah haaderet vehaemunah ha-aderet emunah hymn words names',
   '/megamap': 'megamap mega map biblical place names world towns named after bible britain uk england europe old world spain latin america belen belem jerusalem bethlehem manchester toledo namesakes parsha map quiz bible or old world',
   '/pinmap': 'pinmap pin map travel tracker places visited countries states cities 50 states world map globe passport stamps trips',
