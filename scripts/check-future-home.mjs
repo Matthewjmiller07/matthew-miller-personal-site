@@ -30,5 +30,16 @@ for(const o of objects){
   if(movingPart)assert(json.nodes.some(n=>n.name===movingPart),o.id+' missing '+movingPart);
   assert(json.meshes.length&&json.scenes.length);
   assert(![...json.buffers,...(json.images||[])].some(i=>i.uri));
+  if(o.contextModel){
+    assert(/^[\w-]+\.glb$/.test(o.contextModel)&&o.contextModel!=='model.glb');
+    const context=readFileSync(dir+o.contextModel);
+    assert.equal(context.toString('ascii',0,4),'glTF');
+    assert.equal(context.readUInt32LE(4),2);
+    assert.equal(context.readUInt32LE(8),context.length);
+    const contextJson=JSON.parse(context.toString('utf8',20,20+context.readUInt32LE(12)));
+    assert(contextJson.meshes.length&&contextJson.scenes.length);
+    assert(![...contextJson.buffers,...(contextJson.images||[])].some(i=>i.uri));
+    if(movingPart)assert(contextJson.nodes.some(n=>n.name===movingPart),o.id+' context missing '+movingPart);
+  }
   console.log(o.id, json.meshes.length, 'meshes',o.images.length,'images');
 }

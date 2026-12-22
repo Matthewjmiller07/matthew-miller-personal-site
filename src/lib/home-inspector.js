@@ -87,16 +87,18 @@ export function setupInspector(items, on, visit) {
     status.textContent='Loading model…';
     status.hidden=false;
     el('.actions').hidden=true;
-    el('#focus-part').hidden=id!=='hadar';
+    el('#focus-part').hidden=id!=='hadar'&&!item.contextModel;
+    el('#focus-part').textContent=item.contextModel?(id==='shomer'?'Focus slider':'Focus mechanism'):'Dock';
     labelControl(false);
     spin();
     try {
       const [T,{GLTFLoader},{OrbitControls}] = await Promise.all([import('three'),import('three/examples/jsm/loaders/GLTFLoader.js'),import('three/examples/jsm/controls/OrbitControls.js')]);
       if(token!==request)return;
       viewer ||= turntable(T,OrbitControls,orbit);
-      const {scene} = await new GLTFLoader().loadAsync('/future-home/'+id+'/model.glb');
+      const {scene} = await new GLTFLoader().loadAsync('/future-home/'+id+'/'+(item.contextModel||'model.glb'));
       if(token!==request){viewer.release(scene);return}
       scene.userData.hadar = id === 'hadar';
+      scene.userData.context = Boolean(item.contextModel);
       viewer.mount(scene);
       status.hidden=true;
       el('.actions').hidden=false;
@@ -181,6 +183,13 @@ function turntable(T,OrbitControls,host) {
     aim(center,size*1.85/Math.min(1,camera.aspect),new T.Vector3(.54,.28,1));
   }
   function dock(){
+    if(model?.userData.context&&pivot){
+      const bounds=new T.Box3().setFromObject(pivot.parent);
+      const target=bounds.getCenter(new T.Vector3());
+      const distance=Math.max(.16,bounds.getSize(new T.Vector3()).length()*2)/Math.min(1,camera.aspect);
+      aim(target,distance,new T.Vector3(.26,.19,1));
+      return;
+    }
     aim(new T.Vector3(.03,.115,.08),.63/Math.min(1,camera.aspect),new T.Vector3(-.38,.59,1));
   }
   function release(root){
@@ -231,7 +240,8 @@ function turntable(T,OrbitControls,host) {
         draw();
       } else if(pivot.name==='Slider'){
         pivot.position.x=open ? .030 : .014;
-        draw();
+        if(model.userData.context&&camera.position.distanceTo(controls.target)>size*.4)dock();
+        else draw();
       } else if(pivot.name==='InterfaceShield'){
         pivot.position.z=open ? .020 : 0;
         draw();
