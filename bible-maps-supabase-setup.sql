@@ -44,3 +44,25 @@ begin
   if not private.newsletter_token_ok(p_token) then raise exception 'forbidden'; end if;
   update public.bible_map_requests set notified_at = now() where id = any(p_ids);
 end $$;
+
+-- Outreach emails waiting to be saved as Gmail drafts (.github/workflows/bible-maps-drafts.yml). Private: no policies.
+create table public.bible_map_outbox (
+  id uuid primary key default gen_random_uuid(), created_at timestamptz not null default now(),
+  lead_id uuid not null unique references public.bible_map_leads(id),
+  to_email text not null, subject text not null, html text not null, body text not null,
+  image_name text, image_b64 text, drafted_at timestamptz
+);
+alter table public.bible_map_outbox enable row level security;
+revoke all on public.bible_map_outbox from anon, authenticated;
+create function public.bible_map_outbox_pending(p_token text)
+ returns setof public.bible_map_outbox language plpgsql security definer set search_path to '' as $$
+begin
+  if not private.newsletter_token_ok(p_token) then raise exception 'forbidden'; end if;
+  return query select * from public.bible_map_outbox where drafted_at is null order by created_at limit 25;
+end $$;
+create function public.bible_map_outbox_mark(p_token text, p_id uuid)
+ returns void language plpgsql security definer set search_path to '' as $$
+begin
+  if not private.newsletter_token_ok(p_token) then raise exception 'forbidden'; end if;
+  update public.bible_map_outbox set drafted_at = now() where id = p_id;
+end $$;
