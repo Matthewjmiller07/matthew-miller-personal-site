@@ -5,7 +5,7 @@ export function setupInspector(items, on, visit) {
   const body = el('.cab-body'), info = el('#info'), detail = el('#detail');
   const input = el('input'), filter = el('select'), results = [...el('.results').children];
   const stage = el('#object-stage'), orbit = el('#orbit'), status = el('#loading');
-  let limit = 12, active, viewer, request = 0, savedScroll = 0;
+  let limit = 12, active, viewer, request = 0, savedScroll = 0, modelReady = false;
   function filterList() {
     const query = input.value.toLowerCase().trim();
     let count = 0;
@@ -20,6 +20,7 @@ export function setupInspector(items, on, visit) {
   }
   function clear() {
     request++;
+    modelReady = false;
     viewer?.clear();
     info.replaceChildren();
   }
@@ -45,7 +46,7 @@ export function setupInspector(items, on, visit) {
     image.hidden = false;
     stage.hidden = true;
     detail.classList.add('photos');
-    el('.spin').hidden = false;
+    el('.spin').hidden = !modelReady;
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
     body.scrollTop = 0;
   }
@@ -87,21 +88,26 @@ export function setupInspector(items, on, visit) {
     status.textContent='Loading model…';
     status.hidden=false;
     el('.actions').hidden=true;
-    el('#focus-part').hidden=id!=='hadar';
+    el('#focus-part').hidden=id!=='hadar'&&!item.contextModel;
+    el('#focus-part').textContent=item.contextModel?(id==='shomer'?'Focus slider':'Focus mechanism'):'Dock';
     labelControl(false);
     spin();
     try {
       const [T,{GLTFLoader},{OrbitControls}] = await Promise.all([import('three'),import('three/examples/jsm/loaders/GLTFLoader.js'),import('three/examples/jsm/controls/OrbitControls.js')]);
       if(token!==request)return;
       viewer ||= turntable(T,OrbitControls,orbit);
-      const {scene} = await new GLTFLoader().loadAsync('/future-home/'+id+'/model.glb');
+      const {scene} = await new GLTFLoader().loadAsync('/future-home/'+id+'/'+(item.contextModel||'model.glb'));
       if(token!==request){viewer.release(scene);return}
       scene.userData.hadar = id === 'hadar';
+      scene.userData.context = Boolean(item.contextModel);
       viewer.mount(scene);
+      modelReady = true;
+      if(detail.classList.contains('photos')) el('.spin').hidden = false;
       status.hidden=true;
       el('.actions').hidden=false;
     } catch(error) {
       if(token!==request)return;
+      modelReady = false;
       console.warn('3D inspection unavailable',error);
       photo(0);
       el('.spin').hidden=true;
@@ -124,7 +130,7 @@ export function setupInspector(items, on, visit) {
     const b=e.target.closest('button');
     if(!b)return;
     if(b.matches('.visit')){dialog.close();visit(active.room,active.id)}
-    else if(b.matches('.spin'))spin();
+    else if(b.matches('.spin')&&modelReady)spin();
     else if(b.matches('.thumbs button'))photo([...b.parentElement.children].indexOf(b));
   });
   on(el('#reset'),'click',()=>{viewer.reset();labelControl(false)});
@@ -181,6 +187,13 @@ function turntable(T,OrbitControls,host) {
     aim(center,size*1.85/Math.min(1,camera.aspect),new T.Vector3(.54,.28,1));
   }
   function dock(){
+    if(model?.userData.context&&pivot){
+      const bounds=new T.Box3().setFromObject(pivot.parent);
+      const target=bounds.getCenter(new T.Vector3());
+      const distance=Math.max(.16,bounds.getSize(new T.Vector3()).length()*2)/Math.min(1,camera.aspect);
+      aim(target,distance,new T.Vector3(.26,.19,1));
+      return;
+    }
     aim(new T.Vector3(.03,.115,.08),.63/Math.min(1,camera.aspect),new T.Vector3(-.38,.59,1));
   }
   function release(root){
@@ -231,7 +244,8 @@ function turntable(T,OrbitControls,host) {
         draw();
       } else if(pivot.name==='Slider'){
         pivot.position.x=open ? .030 : .014;
-        draw();
+        if(model.userData.context&&camera.position.distanceTo(controls.target)>size*.4)dock();
+        else draw();
       } else if(pivot.name==='InterfaceShield'){
         pivot.position.z=open ? .020 : 0;
         draw();
