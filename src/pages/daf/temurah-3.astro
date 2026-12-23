@@ -1,0 +1,349 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/temurah-3.json';
+const seen = new Set();
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary' && !seen.has(l.work) && seen.add(l.work)).slice(0, 5);
+const sefaria = (r) => `https://www.sefaria.org/${encodeURIComponent(r.replace(/ /g, '_'))}`;
+---
+
+<Layout
+  title="Only Words: Daf Yomi Game for Temurah 3"
+  description="Temurah 3: thread the matching words that keep a gentile's offerings out of the laws of misuse, notar and piggul, pin oaths to the past or the future on an oath clock to see which ones are flogged, and draw up Rabbi Yosei HaGelili's list of sins done with the mouth alone."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700;900&display=swap" />
+
+  <style is:global>
+    .ow { --night:#12131c; --slate:#1d2030; --rule:#3a3f58; --ink:#ece6d6; --dim:#a9a6b8; --copper:#e0995a; --thread:#e8c15c; --sage:#8fc6a0; --rust:#e47a6a; background: radial-gradient(ellipse at top, #222539 0%, var(--night) 62%); min-height: 100vh; }
+    .ow .frank { font-family: 'Frank Ruhl Libre', serif; }
+    .ow .he { font-family: 'Frank Ruhl Libre', serif; direction: rtl; unicode-bidi: isolate; }
+    .ow .c-ink { color: var(--ink) !important; } .ow .c-dim { color: var(--dim) !important; } .ow .c-gold { color: var(--thread) !important; } .ow .c-cop { color: var(--copper) !important; }
+    .ow a.ref { color: var(--thread) !important; text-decoration: underline; text-underline-offset: 3px; }
+    .ow section { padding: 2.75rem 0; border-top: 1px dashed var(--rule); }
+    .ow .btn { border: 1px solid var(--rule); border-radius: .4rem; padding: .55rem .85rem; line-height: 1.45; color: var(--ink) !important; background: var(--slate); text-align: start; cursor: pointer; }
+    .ow .btn:hover:not(:disabled) { border-color: var(--thread); }
+    .ow .btn:disabled { cursor: default; opacity: .6; }
+    .ow .btn.go { background: var(--thread); border-color: var(--thread); color: var(--night) !important; font-weight: 700; }
+    .ow .btn.ok { border-color: var(--sage); opacity: 1; background: rgba(143,198,160,.12); } .ow .btn.bad { border-color: var(--rust); opacity: 1; }
+    .ow .btn[aria-pressed="true"] { border-color: var(--thread); background: #33324a; }
+    .ow button:focus-visible, .ow a:focus-visible { outline: 3px solid var(--thread); outline-offset: 3px; }
+    .ow .say { margin-top: 1rem; line-height: 1.7; color: var(--ink) !important; }
+    .ow .say b.y { color: var(--sage); } .ow .say b.n { color: var(--rust); }
+
+    /* loom */
+    .ow .loom { position: relative; border: 1px solid var(--rule); border-radius: .7rem; padding: 1rem .6rem; background: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 2px, transparent 2px 22px), var(--slate); }
+    .ow .loom svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+    .ow .loom svg.wires path { fill: none; stroke: var(--copper); stroke-width: 3; stroke-linecap: round; }
+    .ow .loom svg.wires path.flow { stroke: var(--thread); stroke-dasharray: 9 7; animation: flow 1s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -32; } }
+    .ow .cols { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem; align-items: center; }
+    .ow .col { display: grid; gap: 1.3rem; }
+    .ow .col h3 { font-size: .72rem; text-transform: uppercase; letter-spacing: .12em; color: var(--dim) !important; text-align: center; }
+    .ow .knot { border: 2px solid var(--rule); border-radius: .55rem; background: var(--night); padding: .55rem .5rem; text-align: center; cursor: pointer; color: var(--ink) !important; line-height: 1.25; width: 100%; transition: box-shadow .4s, border-color .3s; }
+    .ow .knot b { display: block; font-size: .98rem; }
+    .ow .knot small { display: block; font-size: .72rem; color: var(--dim) !important; margin-top: .15rem; }
+    .ow .knot .he { display: block; font-size: 1.2rem; color: var(--copper) !important; margin-top: .25rem; }
+    .ow .knot .he i { font-style: normal; color: var(--thread) !important; }
+    .ow .knot.src { border-color: #6a6040; }
+    .ow .knot.sel { border-color: var(--thread); box-shadow: 0 0 0 3px rgba(232,193,92,.3); }
+    .ow .knot.tied { border-color: var(--copper); }
+    .ow .knot.lit { border-color: var(--thread); box-shadow: 0 0 18px rgba(232,193,92,.55); }
+    .ow .knot.shake { animation: shake .35s; }
+    @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+    /* oath clock */
+    .ow .clock { position: relative; margin: 1.2rem 0 .4rem; height: 8.5rem; }
+    .ow .clock svg { width: 100%; height: 100%; overflow: visible; }
+    .ow .clock .hand { transition: transform .7s cubic-bezier(.3,1.35,.5,1); transform-origin: 300px 150px; }
+    .ow .clock text { font-family: 'Frank Ruhl Libre', serif; }
+    .ow .oath { background: #f1ead8; border-radius: .4rem; padding: .85rem 1rem; box-shadow: 0 6px 0 #7f7659; margin: .6rem 0 1rem; }
+    .ow .oath * { color: #23202c !important; }
+    .ow .q { margin-top: .9rem; }
+    .ow .q p { color: var(--ink) !important; font-weight: 600; }
+    .ow .q .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .45rem; }
+
+    /* roster */
+    .ow .tray { display: flex; flex-wrap: wrap; gap: .55rem; min-height: 3rem; }
+    .ow .scroll { margin-top: 1rem; border-radius: .4rem; background: linear-gradient(#efe4c6, #e4d6b0); padding: 1rem 1.1rem; box-shadow: inset 0 0 0 2px #b9a676, 0 6px 0 #7c6c43; min-height: 7rem; }
+    .ow .scroll * { color: #2c2414 !important; }
+    .ow .scroll .chip { background: #fff8e6; border-color: #b9a676; }
+    .ow .chip { border: 1px solid var(--rule); border-radius: 999px; padding: .45rem .9rem; background: var(--slate); color: var(--ink) !important; cursor: pointer; line-height: 1.3; text-align: start; }
+    .ow .chip.ok { border-color: #3d8a5a; box-shadow: 0 0 0 2px #3d8a5a; } .ow .chip.bad { border-color: #b84a3a; box-shadow: 0 0 0 2px #b84a3a; }
+    .ow .chip.struck { text-decoration: line-through; text-decoration-thickness: 3px; text-decoration-color: #b84a3a; opacity: .7; }
+    .ow .chip:disabled { cursor: default; }
+    @media (max-width: 560px) { .ow .cols { gap: .7rem; } .ow .knot b { font-size: .82rem; } .ow .knot small { font-size: .64rem; } .ow .knot .he { font-size: 1rem; } }
+    @media (prefers-reduced-motion: reduce) { .ow *, .ow *::before { transition: none !important; animation: none !important; } }
+  </style>
+
+  <main class="ow">
+    <div class="max-w-3xl mx-auto px-4 py-10">
+      <p class="c-dim"><a class="ref" href="/daf/">Daf Yomi Arcade</a>, <span class="he">תמורה ג׳</span></p>
+      <h1 class="frank text-5xl md:text-6xl font-black mt-4 c-ink">Only Words</h1>
+      <p class="he text-2xl md:text-3xl mt-4 c-gold">כׇּל לֹא תַעֲשֶׂה שֶׁבַּתּוֹרָה, עָשָׂה בּוֹ מַעֲשֶׂה — לוֹקֶה, לֹא עָשָׂה בּוֹ מַעֲשֶׂה — פָּטוּר</p>
+      <p class="c-dim mt-1">“Any prohibition in the Torah: if he did a deed, he is flogged; if he did no deed, he is exempt” (<a class="ref" href="https://www.sefaria.org/Temurah.3a.18" target="_blank" rel="noopener">Temurah 3a:18</a>).</p>
+      <p class="c-ink mt-5 leading-relaxed">Swapping an animal for an offering is done with a sentence: “this one instead.” Today’s page asks what words alone can do. It starts with a gentile’s offering, where the laws of the Temple are tied together by a single shared word, and ends with the short list of sins you can commit with your mouth and still be flogged for.</p>
+      <p class="mt-4 c-dim">Score: <span id="score" class="c-gold font-bold">0</span> of <span id="max">0</span></p>
+
+      <section aria-labelledby="s1">
+        <h2 id="s1" class="frank text-3xl font-bold c-ink">Thread the words</h2>
+        <p class="c-ink mt-2 leading-relaxed">A baraita says a gentile’s altar offering is holy, yet eating it isn’t misuse (<em>me’ila</em>), and the laws of <em>notar</em> (leftovers), <em>piggul</em> (wrong intent) and eating while impure don’t apply. Only two of these verses say “the children of Israel.” The others borrow it through a <em>gezera shava</em>: the same word in two places ties them together.</p>
+        <p class="c-dim mt-2 leading-relaxed">Tap a law in the right-hand columns, then tap the verse it borrows from. A thread only holds between two knots that share a word.</p>
+        <div class="loom mt-5" id="loom">
+          <svg class="wires" id="wires" aria-hidden="true"></svg>
+          <div class="cols">
+            <div class="col"><h3>Says “Israel”</h3>
+              <button class="knot src" data-k="teruma"><b>Teruma</b><small>Lev 22:9 · Num 18:8</small><span class="he"><i>חֵטְא</i> · בְּנֵי יִשְׂרָאֵל</span></button>
+              <button class="knot src" data-k="tumah"><b>Eating while impure</b><small>Lev 22:2</small><span class="he"><i>יְחַלְּלוּ</i> · בְּנֵי יִשְׂרָאֵל</span></button>
+            </div>
+            <div class="col"><h3>Borrows</h3>
+              <button class="knot" data-k="meila"><b>Misuse (me’ila)</b><small>Lev 5:15</small><span class="he"><i>וְחָטְאָה</i></span></button>
+              <button class="knot" data-k="notar"><b>Notar</b><small>Lev 19:8</small><span class="he"><i>עֲוֹנוֹ</i> · <i>חִלֵּל</i></span></button>
+            </div>
+            <div class="col"><h3>Borrows a borrower</h3>
+              <button class="knot" data-k="piggul"><b>Piggul</b><small>Lev 7:18</small><span class="he"><i>עֲוֹנָהּ</i></span></button>
+            </div>
+          </div>
+        </div>
+        <div id="lfb" class="say" aria-live="polite"></div>
+        <div id="after1" hidden></div>
+      </section>
+
+      <section aria-labelledby="s2">
+        <h2 id="s2" class="frank text-3xl font-bold c-ink">The oath clock</h2>
+        <p class="c-ink mt-2 leading-relaxed">An oath is a sin made of words, so when is it flogged? For each oath, swing the clock hand to where it points, past or future, then rule. The pins stay on the dial so you can see the pattern Rava finds.</p>
+        <div class="clock">
+          <svg viewBox="0 0 600 170" role="img" aria-label="An oath clock: past on the left, future on the right, now at the top.">
+            <path d="M60 150 A240 240 0 0 1 540 150" fill="none" stroke="#3a3f58" stroke-width="14" stroke-linecap="round"/>
+            <text x="40" y="168" fill="#a9a6b8" font-size="16">Past · “I ate”</text>
+            <text x="560" y="168" fill="#a9a6b8" font-size="16" text-anchor="end">“I will eat” · Future</text>
+            <text x="300" y="26" fill="#a9a6b8" font-size="14" text-anchor="middle">now</text>
+            <g id="pins"></g>
+            <g class="hand" id="hand"><line x1="300" y1="150" x2="300" y2="40" stroke="#e8c15c" stroke-width="5" stroke-linecap="round"/><circle cx="300" cy="150" r="9" fill="#e8c15c"/></g>
+          </svg>
+        </div>
+        <div class="oath" aria-live="polite"><p class="text-xs uppercase tracking-widest font-bold" id="onum"></p><p class="frank font-bold text-xl mt-1" id="osay"></p><p class="mt-1 leading-relaxed" id="oset"></p></div>
+        <div id="oq"></div>
+        <div id="ofb" class="say" aria-live="polite"></div>
+        <button id="onext" class="btn go mt-4" hidden>Next oath</button>
+      </section>
+
+      <section aria-labelledby="s3">
+        <h2 id="s3" class="frank text-3xl font-bold c-ink">Flogged for words</h2>
+        <p class="c-ink mt-2 leading-relaxed">Rabbi Yoḥanan, in the name of Rabbi Yosei HaGelili: no deed, no lashes, with a short list of exceptions. A fourth was added in the name of Rabbi Yosei son of Rabbi Ḥanina. Tap the four sins that belong on the list to move them onto the scroll, then check.</p>
+        <div class="tray mt-4" id="tray"></div>
+        <div class="scroll" id="scroll"><p class="he text-lg font-bold">חוּץ מִ…</p><div class="tray mt-2" id="list"></div></div>
+        <button id="rcheck" class="btn go mt-4">Check the list</button>
+        <div id="rfb" class="say" aria-live="polite"></div>
+        <div id="after3" hidden></div>
+      </section>
+
+      <section aria-labelledby="s4">
+        <h2 id="s4" class="frank text-3xl font-bold c-ink">Learn the real daf</h2>
+        <p class="c-ink mt-2 leading-relaxed">Read it in <a class="ref" href="https://www.sefaria.org/Temurah.3a" target="_blank" rel="noopener">Temurah 3a</a> and <a class="ref" href="https://www.sefaria.org/Temurah.3b" target="_blank" rel="noopener">3b</a>. The oath mishnayot it argues over are <a class="ref" href="https://www.sefaria.org/Shevuot.27b" target="_blank" rel="noopener">Shevuot 27b</a> and <a class="ref" href="https://www.sefaria.org/Shevuot.29a" target="_blank" rel="noopener">29a</a>, and the vain oath is the third of the Ten Commandments, <a class="ref" href="https://www.sefaria.org/Exodus.20.7" target="_blank" rel="noopener">Exodus 20:7</a>.</p>
+        <ul class="mt-3 leading-loose">
+          {top.map((l) => <li><a class="ref" href={sefaria(l.refs[0].ref)} target="_blank" rel="noopener">{l.work} on this page</a></li>)}
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script is:inline>
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    let score = 0, max = 0;
+    const upd = () => { $('score').textContent = score; $('max').textContent = max; };
+    const sref = (s) => `<a class="ref" href="https://www.sefaria.org/Temurah.${s.replace(':', '.')}" target="_blank" rel="noopener">${s}</a>`;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* quick multiple-choice block, reused */
+    function mcq(host, items, done) {
+      max += items.length; upd();
+      host.innerHTML = items.map((x, k) => `<div class="mt-6"><p class="c-ink leading-relaxed font-bold">${x.q}</p><div class="grid gap-2 mt-3">${x.o.map((o, j) => `<button class="btn" data-k="${k}" data-j="${j}">${o}</button>`).join('')}</div><div id="${host.id}-${k}" class="say" style="margin-top:.6rem" aria-live="polite"></div></div>`).join('');
+      let left = items.length;
+      host.querySelectorAll('button').forEach((b) => b.onclick = () => {
+        const k = +b.dataset.k, x = items[k], good = +b.dataset.j === x.a;
+        b.parentElement.querySelectorAll('button').forEach((y) => { y.disabled = true; if (+y.dataset.j === x.a) y.classList.add('ok'); });
+        if (good) { score++; upd(); } else b.classList.add('bad');
+        $(host.id + '-' + k).innerHTML = `<b class="${good ? 'y' : 'n'}">${good ? 'Right.' : 'Not quite.'}</b> ${x.n} (${sref(x.r)})`;
+        if (--left === 0 && done) done();
+      });
+    }
+
+    /* 1. The loom */
+    const SRC = { meila: 'teruma', notar: 'tumah', piggul: 'notar' };
+    const WORD = { meila: 'חֵטְא · חֵטְא', notar: 'חִילּוּל · חִילּוּל', piggul: 'עָוֹן · עָוֹן' };
+    const NOTE = {
+      meila: ['Misuse says “and sins” <span class="he">וְחָטְאָה</span>; teruma says “lest they bear sin” <span class="he">חֵטְא</span>, and teruma is “the holy things of the children of Israel,” not of gentiles.', '3a:4'],
+      notar: ['Notar says “he has profaned” <span class="he">חִלֵּל</span>; impurity says “that they profane not” <span class="he">וְלֹא יְחַלְּלוּ</span> right after “the children of Israel.”', '3a:6'],
+      piggul: ['Piggul says “shall bear her iniquity” <span class="he">עֲוֹנָהּ</span>; notar says “shall bear his iniquity” <span class="he">עֲוֹנוֹ</span>. Piggul has no direct line to Israel: it borrows from notar, which borrowed from impurity.', '3a:7'],
+    };
+    const MISS = {
+      'meila-tumah': 'Misuse’s word is “sin.” Impurity’s verse speaks of profaning, not sin.',
+      'meila-notar': 'Notar never says “sin,” and it isn’t a source of “Israel” on its own.',
+      'notar-teruma': 'Notar says “profaned” and “iniquity.” Teruma’s shared word is “sin.”',
+      'piggul-tumah': 'Close, since impurity is where the chain ends, but piggul’s word is “iniquity,” and impurity’s verse doesn’t say it. Find the knot that does.',
+      'piggul-teruma': 'Piggul’s word is “iniquity.” Teruma’s is “sin.”',
+      'piggul-meila': 'Misuse doesn’t say “iniquity,” and it isn’t a source.',
+    };
+    const knots = {}; document.querySelectorAll('.knot').forEach((b) => knots[b.dataset.k] = b);
+    const tied = {}, tries = {}; let sel = null;
+    max += 3; upd();
+    function drawWires(flow) {
+      const box = $('loom').getBoundingClientRect(), svg = $('wires');
+      svg.innerHTML = Object.keys(tied).map((t) => {
+        const a = knots[SRC[t]].getBoundingClientRect(), b = knots[t].getBoundingClientRect();
+        const x1 = a.right - box.left, y1 = a.top + a.height / 2 - box.top, x2 = b.left - box.left, y2 = b.top + b.height / 2 - box.top, mx = (x1 + x2) / 2;
+        return `<path class="${flow ? 'flow' : ''}" d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>`;
+      }).join('');
+    }
+    let flowing = false;
+    addEventListener('resize', () => drawWires(flowing));
+    Object.values(knots).forEach((b) => b.onclick = () => {
+      const k = b.dataset.k;
+      if (flowing) return;
+      if (SRC[k] && !tied[k] && (!sel || sel === k || SRC[sel] !== k)) {
+        sel = sel === k ? null : k;
+        Object.values(knots).forEach((x) => x.classList.toggle('sel', x.dataset.k === sel));
+        $('lfb').innerHTML = sel ? `Now tap the verse that <b>${b.querySelector('b').textContent}</b> borrows from.` : '';
+        return;
+      }
+      if (!sel) { $('lfb').innerHTML = 'Start from a law that borrows: misuse, notar or piggul.'; return; }
+      if (k === sel) return;
+      tries[sel] = (tries[sel] || 0) + 1;
+      if (SRC[sel] === k) {
+        tied[sel] = true; if (tries[sel] === 1) { score++; upd(); }
+        knots[sel].classList.add('tied'); knots[sel].classList.remove('sel');
+        $('lfb').innerHTML = `<b class="y">The thread holds:</b> <span class="he">${WORD[sel]}</span>. ${NOTE[sel][0]} (${sref(NOTE[sel][1])})`;
+        sel = null; drawWires(false);
+        if (Object.keys(tied).length === 3) setTimeout(current, 900);
+      } else {
+        const m = MISS[sel + '-' + k] || 'Those two knots don’t share a word.';
+        $('lfb').innerHTML = `<b class="n">It slips.</b> ${m}`;
+        if (!reduce) { knots[k].classList.remove('shake'); void knots[k].offsetWidth; knots[k].classList.add('shake'); }
+      }
+    });
+    function current() {
+      flowing = true; drawWires(true);
+      ['teruma', 'tumah', 'meila', 'notar', 'piggul'].forEach((k, i) => setTimeout(() => knots[k].classList.add('lit'), reduce ? 0 : i * 350));
+      $('lfb').innerHTML += `<p class="mt-3 c-gold">“<span class="he">וְכוּלְּהוּ בְּנֵי יִשְׂרָאֵל וְלֹא גּוֹיִם</span>”: all of them, the children of Israel and not gentiles (${sref('3a:7')}). The one phrase now runs down every thread.</p>`;
+      const a = $('after1'); a.hidden = false;
+      mcq(a, [
+        { q: 'A gentile donates an animal for Temple maintenance (<em>bedek habayit</em>), not for the altar. A Jew uses it for himself. Is that misuse?',
+          o: ['No: the “sin” thread from teruma covers all of a gentile’s gifts', 'Yes: the thread only reaches things holy in themselves, like teruma', 'The daf leaves it open'], a: 1, r: '3a:12',
+          n: 'Teruma is holy in itself. A maintenance gift is holy for its value: it will be sold and the money spent on the building. The “sin” analogy only carries to things like teruma, so misuse applies.' },
+        { q: 'A gentile says of an ordinary animal, “this instead of my offering.” What happens?',
+          o: ['Both become holy, like a Jew’s swap', 'Nothing: the swap passage speaks to “the children of Israel”', 'The new animal is holy, the old one goes free'], a: 1, r: '3a:8',
+          n: 'The passage opens “Speak to the children of Israel” (Lev 27:2). A second version gets there by a chain: swapping sits next to the animal tithe, the animal tithe next to the grain tithe, and the grain tithe is “the tithe of the children of Israel” (3a:9).' },
+        { q: 'Rabbi Shimon on libations (wine and flour) and a gentile’s burnt offering:',
+          o: ['A gentile brings no libations at all, even with his offering', 'He doesn’t bring libations on their own, but his burnt offering needs them', 'He may bring libations on their own, like anyone'], a: 1, r: '3a:10',
+          n: '“Every homeborn” (Num 15:13) brings libations, so a gentile doesn’t bring them as their own gift. But “so shall it be done for each bull” (Num 15:11) means every burnt offering gets them, his too. Rabbi Yosei, for his part, would be strict on all of it, since the verse puts “the strangers in Israel” beside the house of Israel (3a:11).' },
+      ]);
+    }
+
+    /* 2. The oath clock */
+    const O = [
+      { say: '“I swear I won’t eat this loaf.”', set: 'Then he eats it, on purpose.', t: 'f',
+        qs: [{ p: 'Is he flogged?', o: ['Flogged', 'Not flogged'], a: 0 }, { p: 'And if he did it by mistake, does he bring a sliding-scale offering?', o: ['Brings one', 'Doesn’t'], a: 0 }],
+        n: 'Eating is a deed, so this is an ordinary flogged prohibition. The mishna calls it “the oath of utterance”: lashes when on purpose, a sliding-scale offering when by mistake.', r: '3b:8' },
+      { say: '“I swear I’ll eat this loaf today.”', set: 'The sun sets. The loaf sits there uneaten.', t: 'f',
+        qs: [{ p: 'Is he flogged?', o: ['Flogged', 'Not flogged'], a: 1 }, { p: 'Rabbi Yoḥanan and Reish Lakish agree: no lashes. Which reason is Rabbi Yoḥanan’s?', o: ['He did no deed', 'There was no moment to warn him'], a: 0 }],
+        n: 'Rabbi Yoḥanan: it’s a prohibition with no deed. Reish Lakish: the warning was uncertain, since there’s no single moment of sinning to warn him before.', r: '3b:5' },
+      { say: '“I swear I ate.”', set: 'He didn’t.', t: 'p',
+        qs: [{ p: 'Done on purpose: is he flogged? (Rabbi Abbahu)', o: ['Flogged', 'Not flogged'], a: 0 }, { p: 'Done by mistake: does he bring an offering, according to Rabbi Akiva?', o: ['Brings one', 'Doesn’t'], a: 0 }, { p: 'And according to Rabbi Yishmael?', o: ['Brings one', 'Doesn’t'], a: 1 }],
+        n: 'Rabbi Abbahu finds Rabbi Yoḥanan’s no-deed false oath here: it is broken by speech alone. Rava: why past and not future? The Torah’s false oath is learned from the vain oath, and a vain oath is always about what already is. Offerings: Rabbi Yishmael only for future oaths, Rabbi Akiva for past ones too (3b:9, 3b:11).', r: '3b:6' },
+      { say: '“I swear this stone is gold.”', set: 'Everyone can see it is a stone.', t: 'p',
+        qs: [{ p: 'Done on purpose: is he flogged?', o: ['Flogged', 'Not flogged'], a: 0 }, { p: 'Done by mistake: does he bring an offering?', o: ['Brings one', 'Doesn’t'], a: 1 }],
+        n: 'This is the vain oath of the Ten Commandments: “the Lord will not hold him guiltless.” Abaye reads “the Lord”: the court above won’t clear him, but the court below flogs him and clears him. No offering for a mistaken one (Shevuot 29a).', r: '3b:2' },
+      { say: '“I swear I didn’t damage your goods.”', set: 'A watchman, in court, telling the truth.', t: 'p',
+        qs: [{ p: 'Is he flogged for using the Name?', o: ['Flogged', 'Not flogged'], a: 1 }],
+        n: '“The oath of the Lord shall be between them both” (Ex 22:10), and “by His name you shall swear” (Deut 6:13, 10:20). A true oath is allowed.', r: '3b:17' },
+    ];
+    let oi = 0, pinsHtml = '';
+    const ang = { p: -62, f: 62 };
+    function showOath() {
+      const x = O[oi];
+      $('onum').textContent = `Oath ${oi + 1} of ${O.length}`; $('osay').textContent = x.say; $('oset').textContent = x.set;
+      $('ofb').innerHTML = ''; $('onext').hidden = true; $('hand').style.transform = 'rotate(0deg)';
+      max += 1 + x.qs.length; upd();
+      const ans = {};
+      const qs = [{ p: 'Swing the hand: where does this oath point?', o: ['← The past', 'The future →'], a: x.t === 'p' ? 0 : 1, tense: true }, ...x.qs];
+      $('oq').innerHTML = qs.map((q, k) => `<div class="q" ${k ? 'hidden' : ''} id="q${k}"><p>${q.p}</p><div class="row">${q.o.map((o, j) => `<button class="btn" data-k="${k}" data-j="${j}">${o}</button>`).join('')}</div></div>`).join('');
+      $('oq').querySelectorAll('button').forEach((b) => b.onclick = () => {
+        const k = +b.dataset.k, q = qs[k], j = +b.dataset.j, good = j === q.a;
+        b.parentElement.querySelectorAll('button').forEach((y) => { y.disabled = true; if (+y.dataset.j === q.a) y.classList.add('ok'); });
+        if (good) { score++; upd(); } else b.classList.add('bad');
+        ans[k] = good;
+        if (q.tense) $('hand').style.transform = `rotate(${ang[x.t]}deg)`;
+        if (k + 1 < qs.length) { $('q' + (k + 1)).hidden = false; return; }
+        const flog = x.qs[0].a === 0;
+        const spread = (oi - 2) * 7, a = (ang[x.t] + (x.t === 'p' ? -spread : spread)) * Math.PI / 180;
+        const px = 300 + 128 * Math.sin(a), py = 150 - 128 * Math.cos(a);
+        pinsHtml += `<g><circle cx="${px}" cy="${py}" r="11" fill="${flog ? '#e47a6a' : '#8fc6a0'}" stroke="#12131c" stroke-width="2"/><text x="${px}" y="${py + 4}" font-size="11" text-anchor="middle" fill="#12131c" font-weight="700">${oi + 1}</text></g>`;
+        $('pins').innerHTML = pinsHtml;
+        $('ofb').innerHTML = `${x.n} (${sref(x.r)})`;
+        if (oi + 1 < O.length) $('onext').hidden = false;
+        else $('ofb').innerHTML += `<p class="mt-3 c-gold">Red pins were flogged, green ones weren’t. Every past oath that lied is red; the future oath is red only when he broke it with a deed. That is Rava’s point (${sref('3b:7')}): the flogged no-deed false oath is the past one, like the vain oath it’s learned from, and the second “in vain” in the verse is what adds it (${sref('3b:3')}).</p>`;
+      });
+    }
+    $('onext').onclick = () => { oi++; showOath(); $('onum').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); };
+    showOath();
+
+    /* 3. The roster */
+    const C = [
+      { id: 'oath', t: 'Swearing an oath (נִשְׁבָּע)', in: true },
+      { id: 'swap', t: 'Swapping an offering (מֵימֵר)', in: true },
+      { id: 'curse', t: 'Cursing another by the Name (מְקַלֵּל חֲבֵירוֹ בַּשֵּׁם)', in: true },
+      { id: 'teruma', t: 'Separating teruma before first fruits (מַקְדִּים תְּרוּמָה לְבִיכּוּרִים)', in: true },
+      { id: 'loaf', t: 'Eating a loaf he swore off', in: false, why: 'Eating is a deed, so he’s flogged under the normal rule. It isn’t an exception.' },
+      { id: 'unate', t: 'Not eating a loaf he swore to eat today', in: false, why: 'Not flogged at all (3b:5).' },
+      { id: 'true', t: 'Swearing a true oath in court', in: false, why: 'Allowed: “by His name you shall swear” (3b:17).' },
+    ];
+    const where = {}; C.forEach((c) => where[c.id] = false);
+    const order = [4, 0, 6, 1, 5, 3, 2];
+    function paint() {
+      const chip = (c) => `<button class="chip" data-id="${c.id}">${c.t}</button>`;
+      $('tray').innerHTML = order.map((i) => C[i]).filter((c) => !where[c.id]).map(chip).join('') || '<span class="c-dim">Tray empty.</span>';
+      $('list').innerHTML = order.map((i) => C[i]).filter((c) => where[c.id]).map(chip).join('');
+      document.querySelectorAll('#tray .chip, #list .chip').forEach((b) => b.onclick = () => { where[b.dataset.id] = !where[b.dataset.id]; paint(); });
+    }
+    paint();
+    $('rcheck').onclick = () => {
+      max += C.length; upd();
+      $('rcheck').hidden = true;
+      let got = 0; const notes = [];
+      document.querySelectorAll('#tray .chip, #list .chip').forEach((b) => {
+        const c = C.find((x) => x.id === b.dataset.id), good = where[c.id] === c.in;
+        b.disabled = true; b.classList.add(good ? 'ok' : 'bad'); if (good) got++;
+        if (!good) notes.push(c.in ? `<b class="n">Missing:</b> ${c.t}.` : `<b class="n">Doesn’t belong:</b> ${c.t}. ${c.why}`);
+      });
+      score += got; upd();
+      $('rfb').innerHTML = `<b class="${got === C.length ? 'y' : 'n'}">${got} of ${C.length} placed right.</b> ${notes.join(' ')} The list is the oath-taker, the swapper and the one who curses by the Name; Rabbi Yosei son of Rabbi Ḥanina adds teruma taken out before first fruits, which needs only a thought (${sref('3a:18')}).`;
+      C.forEach((c) => where[c.id] = c.in);
+      setTimeout(strike, 400);
+    };
+    function strike() {
+      $('list').innerHTML = C.filter((c) => c.in).map((c) => `<button class="chip" data-id="${c.id}">${c.t}</button>`).join('');
+      $('tray').innerHTML = '';
+      const a = $('after3'); a.hidden = false;
+      a.innerHTML = `<p class="c-ink mt-6 leading-relaxed font-bold">Rabbi Yoḥanan tells the tanna who recites baraitot in his study hall: “Don’t teach one of these.” Tap the one he crosses off the scroll.</p><div id="sfb" class="say" aria-live="polite"></div><div id="tail"></div>`;
+      max++; upd();
+      let done = false;
+      $('list').querySelectorAll('.chip').forEach((b) => b.onclick = () => {
+        if (done) return; done = true;
+        const good = b.dataset.id === 'swap';
+        $('list').querySelectorAll('.chip').forEach((y) => { y.disabled = true; if (y.dataset.id === 'swap') y.classList.add('struck'); });
+        if (good) { score++; upd(); } else b.classList.add('bad');
+        $('sfb').innerHTML = `<b class="${good ? 'y' : 'n'}">${good ? 'Struck.' : 'Not that one.'}</b> Swapping comes off: the swapper’s words consecrate an animal, and that speech counts as a deed (${sref('3b:14')}). It still earns forty lashes, as the mishna says, but it’s no exception to the rule.`;
+        mcq($('tail'), [
+          { q: 'Where does the curse-by-the-Name come from? Deut 28:58 warns “to fear this glorious and awesome Name,” and the next verse says <span class="he">וְהִפְלָא ה׳ אֶת מַכּוֹתְךָ</span>, “the Lord will make your plagues <em>vehifla</em>.” Which verse decodes <em>vehifla</em>?',
+            o: ['“The judge shall make him lie down <span class="he">וְהִפִּילוֹ</span> and be beaten” (Deut 25:2): it means lashes', '“Is anything too wondrous <span class="he">הֲיִפָּלֵא</span> for the Lord?” (Gen 18:14): it means wonders', '“Plagues and diseases” (Deut 28:61): it means illness'], a: 0, r: '3b:15',
+            n: 'Rabbi Elazar in the name of Rabbi Oshaya: “I don’t know what this <em>hafla’a</em> is; when it says <em>vehippilo</em>, the judge lays him down and flogs him, you must say it is lashes.”' },
+          { q: 'Rav said anyone who breaks a prohibition without a deed is exempt. But the mishna flogs a swapper. How does the Gemara square it?',
+            o: ['The mishna follows Rabbi Yehuda on lashes, while disagreeing with him about heirs', 'The mishna follows Rabbi Yehuda on everything', 'Rav retracts'], a: 0, r: '3a:17',
+            n: 'Rabbi Yehuda flogs for no-deed prohibitions but says an heir can’t swap or lean. Our tanna takes his first view and rejects his second, since “everyone swaps” includes the heir (3a:16).' },
+        ], () => $('tail').insertAdjacentHTML('beforeend', `<p class="mt-5 c-gold">Final score: ${score} of ${max}. The daf ends on a doubt: cursing another uses the Name in vain and hurts a person too, so how could lashes alone be enough to atone? (${sref('3b:20')}) The question carries over the page.</p>`));
+      });
+    }
+  })();
+  </script>
+</Layout>
