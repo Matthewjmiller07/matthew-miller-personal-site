@@ -2,7 +2,7 @@ import { setupInspector } from './home-inspector.js';
 // Metres. Four adjacent bays and a prayer alcove, with a walkable cross-aisle through the middle.
 const rooms = {
   'Home Shul': [-4.47, 0, 0],
-  'Entryway': [-2.6, 0, -1],
+  'Entryway': [-2.13, 0, -1],
   'Dining room': [2.6, 0, -1],
   'Kitchen': [2.6, 0, 1],
   'Living room': [-2.6, 0, 1]
@@ -42,7 +42,7 @@ export function startHouse() {
       launch.hidden = get('#poster').hidden = true;
       viewport.hidden = controls.hidden = false;
       game.visit(room,id);
-      tour.scrollIntoView({block:'nearest'});
+      get('.stage').scrollIntoView({block:'start'});
     } catch (e) {
       console.warn('House unavailable', e);
       exit();
@@ -51,7 +51,7 @@ export function startHouse() {
       else if(room)cabinet.browseRoom(room);
     } finally { loading=false;get('#enter').textContent='Enter the 3D house'; }
   }
-  on(get('#enter'),'click',()=>enter(items[0].room,items[0].id));
+  on(get('#enter'),'click',()=>enter(items[0].room));
   on(get('#exit'),'click',exit);
   tour.querySelectorAll('[data-room]').forEach(b=>on(b,'click',()=>enter(b.dataset.room)));
   document.addEventListener('astro:before-swap',()=>{
@@ -122,14 +122,14 @@ function build(T,loader,viewport,items,on,get,inspect) {
   for(const x of [-3.4,-2.6,-1.8])box(x,.74,2.6,.63,.4,.16,x===-2.6?brass:cream).rotation.x=.18;
   table(-2.6,1.4,1.38,.59,.39);
   for(let i=0;i<4;i++)box(-2.7,.46+i*.07,1.4,.43,.064,.28,[dark,cream,pine,oak][i]).rotation.y=i*.22;
-  for(let i=0;i<6;i++){
+  for(let i=2;i<6;i++){
     const x=.78+i*.68;
     box(x,.49,4.1,.67,.98,.65,pine,true);
     box(x,.87,3.75,.22,.03,.04,brass);
     box(x,2.28,4.18,.67,1,.52,oak);
   }
-  box(2.49,1.01,4.1,4.15,.06,.76,cream);
-  // Each bay has a display ledge. Keep older models off the GPU until selected.
+  box(3.17,1.01,4.1,2.79,.06,.76,cream);
+  // Keep the first two kitchen bays free for the full refrigerator.
   const slots = {};
   for(const [name,[x,,dir]] of Object.entries(rooms)){
     if(name==='Home Shul'){
@@ -152,7 +152,7 @@ function build(T,loader,viewport,items,on,get,inspect) {
       continue;
     }
     const z=dir*(name==='Living room'?3.67:3.38);
-    const y=name==='Kitchen'?1.04:.82;
+    const y=name==='Kitchen'?1.04:name==='Living room'?1.26:.82;
     if(name!=='Kitchen')table(x,z,1.88,.53,y);
     slots[name]={x,y,z:name==='Kitchen'?4.05:z,dir};
     if(name!=='Kitchen'){
@@ -169,26 +169,92 @@ function build(T,loader,viewport,items,on,get,inspect) {
   const keys=new Set(),loaded=new Map(),selection=new Map();
   let yaw=0,pitch=0,live=false,dead=false,frame=0,last=0,current='',drag;
   const release=root=>root.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of [].concat(o.material)){m.map?.dispose();m.dispose()}}});
-  function show(room,id){
-    const item=items.find(i=>i.room===room&&i.id===id)||items.find(i=>i.room===room);
-    if(!item||selection.get(room)===item.id)return;
-    selection.set(room,item.id);
-    const old=loaded.get(room);
-    if(old){scene.remove(old);release(old);loaded.delete(room)}
-    loader.load('/future-home/'+item.id+'/model.glb',g=>{
+  // Every item owns a stable plinth. A focus change only moves the camera.
+  const mounts=new Map(), picks=[], failed=new Set();
+  const roomItems=room=>items.filter(i=>i.room===room);
+  for(const [room,slot] of Object.entries(slots)){
+    const group=roomItems(room);
+    if(group.length)selection.set(room,group[0].id);
+    const shul=room==='Home Shul', kitchen=room==='Kitchen';
+    const fridge=kitchen && group.find(i=>i.id==='shomer');
+    const shelf=group.filter(i=>i!==fridge);
+    const width=shul?1.76:kitchen?2.62:1.78;
+    const cols=Math.min(shul?3:2,Math.max(1,shelf.length));
+    const rows=Math.ceil(shelf.length/cols);
+    const step=Math.min(.73,1.95/Math.max(1,rows));
+    function mount(item,offset,y,w,h,d){
+      const base=new T.Group();
+      base.rotation.y=shul?Math.PI/2:slot.dir===1?Math.PI:0;
+      base.position.set(kitchen?3.16:slot.x,y,slot.z);
+      base.translateX(offset);
+      scene.add(base);
+      const sign=document.createElement('canvas');
+      sign.width=384;sign.height=96;
+      const ctx=sign.getContext('2d');
+      ctx.fillStyle='#102834';ctx.fillRect(0,0,384,96);
+      ctx.strokeStyle='#e7b862';ctx.lineWidth=5;ctx.strokeRect(3,3,378,90);
+      ctx.fillStyle='#fff3cf';ctx.font='bold 55px sans-serif';ctx.textAlign='center';ctx.fillText(item.name,192,68,354);
+      const map=new T.CanvasTexture(sign);map.colorSpace=T.SRGBColorSpace;
+      const wide=Math.min(.41,w*.84);
+      const tag=new T.Mesh(new T.PlaneGeometry(wide,wide/4),new T.MeshBasicMaterial({map}));
+      tag.position.set(0,item===fridge ? .26:-.036,d/2+.055);
+      base.add(tag);
+      mounts.set(item.id,{base,w,h,d});
+      picks.push(base);
+      base.userData.itemId=item.id;
+    }
+    if(fridge){
+      mount(fridge,2.09,.01,1.24,2.46,.91);
+      solids.push([1.07,4.05,.81,.65]);
+    }
+    shelf.forEach((item,i)=>{
+      const row=Math.floor(i/cols),n=Math.min(cols,shelf.length-row*cols);
+      const offset=(i%cols-(n-1)/2)*width/cols;
+      const y=slot.y+row*step;
+      if(row && i%cols===0){
+        if(shul)box(slot.x,y-.038,slot.z,.55,.076,width,oak);
+        else box(kitchen?3.16:slot.x,y-.038,slot.z,width,.076,kitchen ? .71:.54,oak);
+      }
+      mount(item,offset,y,width/cols*.9,rows>1||kitchen?step-.12:1.18,kitchen ? .66:.48);
+    });
+  }
+  function report(){
+    const count=picks.filter(o=>o.userData.ready).length;
+    get('#model-count').textContent=count+' / '+items.length+' models loaded';
+  }
+  function show(item){
+    const {id}=item,slot=mounts.get(id);
+    if(!slot||loaded.has(id))return;
+    loaded.set(id,slot.base);
+    loader.load('/future-home/'+id+'/'+(item.contextModel||'model.glb'),g=>{
       const model=g.scene;
-      if(dead||selection.get(room)!==item.id){release(model);return}
-      const {x,y,z,dir}=slots[room];
+      if(dead){release(model);return}
       const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());
-      const scale=Math.min(1.4/size.x,1.42/size.y,.5/size.z);
+      const scale=Math.min(slot.w/size.x,slot.h/size.y,slot.d/size.z);
       const center=bounds.getCenter(new T.Vector3());
       model.scale.multiplyScalar(scale);
       model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
-      const stand=new T.Group();stand.add(model);stand.position.set(x,y,z);
-      stand.rotation.y=dir===0?Math.PI/2:dir===1?Math.PI:0;
-      stand.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});
-      scene.add(stand);loaded.set(room,stand);render();
-    },undefined,()=>{if(dead||selection.get(room)!==item.id)return;selection.delete(room);get('#help').textContent='A model could not load. Select its gallery below.'});
+      model.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});
+      slot.base.add(model);slot.base.userData.ready=true;if(failed.delete(id)&&!failed.size)get('#help').textContent='Tap a model or nameplate to inspect it.';report();render();
+    },undefined,()=>{
+      if(dead)return;
+      loaded.delete(id);failed.add(id);
+      get('#help').textContent='Model unavailable: '+[...failed].join(', ')+'. Tap its nameplate for the gallery or revisit the room to retry.';
+    });
+  }
+  function aim(room,id){
+    const slot=slots[room],target=mounts.get(id);
+    const shul=room==='Home Shul',kitchen=room==='Kitchen',living=room==='Living room';
+    const center=target?.base.position;
+    const x=center?.x??slot.x,z=center?.z??slot.z;
+    const height=center?center.y+target.h*.4:shul?1.42:living?1.57:kitchen?1.12:1.22;
+    const distance=target?(id==='shomer'?2.45:1.38):kitchen?3.46:living?3.12:2.3;
+    camera.position.set(x,1.55,z-slot.dir*distance);
+    if(shul)camera.position.set(x+distance,1.55,z);
+    if(living)camera.position.set(x,1.63,.55);
+    if(room==='Dining room')camera.position.set(.88,1.53,-1.99);
+    yaw=Math.atan2(camera.position.x-x,camera.position.z-z);
+    pitch=Math.atan2(height-camera.position.y,Math.hypot(camera.position.x-x,camera.position.z-z));
   }
   function render(){
     if(!live)return;
@@ -199,9 +265,9 @@ function build(T,loader,viewport,items,on,get,inspect) {
     if(!live)return;
     const w=viewport.clientWidth,h=viewport.clientHeight;
     if(!w||!h)return;
-    renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();render();
+    renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=Math.max(62,2*Math.atan(.68/camera.aspect)*180/Math.PI);camera.updateProjectionMatrix();render();
   }
-  function label(room){
+  function label(room,focused=false){
     current=room;
     get('#place').textContent=room;
     const id=selection.get(room),item=items.find(i=>i.id===id);
@@ -211,12 +277,12 @@ function build(T,loader,viewport,items,on,get,inspect) {
     const selector=get('#room-object');
     get('#room-display').hidden=!choices.length;
     get('#display-room').textContent=room+' ('+choices.length+')';
-    selector.replaceChildren(...choices.map(i=>{
+    selector.replaceChildren(new Option('View all in this room',''),...choices.map(i=>{
       const option=document.createElement('option');
       option.value=i.id;option.textContent=i.name+' — '+i.title;
       return option;
     }));
-    selector.value=id||choices[0]?.id||'';
+    selector.value=focused?id:'';
     document.querySelectorAll('#tour [data-room]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.room===room)));
   }
   function tick(now){
@@ -228,7 +294,7 @@ function build(T,loader,viewport,items,on,get,inspect) {
     const clear=(x,z)=>Math.abs(x)<4.73&&Math.abs(z)<4.17&&!solids.some(([a,b,w,h])=>Math.abs(x-a)<w&&Math.abs(z-b)<h);
     if(clear(pos.x-Math.sin(yaw)*move,pos.z))pos.x-=Math.sin(yaw)*move;
     if(clear(pos.x,pos.z-Math.cos(yaw)*move))pos.z-=Math.cos(yaw)*move;
-    const room=pos.x < -2 && Math.abs(pos.z+1.22)<1.3 ? 'Home Shul' : pos.x<0?(pos.z<0?'Entryway':'Living room'):(pos.z<0?'Dining room':'Kitchen');
+    const room=pos.x < -2 && Math.abs(pos.z+1.22)<1.3 && (pos.x < -3.1 || Math.sin(yaw)>.62) ? 'Home Shul' : pos.x<0?(pos.z<0?'Entryway':'Living room'):(pos.z<0?'Dining room':'Kitchen');
     if(room!==current)label(room);
     render();frame=requestAnimationFrame(tick);
   }
@@ -249,7 +315,7 @@ function build(T,loader,viewport,items,on,get,inspect) {
       const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();
       ray.setFromCamera(new T.Vector2((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height),camera);
       const hit=ray.intersectObjects(scene.children,true)[0];
-      if(hit)for(const [room,root] of loaded)if(root.getObjectById(hit.object.id))inspect(selection.get(room));
+      if(hit)for(const root of picks)if(root.getObjectById(hit.object.id)){inspect(root.userData.itemId);break}
     }drag=null;
   });
   on(canvas,'lostpointercapture',()=>drag=null);
@@ -257,18 +323,15 @@ function build(T,loader,viewport,items,on,get,inspect) {
   return {
     visit(room,id){
       live=true;keys.clear();
-      for(const r in slots)show(r,r===room&&id?id:selection.get(r));
-      const {x,z,dir}=slots[room];
-      camera.position.set(x,1.53,z-dir*(room==='Dining room'?1.57:room==='Living room' ? .65 : 2.28));
-      if(room==='Home Shul')camera.position.set(-2.63,1.53,z);
-      if(room==='Dining room'){camera.position.x=.88;camera.position.z=-1.99}
-      if(room==='Living room'){camera.position.x=-.68;camera.position.z=1.88}
-      yaw=Math.atan2(camera.position.x-x,camera.position.z-z);pitch=room==='Entryway'?-.08:-.18;
-      label(room);resize();canvas.focus({preventScroll:true});
+      if(roomItems(room).some(i=>i.id===id))selection.set(room,id);
+      for(const item of [...roomItems(room),...items])show(item);
+      report();aim(room,id);
+      label(room,!!id);resize();canvas.focus({preventScroll:true});
     },
     choose(id){
+      if(live&&!id){aim(current);label(current);render();return}
       if(!live||!items.some(i=>i.id===id&&i.room===current))return;
-      show(current,id);label(current);
+      selection.set(current,id);aim(current,id);label(current,true);render();
     },
     stopMoving(){keys.clear();drag=null},
     pause,
