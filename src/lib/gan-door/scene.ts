@@ -3,8 +3,8 @@
 //
 // We stand on the pavement. Three gates share one street: a green gan gate (upright magnet between the
 // two halves, camera bell), a white gan gate (magnet at the top, bell on the pillar) and a grey gate at
-// home (keypad). To the right of the gan gates is a doll's-house slice of the gan, with the teacher, her
-// screen and the button. The coil is drawn as a simple spiral round an iron bar; a real lock winds it
+// home (keypad). The teacher, her screen and the button are in a doll's-house slice of the gan: across the
+// yard from the green gate, beside the white one. The coil is drawn as a simple spiral round an iron bar; a real lock winds it
 // flat round the middle of an E-shaped core.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -30,7 +30,7 @@ export const REST: Pose = { gate: 'green', awake: 1, door: 0, press: 0, xray: 0,
 
 export type PartId = 'magnet' | 'plate' | 'button' | 'coil' | 'power' | 'door' | 'bell';
 export interface View { pos: [number, number, number]; at: [number, number, number] }
-type Views = Record<'door' | 'magnet' | 'inside', View>;
+type Views = Record<'door' | 'magnet' | 'inside', View> & { teacher?: View };
 const top: Omit<Views, 'door'> = {
   magnet: { pos: [-1.0, 1.55, 1.75], at: [-0.38, 1.94, 0.05] },
   inside: { pos: [-0.36, 1.95, 1.46], at: [-0.4, 1.98, 0.1] },
@@ -39,7 +39,8 @@ export const VIEWS: Record<GateId, Views> = {
   green: {
     door: { pos: [0.95, 1.55, 5.4], at: [0.78, 1.18, 0] },
     magnet: { pos: [-0.28, 1.45, 1.5], at: [0.25, 1.2, 0.02] },
-    inside: { pos: [0.36, 1.32, 1.12], at: [0.26, 1.2, 0] },
+    inside: { pos: [0.36, 1.32, 1.12], at: [0.23, 1.2, 0] },
+    teacher: { pos: [2.75, 1.95, -0.75], at: [2.85, 1.7, -4.2] },
   },
   white: { door: { pos: [0.95, 1.55, 5.4], at: [0.78, 1.22, 0] }, ...top },
   home: { door: { pos: [0.3, 1.55, 5.2], at: [0.1, 1.22, 0] }, ...top },
@@ -241,7 +242,7 @@ export function createGanDoor(canvas: HTMLCanvasElement, opts: { shadows?: boole
   };
   const lerp = THREE.MathUtils.lerp;
 
-  /** Upright magnets touch their plate on the left; long ones touch it behind. */
+  /** The magnet never touches its plate: upright ones pull it across a gap on the left, long ones across a gap below. */
   function magnet(parent: THREE.Object3D, up: boolean, x: number, y: number, z: number) {
     const mag = new THREE.Group(); mag.position.set(x, y, z); parent.add(mag);
     const shellMat = mat(0xe3e8ee, { metalness: 0.55, roughness: 0.36, transparent: true, emissive: 0xffb52e, emissiveIntensity: 0 });
@@ -257,15 +258,12 @@ export function createGanDoor(canvas: HTMLCanvasElement, opts: { shadows?: boole
     const curve = new THREE.CatmullRomCurve3(pts);
     const copper = mat(0xe07b3c, { metalness: 0.6, roughness: 0.3, emissive: 0xff8a1f, emissiveIntensity: 0 });
     const coil = tag(add(mag, new THREE.TubeGeometry(curve, N * 28, 0.0095, 8), copper), 'coil');
-    const mitt = mat(C.sun, { roughness: 0.6 });
-    const arms = [-1, 1].map((s) => {
-      const a = new THREE.Group(), v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-      if (up) a.position.set(-0.03, s * 0.15 - 0.05, 0.075); else a.position.set(s * 0.365, -0.02, 0);
-      mag.add(a);
-      const cv = new THREE.CatmullRomCurve3(up ? [v(0, 0, 0), v(-0.03, 0.006, 0.026), v(-0.085, 0.004, 0.024), v(-0.125, 0, -0.004)] : [v(0, 0, 0.03), v(s * 0.055, 0.004, 0.01), v(s * 0.045, -0.02, -0.035), v(0, -0.05, -0.036)]);
-      add(a, new THREE.TubeGeometry(cv, 24, 0.0135, 10), mitt);
-      add(a, new THREE.SphereGeometry(0.027, 18, 14), mitt, up ? -0.127 : -s * 0.012, up ? 0 : -0.055, up ? -0.004 : -0.03);
-      return a;
+    // the pull: lines of force leaping the gap
+    const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    const pull = (up ? [-0.2, -0.12, -0.04, 0.04, 0.12, 0.2] : [-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3]).map((k) => {
+      const c = up ? new THREE.QuadraticBezierCurve3(v(-0.045, k, 0.08), v(-0.1, k, 0.135), v(-0.142, k, 0.066)) : new THREE.QuadraticBezierCurve3(v(k, -0.06, 0.064), v(k, -0.115, 0.115), v(k, -0.172, 0.018));
+      const l = new THREE.Mesh(new THREE.TubeGeometry(c, 20, 0.0055, 8), new THREE.MeshBasicMaterial({ color: 0xffc93a, transparent: true, depthWrite: false, toneMapped: false }));
+      l.renderOrder = 4; mag.add(l); return l;
     });
     const glow = new THREE.Mesh(up ? new THREE.PlaneGeometry(0.75, 1.15) : new THREE.PlaneGeometry(1.5, 0.62), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
     glow.position.set(0, 0, up ? 0.085 : -0.03); glow.renderOrder = 1; mag.add(glow);
@@ -284,7 +282,8 @@ export function createGanDoor(canvas: HTMLCanvasElement, opts: { shadows?: boole
         (faces[1].material as THREE.MeshBasicMaterial).opacity = (open ? 0 : 1) * Math.max(0, 1 - 1.6 * p.xray);
         (glow.material as THREE.MeshBasicMaterial).opacity = p.awake * (0.42 + 0.16 * breathe) * (up ? 0.35 : 1);
         mag.scale.setScalar(1 + (p.awake > 0.5 ? 0 : 0.008 * Math.sin(p.time * 1.8)));
-        arms.forEach((a) => { if (up) a.rotation.z = lerp(1.45, 0, p.awake); else a.rotation.x = lerp(1.9, 0, p.awake); a.visible = p.xray < 0.6; });
+        const shut = Math.max(0, 1 - p.door * 12);
+        pull.forEach((l, i) => { (l.material as THREE.MeshBasicMaterial).opacity = p.awake * shut * (0.6 + 0.4 * Math.sin(p.time * 5 - i * 1.1)); });
         zs.forEach((z, i) => {
           const u = (p.time * 0.42 + i / 3) % 1;
           z.position.set((up ? 0.06 : 0.28) + u * 0.2 + 0.03 * Math.sin(u * 9), (up ? 0.24 : 0.06) + u * 0.36, 0.1); z.scale.setScalar(0.06 + u * 0.09);
@@ -348,12 +347,21 @@ export function createGanDoor(canvas: HTMLCanvasElement, opts: { shadows?: boole
   const wireA = wire(gan, [[2.86, 1.68, RZ + 0.03], [2.86, BY, RZ + 0.03], [1.99, BY, RZ + 0.03]], 9);
   const teacher = person(1.56, 0xe0a63a, 0x5a3825, 0xf0c39c, true); teacher.g.position.set(2.42, 0.06, 0.16); teacher.g.rotation.y = -0.45; gan.add(teacher.g);
 
+  // From the green gate the gan is across the yard, so the whole room moves back there.
+  const FAR = { x: 0.2, z: -4, s: 1.25 };
+  const far = (x: number, y: number, z: number): [number, number, number] => [FAR.x + x * FAR.s, y * FAR.s, FAR.z + z * FAR.s];
+
   // ── Fences ──────────────────────────────────────────────────────────────
   const wallL = add(scene, rbox(3.6, 0.55, 0.26, 0.03), tex(repeat(stoneTex(), 3, 1)), -2.72, 0.275, 0);
   const greenFence = new THREE.Group(), bamboo = new THREE.Group(), homeSide = new THREE.Group(); scene.add(greenFence, bamboo, homeSide);
   const yellow = mat(0xf0b73c, { roughness: 0.6 }), mesh = mat(0x35ab63, { roughness: 0.95 });
   for (let i = 0; i < 4; i++) add(greenFence, cyl(0.035, 1.75), yellow, -1.0 - i * 1.05, 0.9, 0.02);
   for (let i = 0; i < 3; i++) { add(greenFence, rbox(0.96, 1.05, 0.02, 0.008), mesh, -1.525 - i * 1.05, 1.13, 0); for (let k = 0; k < 6; k++) rodX(greenFence, 0.006, 0.96, mat(0x23804a), -1.525 - i * 1.05, 0.66 + k * 0.19, 0.016); }
+  // right of the green gate: a low wall with a railing you can see the yard through
+  add(greenFence, rbox(3.6, 0.45, 0.24, 0.03), tex(repeat(stoneTex(), 3, 0.9)), 2.78, 0.225, 0);
+  const rail = mat(0x2b7d5a, { roughness: 0.5 });
+  for (const y of [0.55, 1.3]) add(greenFence, rbox(3.6, 0.035, 0.035, 0.008), rail, 2.78, y, 0);
+  for (let i = 0; i < 22; i++) add(greenFence, cyl(0.011, 0.86, 8), rail, 1.06 + i * 0.165, 0.9, 0);
   for (let i = 0; i < 46; i++) { const h = 1.35 + ((i * 7) % 5) * 0.03; add(bamboo, cyl(0.032, h, 8), mat([0xd9b98a, 0xcfae7c, 0xe2c79c][i % 3], { roughness: 0.9 }), -1.06 - i * 0.066, 0.5 + h / 2, ((i * 3) % 4) * 0.01); }
   add(homeSide, rbox(1.75, 2.35, 0.12, 0.02), mat(0xf4d79a, { roughness: 0.95 }), -2.0, 1.17, -0.06);
 
@@ -369,9 +377,9 @@ export function createGanDoor(canvas: HTMLCanvasElement, opts: { shadows?: boole
     const frame = (p: THREE.Object3D, x0: number, x1: number) => { for (const x of [x0 + 0.02, x1 - 0.02]) tag(add(p, rbox(0.04, 1.86, 0.05, 0.01), g1, x, 1.03, 0), 'door'); for (const y of [0.12, 1.94]) add(p, rbox(x1 - x0, 0.04, 0.05, 0.01), g1, (x0 + x1) / 2, y, 0); };
     // the half that swings
     const hinge = new THREE.Group(); hinge.position.set(-0.82, 0, 0); group.add(hinge);
-    const W = 0.95; frame(hinge, 0, W); bars(hinge, 0, W, 0.12, 1.94);
-    tag(add(hinge, rbox(0.72, 0.62, 0.03, 0.012), g2, 0.46, 1.32, 0.02), 'door');
-    add(hinge, new THREE.BoxGeometry(0.6, 0.47, 0.008), tex(drawing(2)), 0.46, 1.32, 0.04);
+    const W = 0.9; frame(hinge, 0, W); bars(hinge, 0, W, 0.12, 1.94);
+    tag(add(hinge, rbox(0.7, 0.62, 0.03, 0.012), g2, 0.44, 1.32, 0.02), 'door');
+    add(hinge, new THREE.BoxGeometry(0.6, 0.47, 0.008), tex(drawing(2)), 0.44, 1.32, 0.04);
     for (const y of [1.08, 1.32]) rodX(hinge, 0.03, 0.04, rubber, W + 0.012, y, 0);
     const plate = tag(add(hinge, rbox(0.036, 0.52, 0.13, 0.008), steel, W + 0.048, 1.2, 0), 'plate');
     // the half that stays still
@@ -391,7 +399,7 @@ export function createGanDoor(canvas: HTMLCanvasElement, opts: { shadows?: boole
     const m = magnet(group, true, 0.268, 1.2, 0);
     for (const y of [1.08, 1.32]) rodX(group, 0.034, 0.06, rubber, 0.37, y, 0);
     return { group, hinge, turn: 1.25, magnet: m, plate, bell: new THREE.Vector3(0.625, 1.185, 0.1), pushX: -0.32,
-      wires: [wire(group, [[1.73, BY, RZ + 0.03], [1.56, BY, RZ + 0.03], [1.56, 2.16, RZ + 0.03], [1.56, 2.16, 0.075], [0.27, 2.16, 0.075], [0.27, 1.47, 0.02]], 22)],
+      wires: [wire(group, [far(1.73, BY, RZ + 0.03), far(1.56, BY, RZ + 0.03), far(1.56, 2.16, RZ + 0.03), [0.27, 2.2, 0.075], [0.27, 1.47, 0.02]], 60)],
       light: (on, t) => { lit.emissiveIntensity = on * 1.4; amber.emissiveIntensity = 0.25 + on * (0.9 + 0.7 * Math.sin(t * 14)); } };
   }
 
@@ -430,10 +438,10 @@ export function createGanDoor(canvas: HTMLCanvasElement, opts: { shadows?: boole
       for (const s of [-1, 1]) { box(0.085, 0.13, cx + s * 0.044, 0.74, 0.02); const c = rodZ(hinge, 0.0425, 0.03, f, cx + s * 0.044, 0.805, 0.02); tag(c, 'door'); }
     }
     const MX = -0.4;
-    const plate = tag(add(hinge, rbox(0.72, 0.21, 0.022, 0.008), steel, MX - 0.82, 1.935, 0.03), 'plate');
-    rodZ(hinge, 0.02, 0.006, mat(0x9aa5b1, { metalness: 0.9, roughness: 0.3 }), MX - 0.82, 1.853, 0.043);
-    const m = magnet(group, false, MX, 1.98, 0.102);
-    add(group, rbox(0.5, 0.06, 0.05, 0.01), steel, MX, 2.09, 0.075);
+    const plate = tag(add(hinge, rbox(0.72, 0.11, 0.05, 0.008), steel, MX - 0.82, 1.8, 0.05), 'plate');
+    rodZ(hinge, 0.02, 0.006, mat(0x9aa5b1, { metalness: 0.9, roughness: 0.3 }), MX - 0.82, 1.8, 0.078);
+    const m = magnet(group, false, MX, 2.0, 0.06);
+    add(group, rbox(0.5, 0.06, 0.05, 0.01), steel, MX, 2.105, 0.05);
     // bell or keypad
     const bx = home ? -0.92 : 1.1, bz = home ? 0.09 : 0.135, by = 1.24;
     const keys: THREE.MeshStandardMaterial[] = [];
@@ -445,8 +453,8 @@ export function createGanDoor(canvas: HTMLCanvasElement, opts: { shadows?: boole
     }
     if (home) powerBox(group, -1.62, 1.95, 0.06);
     const wires = home
-      ? [wire(group, [[-1.62, 1.77, 0.02], [-1.62, by, 0.02], [-1.0, by, 0.085]], 9), wire(group, [[bx, by + 0.12, 0.09], [bx, 2.22, 0.09], [-0.4, 2.22, 0.09], [-0.4, 2.07, 0.102]], 14)]
-      : [wire(group, [[1.73, BY, RZ + 0.03], [1.56, BY, RZ + 0.03], [1.56, 2.19, RZ + 0.03], [1.56, 2.19, 0.14], [-0.4, 2.19, 0.14], [-0.4, 2.07, 0.102]], 26)];
+      ? [wire(group, [[-1.62, 1.77, 0.02], [-1.62, by, 0.02], [-1.0, by, 0.085]], 9), wire(group, [[bx, by + 0.12, 0.09], [bx, 2.22, 0.09], [-0.4, 2.22, 0.09], [-0.4, 2.08, 0.06]], 14)]
+      : [wire(group, [[1.73, BY, RZ + 0.03], [1.56, BY, RZ + 0.03], [1.56, 2.19, RZ + 0.03], [1.56, 2.19, 0.14], [-0.4, 2.19, 0.14], [-0.4, 2.08, 0.06]], 26)];
     return { group, hinge, turn: -1.25, magnet: m, plate, wires, bell: new THREE.Vector3(bx, by - 0.03, bz + 0.03), pushX: -0.1,
       light: (on, t) => keys.forEach((k, i) => { k.emissiveIntensity = home ? 0.7 + on * (Math.floor(t * 4) * 5 % 12 === i ? 3 : 0) : on * 1.4; }) };
   }
@@ -466,7 +474,7 @@ export function createGanDoor(canvas: HTMLCanvasElement, opts: { shadows?: boole
   const down = new THREE.Vector3(0, -1, 0), qa = new THREE.Quaternion(), qi = new THREE.Quaternion();
   let cur = gates.green, curId: GateId = 'green';
   const reach = (who: ReturnType<typeof person>, i: number, to: THREE.Vector3, k: number, rest: number) => {
-    const a = who.arms[i]; who.g.updateMatrixWorld();
+    const a = who.arms[i]; who.g.updateWorldMatrix(true, false);
     const d = who.g.worldToLocal(to.clone()).sub(a.position), len = d.length() / (a.userData.len as number);
     a.quaternion.copy(qi.setFromAxisAngle(new THREE.Vector3(0, 0, 1), rest).slerp(qa.setFromUnitVectors(down, d.normalize()), k));
     a.scale.y = lerp(1, Math.min(1.45, len), k);
@@ -477,6 +485,8 @@ export function createGanDoor(canvas: HTMLCanvasElement, opts: { shadows?: boole
     curId = p.gate; cur = gates[p.gate];
     for (const id of Object.keys(gates) as GateId[]) gates[id].group.visible = id === p.gate;
     const home = p.gate === 'home';
+    const away = p.gate === 'green';
+    gan.position.set(away ? FAR.x : 0, 0, away ? FAR.z : 0); gan.scale.setScalar(away ? FAR.s : 1); gan.updateMatrixWorld(true);
     gan.visible = !home; homeSide.visible = home; greenFence.visible = p.gate === 'green'; bamboo.visible = p.gate === 'white'; wallL.visible = !home;
     cur.hinge.rotation.y = cur.turn * p.door + p.shake * 0.006;
     cur.magnet.pose(p); cur.light(p.beep, p.time);
@@ -485,7 +495,7 @@ export function createGanDoor(canvas: HTMLCanvasElement, opts: { shadows?: boole
     (screenOn.material as THREE.MeshBasicMaterial).opacity = Math.min(1, p.ring * 1.2);
 
     const b = Math.sin(p.time * 1.7) * 0.012;
-    reach(teacher, 0, new THREE.Vector3(BX, BY, RZ + 0.13 - p.press * 0.026), p.arm, -0.22);
+    reach(teacher, 0, gan.localToWorld(new THREE.Vector3(BX, BY, RZ + 0.13 - p.press * 0.026)), p.arm, -0.22);
     teacher.arms[1].rotation.z = 0.22 + b; teacher.head.rotation.y = lerp(0.1, -0.35, p.arm); teacher.head.rotation.z = b;
     // abba, to the right of whatever he has to press
     const A = abba.g, r = p.ring;
@@ -507,9 +517,9 @@ export function createGanDoor(canvas: HTMLCanvasElement, opts: { shadows?: boole
   const anchors: Record<PartId, () => THREE.Vector3> = {
     magnet: () => cur.magnet.mag.localToWorld(curId === 'green' ? v3(0, 0.29, 0.08) : v3(0.2, 0.11, 0.06)),
     coil: () => cur.magnet.mag.localToWorld(curId === 'green' ? v3(0, 0.22, 0.05) : v3(0, 0.1, 0.05)),
-    plate: () => cur.plate.localToWorld(curId === 'green' ? v3(-0.16, 0.02, 0.07) : v3(-0.2, -0.1, 0.02)),
-    button: () => v3(BX, BY - 0.15, RZ + 0.1),
-    power: () => (curId === 'home' ? v3(-1.62, 2.14, 0.1) : v3(2.86, 2.05, RZ + 0.1)),
+    plate: () => cur.plate.localToWorld(curId === 'green' ? v3(-0.16, 0.02, 0.07) : v3(-0.2, -0.05, 0.03)),
+    button: () => gan.localToWorld(v3(BX, BY - 0.15, RZ + 0.1)),
+    power: () => (curId === 'home' ? v3(-1.62, 2.14, 0.1) : gan.localToWorld(v3(2.86, 2.05, RZ + 0.1))),
     bell: () => cur.bell.clone(),
     door: () => cur.hinge.localToWorld(v3(cur.turn > 0 ? 0.45 : -0.8, 0.6, 0.05)),
   };
