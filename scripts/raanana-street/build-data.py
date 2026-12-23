@@ -21,6 +21,7 @@ from shapely.geometry import LineString, Polygon, Point, box, MultiPolygon
 from shapely.ops import unary_union, linemerge
 from shapely.strtree import STRtree
 from shapely.prepared import prep
+from shapely.affinity import translate
 
 src = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / 'input'
 load = lambda n: json.loads((src / n).read_text() if (src / n).exists() else gzip.open(src / (n + '.gz'), 'rt', encoding='utf8').read())
@@ -215,9 +216,17 @@ def cells(g):
     for i in range(math.floor(x0 / CH), math.floor(x1 / CH) + 1):
         for j in range(math.floor(z0 / CH), math.floor(z1 / CH) + 1): yield i, j
 
+# Buildings the point clouds or the aerial photo got wrong, put right by looking at street photos: type, height, tiles (2: hipped, not gabled), wall colour.
+EYE = {1326288971: (VILLA, 6.6, 0, [96, 91, 80]),      # Bilu, south side: two cream storeys, not eight
+       391087066: (VILLA, 6.3, 1, [93, 86, 70]),       # facing the end of Bilu: two storeys under tiles, not seven
+       391535618: (VILLA, 6.3, 1, [93, 88, 74]),       # Herzl, behind the white garage door
+       391086965: (FLATS, 11.6, 0, [94, 86, 70]),      # Bilu by Herzl: older flats on pillars, behind a hedge
+       391538932: (VILLA, 3.3, 2, [97, 95, 90]), 391539105: (VILLA, 3.3, 2, [84, 80, 70]),      # Herzl 55 and the old house beside it: one storey
+       391539007: (VILLA, 6.4, 0, [96, 88, 72])}       # Herzl 66
 stats = collections.Counter(); measured = 0
 for i, (b, q) in enumerate(bld):
     if b['id'] in HAND_BUILT or (q.area < 45 and HAND.contains(q.centroid)) or (b['tags'].get('name:en') == 'Yad Labanim'): continue   # modelled by hand
+    if b['id'] == 391086965: q = translate(q, .7, -2.6)       # the map has it standing on Bilu's pavement
     t = classify(i, b, q); h = b['height']; a = q.area
     if b['heightSource'] == 'estimated':                     # nobody has mapped these heights: guess from use and size
         s = (hash((round(q.centroid.x), round(q.centroid.y))) % 1000) / 1000
@@ -238,7 +247,9 @@ for i, (b, q) in enumerate(bld):
         if m.get('h') and t not in (SHED, CANOPY): 
             # Clouds catch parapets, roof rooms and the odd treetop, so they read high: about 3 m above mapped heights.
             lo, hi = (5.4, 7.4) if t == VILLA and tile else (3.2, 9.6) if t == VILLA else (6.2, 13) if tile else (3.6, 42); h = min(hi, max(lo, m['h'] - 2.4)); measured += 1
+    if b['id'] in EYE: t, h, tile, m['wall'] = EYE[b['id']]; m.setdefault('rgb', [190])
     d = dict(t=t, h=round(h * 10), p=pack(q))
+    if tile == 2: d['hp'] = 1
     if tile: d['r'] = 1; d['rc'] = max(78, min(112, round(m['rgb'][0] / 1.9)))
     if m.get('wall') and t in (VILLA, FLATS, STONE): d['wc'] = m['wall']
     if b['minHeight']: d['m'] = round(b['minHeight'] * 10)

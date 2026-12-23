@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Batches, lin, type V3 } from './mesh';
 import { hash } from './textures';
 
-export interface Bld { t: number; h: number; p: number[][]; m?: number; r?: 0 | 1; rc?: number; wc?: number[]; fa?: 1; n?: string; nm?: string; s?: [number, number, string, string][]; id?: number }
+export interface Bld { t: number; h: number; p: number[][]; m?: number; r?: 0 | 1; rc?: number; wc?: number[]; fa?: 1; hp?: 1; n?: string; nm?: string; s?: [number, number, string, string][]; id?: number }
 export interface Sign { x: number; y: number; z: number; ax: number; az: number; w: number; h: number; text: string; sub?: string; kind: string }
 export interface Heater { x: number; y: number; z: number; a: number }
 export const enum T { Villa, Flats, Stone, Mixed, Office, Public, Shed, Canopy }
@@ -26,7 +26,7 @@ export function building(B: Batches, D: Batches, b: Bld, signs: Sign[], heaters:
   if (b.t === T.Canopy) { const s = B.get('stucco'); s.col = tint; s.poly(b.p, H, 4); rim(s, ring, H - .3, H); posts(D.get('metal'), ring, H); return; }
 
   const groundH = b.t === T.Mixed || b.t === T.Office ? 3.9 : b.t === T.Flats || b.t === T.Stone ? 3 : 0;
-  const hip = b.r === 1 && H > 3 ? obb(ring) : null, tiled = !!hip && area / (hip.w * hip.d) > .56, gable = !!hip && area / (hip.w * hip.d) > .84 && Math.min(hip.w, hip.d) < 15 && (seed < .72 || !!b.fa);
+  const hip = b.r === 1 && H > 3 ? obb(ring) : null, tiled = !!hip && area / (hip.w * hip.d) > .56, gable = !!hip && !b.hp && area / (hip.w * hip.d) > .84 && Math.min(hip.w, hip.d) < 15 && (seed < .72 || !!b.fa);
   const parapet = tiled ? 0 : b.t === T.Shed ? .15 : b.t === T.Villa ? .5 : .95, top = H;
   const faces = B.get(face), walls = B.get(plain), ground = groundH ? B.get(b.t === T.Mixed || b.t === T.Office ? 'shop' : 'lobby') : null;
   faces.col = walls.col = tint; if (ground) ground.col = tint;

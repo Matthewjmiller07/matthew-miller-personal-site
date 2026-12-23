@@ -35,9 +35,10 @@ const LANE: Record<number, Found> = {
   14: { x: -730.9, z: 310.5, yaw: -57, pitch: 4, label: 'Moshe Dayan 14', note: 'Moshe Dayan 14 is in the lane off Bilu: the last house on the right.' },
 };
 const LANE_MOUTH: Found = { x: -741.4, z: 356, yaw: -14.8, pitch: 2, label: 'Moshe Dayan 14–24', note: 'Moshe Dayan 14 to 24 are in this lane, which you enter from Bilu.' };
-/** Numbers read off signs in street photographs, which the map does not have. */
+/** Numbers read off signs in street photographs, which the map does not have (Bilu 15, the school, is from the Religious Council's list). */
 const SEEN: Record<string, Record<number, Found>> = {
-  Bilu: { 48: { x: -728.8, z: 369.4, yaw: -8, pitch: 4, label: 'Bilu 48' }, 50: { x: -757.5, z: 361, yaw: -17, pitch: 4, label: 'Bilu 50' } },
+  Bilu: { 15: { x: -390.6, z: 456.7, yaw: -166, pitch: 3, label: 'Bilu 15, Bilu school' }, 48: { x: -728.8, z: 369.4, yaw: -8, pitch: 4, label: 'Bilu 48' }, 50: { x: -757.5, z: 361, yaw: -17, pitch: 4, label: 'Bilu 50' } },
+  Herzl: { 55: { x: -280, z: 703.7, yaw: -76, pitch: 3, label: 'Herzl 55' }, 66: { x: -276.7, z: 705.6, yaw: 106, pitch: 4, label: 'Herzl 66' } },
   Ahuza: { 147: { x: 62.9, z: 314.2, yaw: 158, pitch: 11.5, label: 'Ahuza 147, Yad LaBanim' } },
 };
 const TERRACES: Found = { x: -745.6, z: 369, yaw: 165.2, pitch: 4, label: 'Bilu 47 and 49', note: 'Bilu 47 and 49 share this lane.' };
