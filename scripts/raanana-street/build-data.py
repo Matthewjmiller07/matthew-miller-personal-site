@@ -6,13 +6,15 @@ Inputs (OpenStreetMap, ODbL; Overture building footprints, ODbL):
   osm-source.json  the raw OSM ways behind it (parking lots, lane counts, dual carriageways), same host
   pois.json        an Overpass extract: shop / amenity / tree / crossing / signal / bus stop / power nodes
 
-    python3 scripts/raanana-street/build-data.py <dir with those three files>
+  measured.json.gz roofs, wall colours, heights and trees read off photographs by the scripts in measure/ (committed)
+
+    python3 scripts/raanana-street/build-data.py <dir with the first three files>
 
 The street surface is computed rather than drawn: every carriageway is buffered to its width and merged,
 so kerbs, corner radii, roundabouts and planted medians fall out as the edges and holes of one polygon.
 Output is cut into 200 m chunks, coordinates in decimetres.
 """
-import json, math, sys, collections
+import gzip, json, math, sys, collections
 from pathlib import Path
 from shapely.geometry.polygon import orient
 from shapely.geometry import LineString, Polygon, Point, box, MultiPolygon
@@ -52,12 +54,23 @@ def lines(g):
 def flat(coords): return [v for x, z, *_ in coords for v in (round(x * 10), round(z * 10))]
 def pack(p): return [flat(p.exterior.coords[:-1])] + [flat(r.coords[:-1]) for r in p.interiors if Polygon(r).area > .3]
 
+# What measure/ read off aerial and street photographs: roofs, wall colours, heights, trees.
+SEEN = json.loads(gzip.decompress((Path(__file__).parent / 'measured.json.gz').read_bytes()))
+
 # ---------------------------------------------------------------- roads
 DRIVE = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'living_street', 'unclassified', 'road', 'service',
          'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link'}
 MAIN = {'primary', 'secondary', 'tertiary'}
 FAST = {'motorway', 'trunk', 'motorway_link', 'trunk_link'}
 roads, surf, service, walk_src = [], [], [], []
+# Two-way residential streets with a bus on them are collectors, 10 to 11 m wide with parking on both sides
+# (seen in the photographs of Moshe Dayan and Borochov); the map gives no widths at all.
+ways = [(LineString(r['points']), r['name']) for r in city['roads'] if len(r['points']) > 1 and r['kind'] in DRIVE and r['kind'] != 'service']
+wayT = STRtree([w[0] for w in ways]); BUS = {'Moshe Dayan'}
+for e in pois:
+    if e['type'] == 'node' and e.get('tags', {}).get('highway') == 'bus_stop':
+        q = Point(proj(e['lat'], e['lon'])); i = wayT.nearest(q)
+        if ways[i][0].distance(q) < 14 and ways[i][1]: BUS.add(ways[i][1])
 for r in city['roads']:
     k = r['kind']
     if len(r['points']) < 2 or r['tunnel'] == 'yes': continue
@@ -70,6 +83,7 @@ for r in city['roads']:
     elif base in ('motorway', 'trunk'): w = max(lanes or 2, 1) * 3.6 + 1.2
     elif k.endswith('_link'): w = max(lanes, 1) * 3.6 + .6
     elif one: w = max(lanes, 2 if base in MAIN else 1) * 3.25 + (.5 if base in MAIN else 3.2)
+    elif base == 'residential' and r['name'] in BUS: w = 10.6
     else: w = max(lanes, 2) * 3.1 + (.4 if base in MAIN else 1.8)
     line = LineString(r['points'])
     roads.append(dict(id=r['id'], he=r['he'] or '', en=r['name'] or '', k=k, base=base, one=one, w=w, line=line, lanes=lanes))
@@ -175,12 +189,16 @@ def classify(i, b, q):
 
 chunks = collections.defaultdict(lambda: collections.defaultdict(list))
 def key(x, z): return f'{math.floor(x / CH)},{math.floor(z / CH)}'
+(BX0, BZ0), (BX1, BZ1) = city['meta']['bounds']
+def inside(k):
+    i, j = map(int, k.split(','))
+    return BX0 - CH < i * CH < BX1 and BZ0 - CH < j * CH < BZ1
 def cells(g):
     x0, z0, x1, z1 = g.bounds
     for i in range(math.floor(x0 / CH), math.floor(x1 / CH) + 1):
         for j in range(math.floor(z0 / CH), math.floor(z1 / CH) + 1): yield i, j
 
-stats = collections.Counter()
+stats = collections.Counter(); measured = 0
 for i, (b, q) in enumerate(bld):
     if b['id'] == 391086886 or (b['tags'].get('name:en') == 'Yad Labanim'): continue   # modelled by hand
     t = classify(i, b, q); h = b['height']; a = q.area
@@ -195,8 +213,17 @@ for i, (b, q) in enumerate(bld):
         elif t == SHED: h = 3 if a < 80 else 5.5
         else: h = 3.6
     if b['id'] in (904704623, 1414748153): h = 17.6            # the Ben Gurion corner, counted from photographs
-    c = q.centroid
+    c = q.centroid; ext = q.exterior.coords[:-1]
+    m = SEEN['b'].get(b['id'].__str__()) or {}; tile = m.get('tile', 0) >= .3 and t in (VILLA, FLATS, STONE, PUBLIC, SHED) and a > 40
+    if tile and t != PUBLIC: t = VILLA if a <= 330 else FLATS
+    if b['heightSource'] == 'estimated' and b['id'] not in (904704623, 1414748153):
+        if tile: h = 6.3 if a <= 330 else 9.7
+        if m.get('h') and t not in (SHED, CANOPY): 
+            # Clouds catch parapets, roof rooms and the odd treetop, so they read high: about 3 m above mapped heights.
+            lo, hi = (5.4, 7.4) if t == VILLA and tile else (3.2, 9.6) if t == VILLA else (6.2, 13) if tile else (3.6, 42); h = min(hi, max(lo, m['h'] - 2.4)); measured += 1
     d = dict(t=t, h=round(h * 10), p=pack(q))
+    if tile: d['r'] = 1; d['rc'] = max(78, min(112, round(m['rgb'][0] / 1.9)))
+    if m.get('wall') and t in (VILLA, FLATS, STONE): d['wc'] = m['wall']
     if b['minHeight']: d['m'] = round(b['minHeight'] * 10)
     num = b['tags'].get('addr:housenumber') or (b['addresses'][0]['number'] if b.get('addresses') else None)
     if num: d['n'] = num
@@ -216,7 +243,12 @@ def cut(g, name, mn=.4):
             for n in tree.query(bx):
                 for q in polys(ps[n].intersection(bx)):
                     if q.area > mn: chunks[f'{i},{j}'][name].append(pack(q))
-cut(asphalt, 'a'); 
+cut(asphalt, 'a')
+# Lanes between the houses are paved in red brick.
+homesU = unary_union([q for i, (b, q) in enumerate(bld) if classify(i, b, q) == VILLA]).buffer(14)
+lanes = unary_union([g for g, r in zip(service, [r for r in roads if r['k'] == 'service']) if homesU.contains(g.centroid) and g.area < 900]).difference(main).difference(unary_union(parking)).difference(solid)
+cut(lanes, 'l', 3)
+
 # The square is dark grey sett with two pale fields let into it.
 pale = unary_union([Polygon([(39, 291), (67, 299), (61, 320), (33, 312)]), Polygon([(80, 290), (103, 296), (98, 318), (74, 312)])])
 darkpave = walk.intersection(square.buffer(-1)).difference(pale).difference(unary_union([r['line'] for r in roads if r['k'] != 'service']).buffer(8.2))
@@ -288,6 +320,23 @@ for r in roads:
             if s.length > 3:
                 cls = 3 if r['base'] in FAST else 2 if r['base'] in ('primary', 'secondary') else 1 if r['base'] == 'tertiary' else 0
                 chunks[f'{i},{j}']['r'].append([cls, int(r['one']), round(r['w'] * 10), flat(s.coords), r['he'], r['en']])
+# Trees seen from above. A trunk that would stand in the road belongs to the kerb beside it.
+known = STRtree([Point(x, z) for x, z, _ in pt['tree']]); solidP = prep(solid.buffer(.5)); noTree = prep(unary_union([islandU.buffer(.5), LineString([(0, 0), (.1, 0)])] + [r['line'].buffer(9) for r in roads if r['base'] in FAST]))
+segs = [LineString(q) for g in polys(asphalt) for ring in [g.exterior, *g.interiors] for q in zip(ring.coords, ring.coords[1:])]
+segT = STRtree(segs); inA = prep(asphalt); nt = 0
+for x, z, r, lum in SEEN['t']:
+    p = Point(x, z)
+    if len(known.query(p, predicate='dwithin', distance=3.5)) or noTree.contains(p): continue
+    e0 = segs[segT.nearest(p)]; dist = e0.distance(p); in_ = inA.contains(p); street = 0
+    if in_ and dist > 5: continue
+    if in_ or dist < 4:
+        mr = nearest_road(p, lambda r: r['k'] != 'service', 14); street = 1 if mr and mr[0] - mr[1]['w'] / 2 < 4 else 0
+        if in_ or dist < .9:
+            q = e0.interpolate(e0.project(p)); L = math.hypot(q.x - x, q.y - z) or 1; s_ = 1 if in_ else -1
+            p = Point(q.x + (q.x - x) / L * .95 * s_, q.y + (q.y - z) / L * .95 * s_)
+            if inA.contains(p) or noTree.contains(p): continue
+    if solidP.contains(p) or not inside(key(p.x, p.y)): continue
+    chunks[key(p.x, p.y)]['v'].append([round(p.x * 10), round(p.y * 10), round(r * 10), street]); nt += 1
 for name in ('tree', 'bench', 'tower'):
     for x, z, t in pt[name]: chunks[key(x, z)][name].append([round(x * 10), round(z * 10)])
 for name in ('crossing', 'traffic_signals', 'bus_stop'):
@@ -300,24 +349,22 @@ for name in ('crossing', 'traffic_signals', 'bus_stop'):
         if name == 'bus_stop': rec.append(t.get('name', ''))
         chunks[key(x, z)][name].append(rec)
 
+# Streets a bus runs down have a centre line, whatever their class.
+busy = BUS
 # Lane lines stop short of junctions and crossings.
 clear = unary_union([p.buffer(9) for p in junction] + [p.buffer(4) for p in cross])
 for r in roads:
-    if r['base'] not in MAIN or r['k'].endswith('_link'): continue
+    if not (r['base'] in MAIN or (r['base'] in ('residential', 'unclassified') and not r['one'] and r['w'] > 7.5 and r['en'] in busy)) or r['k'].endswith('_link'): continue
     for l in lines(r['line'].simplify(.1).difference(clear)):
         if l.length < 6: continue
         for i, j in cells(l):
             for s in lines(l.intersection(box(i * CH, j * CH, (i + 1) * CH, (j + 1) * CH))):
-                if s.length > 2: chunks[f'{i},{j}']['m'].append([int(r['one']), flat(s.coords)])
+                if s.length > 2: chunks[f'{i},{j}']['m'].append([int(r['one'] or r['base'] not in ('primary', 'secondary')), flat(s.coords)])
 
 # Whole streets, for the map, the search box, traffic and the name in the corner.
 streets = [[2 if r['base'] in ('primary', 'secondary') else 1 if r['base'] == 'tertiary' else 0, int(r['one']), round(r['w'] * 10), r['he'], r['en'], flat(r['line'].simplify(.4).coords)]
            for r in roads if r['k'] != 'service' and r['base'] not in FAST]
-(BX0, BZ0), (BX1, BZ1) = city['meta']['bounds']
-def inside(k):
-    i, j = map(int, k.split(','))
-    return BX0 - CH < i * CH < BX1 and BZ0 - CH < j * CH < BZ1
 data = dict(origin=[LAT0, LON0], chunk=CH, stamp=city['meta']['sourceTimestamp'][:10], streets=streets, chunks={k: dict(v) for k, v in chunks.items() if inside(k)})
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')))
-print('buildings', dict(stats), 'islands', len(islands), 'kerb runs', nk, 'shops', sum(len(v) for v in shops.values()), 'chunks', len(chunks), f'{out.stat().st_size / 1e6:.2f} MB')
+print('measured heights', measured, 'trees', nt); print('buildings', dict(stats), 'islands', len(islands), 'kerb runs', nk, 'shops', sum(len(v) for v in shops.values()), 'chunks', len(chunks), f'{out.stat().st_size / 1e6:.2f} MB')

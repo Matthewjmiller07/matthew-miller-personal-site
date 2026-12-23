@@ -6,7 +6,9 @@ export interface Spot { x: number; z: number; a: number }
 /** Everything flat, plus kerbs, garden walls and hedges. Returns where plants and cars can go. */
 export function ground(B: Batches, D: Batches, c: any, avoid: (x: number, z: number) => boolean) {
   for (const p of c.a ?? []) B.get('asphalt').poly(p, .03, 6);
-  for (const p of c.w ?? []) B.get('pavers').poly(p, WALK, 2.4);
+  // Off the main road the pavements are a faded brick red.
+  const pav = B.get('pavers'), main = (c.r ?? []).some((r: any) => r[0] === 2); pav.col = main ? [1, 1, 1] : [.86, .69, .6]; for (const p of c.w ?? []) pav.poly(p, WALK, 2.4); pav.col = [1, 1, 1];
+  for (const p of c.l ?? []) B.get('brick').poly(p, .042, 2.4);
   for (const p of c.d ?? []) B.get('sett').poly(p, WALK, 1.6);
   for (const p of c.g ?? []) B.get('grass').poly(p, .1, 5);
   for (const p of c.f ?? []) B.get('grass').poly(p, .02, 9);
@@ -23,15 +25,22 @@ export function ground(B: Batches, D: Batches, c: any, avoid: (x: number, z: num
   for (const l of c.e ?? []) for (let i = 0; i + 3 < l.length; i += 2) {
     const x0 = l[i] / 10, z0 = l[i + 1] / 10, x1 = l[i + 2] / 10, z1 = l[i + 3] / 10, L = Math.hypot(x1 - x0, z1 - z0), ax = (x1 - x0) / L, az = (z1 - z0) / L, k = Math.max(1, Math.round(L / 9));
     for (let q = 0; q < k; q++) { const w = L / k, m = (q + .5) * w, x = x0 + ax * m, z = z0 + az * m, v = hash(Math.round(x / 14), Math.round(z / 14)); if (hash(x, z) < .17 || avoid(x, z)) continue;
-      if (v < .62) { const wb = D.get(v < .3 ? 'stone' : 'stucco'); wb.col = v < .3 ? [.93, .89, .8] : [.96, .93, .86]; wb.box(x, 0, z, ax, az, w, .75, .22, 4, false); wb.box(x, .75, z, ax, az, w, .07, .32, 4); if (v > .1) hedge(D.get('hedge'), x, .8, z, ax, az, w, .75, .6); }
+      const nb = hash(Math.round(x / 14), Math.round(z / 14), 2);
+      if (v < .58) { // kurkar rubble below; above it a white picket fence, timber slats, green railings, a hedge, or nothing
+        const rb = D.get('rubble'), H = .55 + nb * .5; rb.col = [1, 1, 1]; rb.box(x, 0, z, ax, az, w, H, .34, 2.2); const mt = D.get('metal');
+        if (v < .14) { mt.col = [.86, .86, .84]; for (let s = -w / 2 + .1; s < w / 2; s += .17) mt.box(x + ax * s, H, z + az * s, ax, az, .11, .85, .03, 1); mt.box(x, H + .2, z, ax, az, w, .07, .06, 1); mt.box(x, H + .6, z, ax, az, w, .07, .06, 1); }
+        else if (v < .28) { mt.col = nb < .5 ? [.17, .085, .045] : [.72, .71, .68]; for (let y = 0; y < 7; y++) mt.box(x, H + .06 + y * .155, z, ax, az, w, .125, .035, 1); for (const s of [-w / 2 + .05, 0]) mt.box(x + ax * s, H, z + az * s, ax, az, .07, 1.16, .07, 1); if (nb > .3) hedge(D.get('hedge'), x - az * .7, 0, z + ax * .7, ax, az, w, H + 1.5 + nb * .6, .8); }
+        else if (v < .34) { mt.col = [.02, .09, .07]; for (let s = -w / 2 + .1; s < w / 2; s += .16) mt.box(x + ax * s, H, z + az * s, ax, az, .035, 1.2, .035, 1); mt.box(x, H + 1.1, z, ax, az, w, .05, .05, 1); mt.box(x, H + .1, z, ax, az, w, .05, .05, 1); hedge(D.get('hedge'), x - az * .6, 0, z + ax * .6, ax, az, w, H + 1.3, .7); }
+        else if (v < .52) hedge(D.get('hedge'), x, H, z, ax, az, w, .7 + nb * .9, .7); }
+      else if (v < .78) { const wb = D.get(nb < .3 ? 'stone' : 'stucco'); wb.col = nb < .3 ? [.93, .89, .8] : [.96, .93, .86]; wb.box(x, 0, z, ax, az, w, .75, .22, 4, false); wb.box(x, .75, z, ax, az, w, .07, .32, 4); if (nb > .2) hedge(D.get('hedge'), x, .8, z, ax, az, w, .75, .6); }
       else hedge(D.get('hedge'), x, 0, z, ax, az, w, 1.35, .8); }
   }
 }
 /** A clipped hedge: bevelled top, sides pushed in and out a little so the silhouette is not a box. */
 export function hedge(b: Batch, x: number, y: number, z: number, ax: number, az: number, w: number, h: number, d: number) {
-  const n = Math.max(1, Math.round(w / .8)), bx = -az, bz = ax, ring = (i: number) => { const u = -w / 2 + w * i / n, px = x + ax * u, pz = z + az * u, r = (k: number) => (hash(px * 3.1, pz * 3.7, k) - .5) * .16; return [[-d / 2 + r(1), 0], [-d / 2 + r(2), h * .82], [-d / 2 + .14, h + r(3)], [d / 2 - .14, h + r(4)], [d / 2 + r(5), h * .82], [d / 2 + r(6), 0]].map(([v, yy]) => [px + bx * v, y + yy, pz + bz * v] as [number, number, number]); };
+  const n = Math.max(1, Math.round(w / .8)), bx = -az, bz = ax, ring = (i: number) => { const u = -w / 2 + w * i / n, px = x + ax * u, pz = z + az * u, r = (k: number) => (hash(px * 3.1, pz * 3.7, k) - .5) * .34; return [[-d / 2 + r(1), 0], [-d / 2 + r(2), h * .82], [-d / 2 + .14, h + r(3)], [d / 2 - .14, h + r(4)], [d / 2 + r(5), h * .82], [d / 2 + r(6), 0]].map(([v, yy]) => [px + bx * v, y + yy, pz + bz * v] as [number, number, number]); };
   const V = [0, h * .82, h, h + d - .28, 2 * h + d - .4, 3 * h].map((v) => v / 1.6); b.col = [1, 1, 1];
-  for (let i = 0; i < n; i++) { const A = ring(i), C = ring(i + 1), u0 = w * i / n / 1.6, u1 = w * (i + 1) / n / 1.6; for (let k = 0; k < 5; k++) b.quad(C[k], A[k], A[k + 1], C[k + 1], u1, V[k], u0, V[k + 1]); if (i === 0) b.quad(A[5], A[4], A[1], A[0], 0, 0, d / 1.6, h / 1.6); if (i === n - 1) b.quad(C[0], C[1], C[4], C[5], 0, 0, d / 1.6, h / 1.6); }
+  for (let i = 0; i < n; i++) { const q = .8 + hash(x + i * 1.7, z - i * 2.3, 8) * .34; b.col = [q * (.95 + hash(i, x, 3) * .2), q, q * .9]; const A = ring(i), C = ring(i + 1), u0 = w * i / n / 1.6, u1 = w * (i + 1) / n / 1.6; for (let k = 0; k < 5; k++) b.quad(C[k], A[k], A[k + 1], C[k + 1], u1, V[k], u0, V[k + 1]); if (i === 0) b.quad(A[5], A[4], A[1], A[0], 0, 0, d / 1.6, h / 1.6); if (i === n - 1) b.quad(C[0], C[1], C[4], C[5], 0, 0, d / 1.6, h / 1.6); }
 }
 /** Road paint: lane dashes, zebra crossings, stop lines. */
 export function markings(b: Batch, c: any) {
