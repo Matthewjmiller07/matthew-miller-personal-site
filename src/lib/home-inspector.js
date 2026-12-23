@@ -29,11 +29,32 @@ export function setupInspector(items, on, visit) {
     el('#back-list').hidden = !showingDetail;
     el('#catalog').hidden = showingDetail;
     detail.hidden = !showingDetail;
+    share.hidden = !showingDetail;
+    share.textContent = 'Copy link';
     if (!dialog.open) dialog.showModal();
     body.scrollTop = showingDetail ? 0 : savedScroll;
     el('#close-cab').focus({ preventScroll:true });
   }
+  const share = el('#share-item');
+  function setItem(id) {
+    const url = new URL(location.href);
+    if (items.some(o=>url.hash === '#'+o.id)) url.hash = '';
+    if (id) url.searchParams.set('item',id);
+    else url.searchParams.delete('item');
+    if (url.href !== location.href) history.replaceState(history.state,'',url);
+  }
+  on(share,'click',async()=>{
+    const url = new URL(location.pathname,location.origin);
+    url.searchParams.set('item',active.id);
+    try {
+      await navigator.clipboard.writeText(url.href);
+      share.textContent = 'Copied!';
+    } catch {
+      window.prompt('Copy this item link',url.href);
+    }
+  });
   function browse() {
+    setItem(null);
     clear();
     filterList();
     panel('Collection', false);
@@ -84,6 +105,7 @@ export function setupInspector(items, on, visit) {
     clear();
     const token = request;
     active = item;
+    setItem(id);
     const template = [...document.querySelectorAll('template[data-study]')].find(t=>t.dataset.study===id);
     info.append(template.content.cloneNode(true));
     panel(item.name,true);
@@ -121,7 +143,7 @@ export function setupInspector(items, on, visit) {
   on(el('#close-cab'),'click',()=>dialog.close());
   on(dialog,'close',()=>{
     clear();
-    if(items.some(o=>location.hash==='#'+o.id)) history.replaceState(history.state,'',location.pathname+location.search);
+    if (dialog.isConnected && !dialog.open) setItem(null);
   });
   document.querySelectorAll('.house [data-browse]').forEach(b=>on(b,'click',()=>{
     input.value=filter.value='';savedScroll=0;browse();
@@ -131,7 +153,7 @@ export function setupInspector(items, on, visit) {
   // Keep real hrefs for sharing/opening in a new tab, but open the inspector directly.
   document.querySelectorAll('.house a[data-study-link], .house .launch a[href^="#"]').forEach(a=>on(a,'click',e=>{
     if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-    const id=a.getAttribute('href').slice(1);
+    const id=a.dataset.studyLink || a.hash.slice(1);
     if(!items.some(o=>o.id===id))return;
     e.preventDefault();
     if(location.hash!=='#'+id)history.pushState(history.state,'','#'+id);
@@ -149,9 +171,16 @@ export function setupInspector(items, on, visit) {
   on(el('#focus-part'),'click',()=>viewer.dock());
   on(el('#plus'),'click',()=>viewer.zoom(.72));
   on(el('#minus'),'click',()=>viewer.zoom(1.4));
-  const hash = ()=>{const id=location.hash.slice(1);if(id)inspect(id);else if(dialog.open)dialog.close()};
-  on(window,'hashchange',hash);
-  hash();
+  function readItem() {
+    const hash = location.hash.slice(1);
+    const id = items.some(o=>o.id===hash) ? hash : new URLSearchParams(location.search).get('item');
+    if (id && items.some(o=>o.id===id)) {
+      if (!dialog.open || detail.hidden || active?.id !== id) inspect(id);
+    } else if (dialog.open) dialog.close();
+  }
+  on(window,'hashchange',readItem);
+  on(window,'popstate',readItem);
+  readItem();
   return {inspect,browseRoom(room){input.value='';filter.value=room;savedScroll=0;browse()},dispose(){clear();viewer?.dispose();dialog.close()}};
 }
 

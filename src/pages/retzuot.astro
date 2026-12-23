@@ -1,0 +1,107 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="Are tefillin straps black on both sides?" description="Inspect seven views of retzuot worn by five rabbis, including Rav Avigdor Nebenzahl. Magnify the edges and compare the original footage." noTransitions>
+<link slot="head" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&display=swap" />
+<main id="retzuot">
+<section>
+<div class="top"><a href="/atlas/">Atlas</a> / Halacha &amp; Prayer <span lang="he" dir="rtl">רצועות תפילין</span></div>
+<h1>Are tefillin straps black on <em>both sides?</em></h1>
+<p>Can we tell from a photograph? Look for a twist that exposes the broad inner face. A pale cut edge alone leaves the question open.</p>
+<div id="rabbis" aria-label="Choose a rabbi" role="group"></div>
+<div class="workspace">
+<div>
+<div class="photo"><img id="scene" draggable="false" alt=""/><i aria-hidden="true"></i></div>
+<div class="tools" id="frames"></div>
+<small id="hint">Tap the photograph or drag the circle to inspect a detail. Use the arrow keys for fine adjustments.</small>
+</div>
+<div class="panel">
+<div class="tools"><label for="power">Magnification</label><input type="range" id="power" min="1" max="8" value="3"/><output for="power"></output><button id="reset">Reset</button></div>
+<canvas width="720" height="320" aria-label="Enlarged selection"></canvas>
+<div aria-live="polite"><h2></h2><strong>Inconclusive</strong><p id="finding"></p></div>
+<a id="source" target="_blank" rel="noopener"></a>
+</div>
+</div>
+<div class="end"><div><h2>What would settle it?</h2>
+<p>Follow one strap through a half turn in even light. A light leather back would support single-sided blackening. A clearly black flesh side would support double-black. None of these seven views shows enough of the reverse to confirm either finish.</p>
+<p>These are browser captures of two videos and three press photographs. Zoom repeats the original pixels without sharpening or color correction. Each observation applies only to the pair shown.</p></div>
+<aside><img src="/images/logo.png" width="66" height="66" alt=""/><b>Matthew <span>Miller</span></b><a href="/retzuot/Retzuot.png" download>Download the annotated PNG ↓</a><a href="/dalet-knot/">Explore the dalet knot →</a></aside></div>
+</section>
+</main>
+<script is:inline>
+(()=>{
+const root=document.getElementById('retzuot'), q=s=>root.querySelector(s), img=q('#scene'), canvas=q('canvas'),ctx=canvas.getContext('2d'), zoom=q('#power');
+const yt='https://youtu.be/bjQeuOwGvBE?t=', k='https://www.kikar.co.il/';
+const cases=[
+['Rav Avigdor Nebenzahl','Yeshivat HaKotel',[
+['n1',485,413,'0:38',yt+38,'Look just above the scroll. Thin light lines follow the stacked wraps on the central reader’s left hand.'],
+['n5',546,403,'8:11',yt+491,'The pale lines run along several edges. The hand on the right belongs to another reader. Compare the edges, then look for an exposed underside.'],
+['n9',492,418,'14:43',yt+883,'The pale rims remain visible as the hand rests on the scroll. The broad black surfaces face outward.']]],
+['Rav Chaim Kanievsky','Kikar HaShabbat',[['k31',481,607,'Shacharit · 2017',k+'haredim-news/242599','A light rim follows the loose loop near the sleeve. At this angle it is difficult to separate the cut edge from the inner face.']]],
+['Sanz Rebbe','Moshe Goldstein · Kikar HaShabbat',[['a42',622,348,'Purim · 2025',k+'hasidism/stb2li','A gray triangle appears where the wraps cross. Bright reflections elsewhere on the leather make glare a plausible explanation.']]],
+['Rav Ovadia Yosef','Halacha Yomit',[['oo1',388,242,'1:46','https://youtu.be/1qkt1xWTCl4?t=106','The attendant lifts a loose head strap. Motion blur and the watermark obscure which side faces the camera.']]],
+['Rav Dov Kook','Kikar HaShabbat',[['e31',147,352,'Tiberias · 2017',k+'haredim-news/231465','A hand obscures the strap near the sleeve. The hanging section is too narrow in this view to judge its reverse.']]]
+];
+let x,y,f,drag=false;
+function draw(){
+ const m=+zoom.value;q('output').textContent=m+'×';
+ if(!img.complete||!img.naturalWidth)return;
+ x=Math.max(0,Math.min(img.naturalWidth-1,x));y=Math.max(0,Math.min(img.naturalHeight-1,y));
+ const l=100*x/img.naturalWidth,t=100*y/img.naturalHeight;
+ q('i').style.cssText='left:'+l+'%;top:'+t+'%';
+ img.setAttribute('aria-label',img.alt+'. Inspection point '+Math.round(l)+'% across, '+Math.round(t)+'% down.');
+ ctx.fillStyle='#0b0d12';ctx.fillRect(0,0,720,320);ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(img,360-Math.floor(x)*m,160-Math.floor(y)*m,img.naturalWidth*m,img.naturalHeight*m);
+}
+function reset(){x=f[1];y=f[2];zoom.value='3';draw()}
+function button(parent,label,fn,active){
+ const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',String(active));b.onclick=fn;parent.append(b)
+}
+function select(i,j){
+ const [name,credit,list]=cases[i];f=list[j];
+ [...q('#rabbis').children].forEach((b,a)=>b.setAttribute('aria-pressed',String(i===a)));
+ const frames=q('#frames'),focused=frames.contains(document.activeElement);frames.replaceChildren();
+ if(list.length>1){list.forEach((v,a)=>button(frames,v[3],()=>select(i,a),a===j));if(focused)frames.children[j].focus()}else frames.textContent=f[3];
+ q('h2').textContent=name;q('#finding').textContent=f[5];q('#source').href=f[4];q('#source').textContent=credit+' · '+f[3]+' ↗';
+ img.alt=name+' · '+f[3];img.onload=draw;img.src='/retzuot/'+f[0]+'.jpg';ctx.clearRect(0,0,720,320);reset()
+}
+cases.forEach(([name],i)=>button(q('#rabbis'),name,()=>select(i,i?0:1),i===0));
+function point(e){const b=img.getBoundingClientRect();x=(e.clientX-b.left)*img.naturalWidth/b.width;y=(e.clientY-b.top)*img.naturalHeight/b.height;draw()}
+img.tabIndex=0;img.setAttribute('aria-describedby','hint');
+img.onpointerdown=e=>{img.setPointerCapture(e.pointerId);drag=true;point(e)};
+img.onpointermove=e=>{if(drag)point(e)};img.onlostpointercapture=()=>drag=false;
+img.onkeydown=e=>{const v={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(v){e.preventDefault();x+=v[0];y+=v[1];draw()}};
+zoom.oninput=draw;q('#reset').onclick=reset;select(0,1)
+})();
+</script>
+<style is:global>
+#retzuot{background:#0b0d12;color:#f0ece2;font:16px/1.5 Inter,sans-serif;padding:clamp(18px,4vw,58px) 4vw}
+#retzuot section{max-width:1260px;margin:auto}
+#retzuot .top{color:#b79cf0;font-weight:700;border-bottom:1px solid #334155;padding-bottom:16px}
+#retzuot .top span{float:right}
+#retzuot h1,#retzuot h2{font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;line-height:1.08;color:#f0ece2}
+#retzuot h1{font-size:clamp(36px,4.4vw,66px);letter-spacing:-.045em;margin:26px 0 14px}
+#retzuot em,#retzuot aside span{color:#ffb84c;font-style:normal}
+#retzuot p,#retzuot small{color:#cbd5e1;max-width:80ch;margin:12px 0}
+#retzuot a{color:#22d3ee;text-decoration:underline;text-underline-offset:4px}
+#retzuot .tools,#retzuot #rabbis{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#cbd5e1;margin:12px 0}
+#retzuot #rabbis{margin:24px 0 18px}
+#retzuot button{border:1px solid #475569;border-radius:24px;padding:9px 15px;color:#f0ece2;font-size:14px;cursor:pointer}
+#retzuot button:hover{border-color:#22d3ee}
+#retzuot button[aria-pressed=true]{background:#b79cf0;color:#0b0d12;border-color:#b79cf0}
+#retzuot :focus-visible{outline:3px solid #ffb84c;outline-offset:2px}
+#retzuot .workspace,#retzuot .end{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:24px}
+#retzuot .photo{position:relative;width:fit-content;max-width:100%;margin:auto}
+#retzuot #scene{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;cursor:crosshair;touch-action:none}
+#retzuot i{pointer-events:none;position:absolute;transform:translate(-50%,-50%);width:12%;aspect-ratio:1;border:3px solid #22d3ee;box-shadow:0 0 0 2px #0b0d12,inset 0 0 0 1px #0b0d12;border-radius:50%}
+#retzuot .panel{background:#171d29;border-radius:16px;padding:18px}
+#retzuot .panel .tools{margin-top:0;font-size:14px}
+#retzuot input{min-width:64px;width:25%;flex:1;accent-color:#22d3ee}
+#retzuot canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+#retzuot h2{font-size:26px;margin:19px 0 10px}
+#retzuot strong{color:#b79cf0}
+#retzuot .end{margin-top:32px;border-top:1px solid #334155;padding-top:16px}
+#retzuot aside{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+@media(max-width:850px){#retzuot .workspace,#retzuot .end{grid-template-columns:1fr;gap:14px}#retzuot button{padding:8px 10px;font-size:13px}#retzuot .panel{padding:12px}#retzuot #scene{max-height:43vh}}
+</style>
+</Layout>
