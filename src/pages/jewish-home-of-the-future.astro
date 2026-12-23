@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import objects from '../data/future-home.json';
 const rooms = ['Home Shul', 'Entryway', 'Dining room', 'Kitchen', 'Living room'];
 const latest = objects[0];
+const inventory = rooms.map(room => ({room, items: objects.filter(o => o.room === room)}));
 const asset = (id:string, file:string) => '/future-home/' + id + '/' + file;
 ---
 <Layout title="Jewish Home of the Future" description="Walk through a 3D home filled with Jewish inventions, from patent drawings to imagined products. Lift a pot from an induction bridge, fold a tefillin strap fastener or turn a Shabbat lamp shutter." image={asset(latest.id,latest.images[0][0])} imageAlt={latest.images[0][1]}>
@@ -12,16 +13,16 @@ const asset = (id:string, file:string) => '/future-home/' + id + '/' + file;
       <header>
         <a href="/projects#design">The Workshop / Design &amp; Making</a>
         <h1>Jewish Home <em>of the Future</em></h1>
-        <p>Start in the Entryway with an illuminated mezuzah case, then compare a challah dough reminder, a magnetic refrigerator slider, an induction bridge, a smart socket that stops listening to human activity on Shabbat, a shutter lamp, a four-species carrier and a Home Shul full of tefillin studies. Each room displays one invention at a time. Walk inside, operate an object in 3D or swap it for another from the collection.</p>
+        <p>Start in the Entryway with an illuminated mezuzah case, then compare a challah dough reminder, a magnetic refrigerator slider, an induction bridge, a smart socket that stops listening to human activity on Shabbat, a shutter lamp, a four-species carrier and a Home Shul full of tefillin studies. Walk inside and switch between each room’s inventions without adding clutter. Every invention stays in the room directory below, with its own interactive 3D model and gallery.</p>
       </header>
-      <section id="tour" aria-label="Walk through the house" data-items={JSON.stringify(objects.map(({id,room,name,contextModel})=>({id,room,name,contextModel})))}>
+      <section id="tour" aria-label="Walk through the house" data-items={JSON.stringify(objects.map(({id,room,name,title,contextModel})=>({id,room,name,title,contextModel})))}>
         <div class="stage">
           <img id="poster" alt={latest.images[0][1]} fetchpriority="high" src={asset(latest.id,latest.images[0][0])}/>
           <div id="viewport"></div>
           <div class="launch">
             <small>Inside the {latest.room}</small>
             <button id="enter">Enter the 3D house</button>
-            <a href={'#'+latest.id}>Explore {latest.name}</a>
+            <a data-astro-reload href={'#'+latest.id}>Explore {latest.name}</a>
           </div>
           <div class="controls" hidden>
             <div class="bar"><span id="place" aria-live="polite"></span><button data-browse>Collection</button><button id="exit">Exit tour</button></div>
@@ -32,13 +33,27 @@ const asset = (id:string, file:string) => '/future-home/' + id + '/' + file;
           </div>
         </div>
         <p id="help" role="status">Enter to walk with WASD or the on-screen controls. Drag to look around. Tap an object to inspect it without leaving the room.</p>
-        <nav aria-label="Jump to room">{rooms.map(r=><button data-room={r}>{r}</button>)}</nav>
+        <nav aria-label="Jump to room">{inventory.map(({room,items})=><button data-room={room}>{room} <span class="room-count">{items.length}</span></button>)}</nav>
+        <div id="room-display" hidden>
+          <label for="room-object">On display in <span id="display-room"></span></label>
+          <select id="room-object"></select>
+        </div>
       </section>
       <section class="collection">
-        <h2>Inside the house</h2>
-        <div class="shelf">
-          <button data-browse>Browse collection ({objects.length})</button>
-          {objects.slice(0,6).map(o=><button class="quick" data-open={o.id}>{o.name} · {o.room}</button>)}
+        <div class="directory-head">
+          <div><h2>Inside the house</h2><p>All {objects.length} inventions, organised by room. Select any one to inspect it in 3D or view its photographs.</p></div>
+          <button data-browse>Search collection</button>
+        </div>
+        <div class="room-directory">
+          {inventory.filter(({items})=>items.length).map(({room,items})=><section class="room-inventory" aria-label={room+' inventions'}>
+            <h3>{room} <span class="room-count">{items.length}</span></h3>
+            <div class="room-cards">
+              {items.map(o=><a class="room-card" data-study-link={o.id} data-astro-reload href={'#'+o.id}>
+                <img src={asset(o.id,o.images[0][0])} alt="" loading="lazy" decoding="async"/>
+                <span><strong>{o.name}</strong><span>{o.title}</span></span>
+              </a>)}
+            </div>
+          </section>)}
         </div>
         <dialog id="cabinet" aria-labelledby="cabinet-title">
           <div class="cab-head">
@@ -59,7 +74,6 @@ const asset = (id:string, file:string) => '/future-home/' + id + '/' + file;
                   <span><small>{o.room}</small><b>{o.name}</b>{o.title}</span>
                 </button>)}
               </div>
-              <button id="more">Show more</button>
             </div>
             <div id="detail" hidden>
               <div id="object-stage">
@@ -125,14 +139,37 @@ button,nav a,.links a,#inspect{display:inline-flex;cursor:pointer;align-items:ce
 .pad{position:absolute;bottom:16px;left:16px;display:grid;grid-template-columns:repeat(3,46px);gap:4px}.pad button{font-size:1.3rem;padding:0}.pad button:first-child{grid-column:2}.pad button:nth-child(2){grid-column:1}
 #inspect{position:absolute;bottom:16px;right:16px;max-width:42%;text-align:center;overflow-wrap:anywhere}
 #help,.note{font-size:.95rem;color:#aeb8ca}nav,.links,.thumbs{display:flex;gap:9px;flex-wrap:wrap}
-.collection{margin-top:70px}h2{font-size:clamp(2rem,4vw,3.6rem);margin:14px 0 22px}article{display:grid;grid-template-columns:1.1fr 1fr;gap:5%;padding:40px 0;border-top:1px solid var(--line);margin-top:30px;scroll-margin-top:64px}
+.collection{margin-top:54px}
+.directory-head{justify-content:space-between;align-items:flex-end;margin-bottom:24px}
+.directory-head h2{margin-bottom:8px}.directory-head p{margin:0;max-width:60ch}
+.room-directory{display:grid;gap:28px}
+.room-inventory{border-top:1px solid var(--line);padding-top:18px}
+.room-inventory h3{display:flex;gap:10px;align-items:center;margin:0 0 14px}
+.room-count{display:inline-flex;align-items:center;justify-content:center;min-width:1.6em;height:1.6em;font:600 .8rem/1 system-ui;color:inherit;background:#ffffff17;border-radius:5px;margin-left:4px}
+.room-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,225px),1fr));gap:12px}
+.room-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#171b25;color:inherit;text-decoration:none;transition:border-color .15s,background .15s}
+.room-card:hover,.room-card:focus-visible{background:#222934;border-color:var(--amber);outline-offset:3px}
+.room-card img{display:block;width:100%;aspect-ratio:1.8;object-fit:cover;background:#262c38}
+.room-card>span{display:flex;flex-direction:column;gap:4px;padding:12px;font-size:.92rem;line-height:1.4;color:#ccd1dc}
+.room-card strong{font:700 1.1rem 'Space Grotesk',system-ui;color:var(--amber)}
+#room-display{margin-top:14px;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:#171b25}
+#room-display label{font-weight:600;font-size:.95rem;color:#f0ece2}
+#room-object{min-width:0;flex:1;background:#0b0d12;border:1px solid #515969;border-radius:8px;color:#f0ece2;padding:10px 12px;font:inherit;min-height:44px}
+@media(max-width:600px){
+  .room-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .room-card>span{padding:9px;font-size:.82rem}
+  .room-card img{aspect-ratio:1.45}
+  .directory-head{align-items:flex-start}
+  #room-display{flex-direction:column;align-items:stretch;gap:6px}
+}
+h2{font-size:clamp(2rem,4vw,3.6rem);margin:14px 0 22px}article{display:grid;grid-template-columns:1.1fr 1fr;gap:5%;padding:40px 0;border-top:1px solid var(--line);margin-top:30px;scroll-margin-top:64px}
 .main-image{display:block;width:100%;aspect-ratio:1.42;object-fit:contain;background:#171b25;border-radius:14px}
 .thumbs{margin:14px 0 22px}.thumbs button{width:19%;padding:3px}.thumbs img{width:100%;aspect-ratio:1.3;object-fit:cover;border-radius:6px}
 h3{font-size:1.6rem;letter-spacing:-.025em}h4{margin:24px 0 0}.source{color:#76ddec;text-decoration:underline;text-underline-offset:4px}.links{margin-top:26px}.note{border-top:1px solid var(--line);padding-top:26px}
 @media(max-width:760px){article{grid-template-columns:1fr;gap:26px}.launch{gap:12px;background:linear-gradient(transparent 38%,#050908eb)}.stage{height:435px}#poster{object-position:44% center}nav button{flex:1 0 42%}.pad{left:8px}#inspect{right:8px;padding:10px}#enter{width:100%}}
 
-.shelf,.filters,.actions,.cab-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.bar{gap:5px;align-items:flex-start}.bar span{margin-right:auto}.shelf [data-browse],.visit,.spin{background:var(--amber);color:#10141c}
+.directory-head,.filters,.actions,.cab-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar{gap:5px;align-items:flex-start}.bar span{margin-right:auto}.directory-head [data-browse],.visit,.spin{background:var(--amber);color:#10141c}
 #cabinet{background:#10141c;color:#f0ece2;border:1px solid #3f4652;border-radius:18px;padding:0;margin:auto;width:min(1050px,96vw);max-width:96vw;max-height:92dvh;overflow:hidden}
 #cabinet[open]{display:flex;flex-direction:column}
 #cabinet::backdrop{background:#05070bba;backdrop-filter:blur(4px)}
@@ -144,7 +181,7 @@ h3{font-size:1.6rem;letter-spacing:-.025em}h4{margin:24px 0 0}.source{color:#76d
 .filters input{flex:1 1 200px}.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
 .results button{display:grid;grid-template-columns:108px 1fr;gap:14px;text-align:left;padding:10px;font-weight:400;line-height:1.45}
 .results button:hover{background:#222934;color:white}.results b{display:block;font-size:1.15rem}
-.results img{width:108px;height:112px;object-fit:cover;border-radius:6px}#more{margin-top:18px}
+.results img{width:108px;height:112px;object-fit:cover;border-radius:6px}
 #detail{display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:auto 1fr;gap:16px 24px;position:relative}
 #info{display:contents}article{display:contents}
 .visual{grid-column:1;grid-row:2;min-width:0}

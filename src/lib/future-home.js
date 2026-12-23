@@ -21,9 +21,10 @@ export function startHouse() {
   const cabinet=setupInspector(items,on,enter);
   const inspect=id=>{game?.stopMoving();cabinet.inspect(id)};
   on(get('#inspect'),'click',()=>inspect(get('#inspect').dataset.id));
+  on(get('#room-object'),'change',e=>game?.choose(e.target.value));
   function exit() {
     game?.pause();
-    viewport.hidden = controls.hidden = true;
+    viewport.hidden = controls.hidden = get('#room-display').hidden = true;
     get('#poster').hidden = launch.hidden = false;
     help.textContent = initial;
     tour.querySelectorAll('[data-room]').forEach(b => b.removeAttribute('aria-pressed'));
@@ -47,6 +48,7 @@ export function startHouse() {
       exit();
       help.textContent = 'The 3D tour needs WebGL. Explore the product shots and original drawings below.';
       if(id)inspect(id);
+      else if(room)cabinet.browseRoom(room);
     } finally { loading=false;get('#enter').textContent='Enter the 3D house'; }
   }
   on(get('#enter'),'click',()=>enter(items[0].room,items[0].id));
@@ -186,7 +188,7 @@ function build(T,loader,viewport,items,on,get,inspect) {
       stand.rotation.y=dir===0?Math.PI/2:dir===1?Math.PI:0;
       stand.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});
       scene.add(stand);loaded.set(room,stand);render();
-    },undefined,()=>{selection.delete(room);get('#help').textContent='A model could not load. Select its gallery below.'});
+    },undefined,()=>{if(dead||selection.get(room)!==item.id)return;selection.delete(room);get('#help').textContent='A model could not load. Select its gallery below.'});
   }
   function render(){
     if(!live)return;
@@ -205,6 +207,16 @@ function build(T,loader,viewport,items,on,get,inspect) {
     const id=selection.get(room),item=items.find(i=>i.id===id);
     get('#inspect').hidden=!item;
     if(item){get('#inspect').dataset.id=id;get('#inspect').textContent='Inspect '+item.name}
+    const choices=items.filter(i=>i.room===room);
+    const selector=get('#room-object');
+    get('#room-display').hidden=!choices.length;
+    get('#display-room').textContent=room+' ('+choices.length+')';
+    selector.replaceChildren(...choices.map(i=>{
+      const option=document.createElement('option');
+      option.value=i.id;option.textContent=i.name+' — '+i.title;
+      return option;
+    }));
+    selector.value=id||choices[0]?.id||'';
     document.querySelectorAll('#tour [data-room]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.room===room)));
   }
   function tick(now){
@@ -253,6 +265,10 @@ function build(T,loader,viewport,items,on,get,inspect) {
       if(room==='Living room'){camera.position.x=-.68;camera.position.z=1.88}
       yaw=Math.atan2(camera.position.x-x,camera.position.z-z);pitch=room==='Entryway'?-.08:-.18;
       label(room);resize();canvas.focus({preventScroll:true});
+    },
+    choose(id){
+      if(!live||!items.some(i=>i.id===id&&i.room===current))return;
+      show(current,id);label(current);
     },
     stopMoving(){keys.clear();drag=null},
     pause,

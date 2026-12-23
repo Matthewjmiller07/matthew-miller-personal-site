@@ -1,0 +1,33 @@
+name: Future Home inventory
+
+on:
+  pull_request:
+    paths:
+      - 'src/data/future-home.json'
+      - 'src/lib/future-home.js'
+      - 'src/lib/home-inspector.js'
+      - 'src/pages/jewish-home-of-the-future.astro'
+      - 'public/future-home/**'
+      - 'scripts/check-future-home.mjs'
+      - '.github/workflows/future-home-inventory.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  preserve-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/data/future-home.json
+            /public/future-home/
+            /scripts/check-future-home.mjs
+      - name: Verify all previous objects and model/gallery assets
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/check-future-home.mjs --baseline "$BASE_SHA"

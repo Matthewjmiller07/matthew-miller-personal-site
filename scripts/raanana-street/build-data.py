@@ -108,6 +108,10 @@ def lane_box(o, d, s0, s1, t0, t1): return Polygon([(o[0] + d[0] * s - d[1] * t,
 HAND = unary_union([lane_box((-743, 362.1), (.255, -.967), 5.2, 66, -8.5, 8.5), lane_box((-744.2, 366), (-.255, .967), 5.2, 58, -9, 9)])
 MOUTH = unary_union([lane_box((-743, 362.1), (.255, -.967), 0, 6, -3.7, 3.7), lane_box((-744.2, 366), (-.255, .967), 0, 6, -4.6, 4.6)])   # dropped kerbs
 HAND_BUILT = {391086886, 391087014, 391087158}
+def LANE_PAIR(c):
+    """Wall colours read off the street photos: white for Moshe Dayan 24/22, warm yellow for 20/18."""
+    s, t = (c.x + 743) * .255 - (c.y - 362.1) * .967, (c.x + 743) * .967 + (c.y - 362.1) * .255
+    return None if t < 0 else [90, 89, 86] if s < 22 else [93, 78, 52] if s < 42 else None
 bld = []
 for b in city['renderBuildings']:
     p = Polygon(b['points'], [h for h in b.get('holes', []) if len(h) > 3]).buffer(0)
@@ -237,9 +241,11 @@ for i, (b, q) in enumerate(bld):
     if tile: d['r'] = 1; d['rc'] = max(78, min(112, round(m['rgb'][0] / 1.9)))
     if m.get('wall') and t in (VILLA, FLATS, STONE): d['wc'] = m['wall']
     if b['minHeight']: d['m'] = round(b['minHeight'] * 10)
-    num = {391087062: '22'}.get(b['id']) or b['tags'].get('addr:housenumber')   # 22 is on its gate in photographs; the map says 18 or (b['addresses'][0]['number'] if b.get('addresses') else None)
+    # the pair Moshe Dayan 20 and 18, which the map calls just 18: its numbers are at the gates (lane.ts)
+    num = None if b['id'] == 391087062 else b['tags'].get('addr:housenumber') or (b['addresses'][0]['number'] if b.get('addresses') else None)
     if num: d['n'] = num
-    if b['id'] == 391087062 or (t == VILLA and HAND.buffer(7).contains(c) and c.y < 362): d.update(wc=[84, 74, 56], fa=1, h=62)   # the six cream houses of Moshe Dayan 14-24, brown eaves
+    if b['id'] == 391087062 or (t == VILLA and HAND.buffer(7).contains(c) and c.y < 362): d.update(wc=[84, 74, 56], fa=1, h=62)   # the six cream houses round the lane, brown eaves
+    if d.get('fa') and LANE_PAIR(c): d['wc'] = LANE_PAIR(c)
     if b['name'] and t in (PUBLIC, MIXED, OFFICE): d['nm'] = b['tags'].get('name:he') or b['name']
     if shops[i]:
         d['s'] = [[round(x * 10), round(z * 10), t2['name'], t2.get('shop') or t2['amenity']] for x, z, t2 in shops[i]]

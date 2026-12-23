@@ -1,7 +1,24 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 const objects=JSON.parse(readFileSync('src/data/future-home.json','utf8'));
 const ids=new Set(), families=new Set();
+// Compare against the actual merge base rather than a hard-coded list that grows stale.
+const baselineIndex=process.argv.indexOf('--baseline');
+if(baselineIndex!==-1){
+  const ref=process.argv[baselineIndex+1];
+  assert(ref&&!ref.startsWith('-'),'--baseline requires a git ref');
+  const before=JSON.parse(execFileSync('git',['show',ref+':src/data/future-home.json'],{encoding:'utf8'}));
+  for(const old of before){
+    const current=objects.find(o=>o.id===old.id);
+    assert(current,'Previously featured object removed: '+old.id);
+    assert.equal(current.room,old.room,'Previously featured object moved: '+old.id);
+    for(const [file] of old.images)assert(current.images.some(([name])=>name===file),'Previously featured image removed: '+old.id+'/'+file);
+    if(old.contextModel)assert.equal(current.contextModel,old.contextModel,'Previously featured context model removed: '+old.id);
+    for(const field of ['url','showcase','nationalRecord','interview'])if(old[field])assert(current[field],'Previously featured source/link removed: '+old.id+' '+field);
+  }
+  console.log('Preserved all '+before.length+' previously featured inventions against '+ref);
+}
 assert(objects.length);
 for(const o of objects){
   for(const key of ['id','name','title','room','date','original','design','test',...(o.concept?[]:['source','inventor','url'])])assert(o[key]?.trim(),key);
