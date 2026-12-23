@@ -2,7 +2,7 @@ import { setupInspector } from './home-inspector.js';
 // Metres. Four adjacent bays and a prayer alcove, with a walkable cross-aisle through the middle.
 const rooms = {
   'Home Shul': [-4.47, 0, 0],
-  'Entryway': [-2.6, 0, -1],
+  'Entryway': [-2.13, 0, -1],
   'Dining room': [2.6, 0, -1],
   'Kitchen': [2.6, 0, 1],
   'Living room': [-2.6, 0, 1]
@@ -42,7 +42,7 @@ export function startHouse() {
       launch.hidden = get('#poster').hidden = true;
       viewport.hidden = controls.hidden = false;
       game.visit(room,id);
-      tour.scrollIntoView({block:'nearest'});
+      get('.stage').scrollIntoView({block:'start'});
     } catch (e) {
       console.warn('House unavailable', e);
       exit();
@@ -197,7 +197,7 @@ function build(T,loader,viewport,items,on,get,inspect) {
       const map=new T.CanvasTexture(sign);map.colorSpace=T.SRGBColorSpace;
       const wide=Math.min(.41,w*.84);
       const tag=new T.Mesh(new T.PlaneGeometry(wide,wide/4),new T.MeshBasicMaterial({map}));
-      tag.position.set(0,item===fridge ? .26:-.036,d/2+.035);
+      tag.position.set(0,item===fridge ? .26:-.036,d/2+.055);
       base.add(tag);
       mounts.set(item.id,{base,w,h,d});
       picks.push(base);
@@ -235,7 +235,7 @@ function build(T,loader,viewport,items,on,get,inspect) {
       model.scale.multiplyScalar(scale);
       model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
       model.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});
-      slot.base.add(model);slot.base.userData.ready=true;failed.delete(id);report();render();
+      slot.base.add(model);slot.base.userData.ready=true;if(failed.delete(id)&&!failed.size)get('#help').textContent='Tap a model or nameplate to inspect it.';report();render();
     },undefined,()=>{
       if(dead)return;
       loaded.delete(id);failed.add(id);
