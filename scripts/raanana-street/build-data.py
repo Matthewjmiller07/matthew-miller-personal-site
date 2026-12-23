@@ -8,7 +8,7 @@ Inputs (OpenStreetMap, ODbL; Overture building footprints, ODbL):
 
   measured.json.gz roofs, wall colours, heights and trees read off photographs by the scripts in measure/ (committed)
 
-    python3 scripts/raanana-street/build-data.py <dir with the first three files>
+    python3 scripts/raanana-street/build-data.py [dir with the first three files; default input/, gzipped]
 
 The street surface is computed rather than drawn: every carriageway is buffered to its width and merged,
 so kerbs, corner radii, roundabouts and planted medians fall out as the edges and holes of one polygon.
@@ -22,11 +22,12 @@ from shapely.ops import unary_union, linemerge
 from shapely.strtree import STRtree
 from shapely.prepared import prep
 
-src = Path(sys.argv[1])
+src = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / 'input'
+load = lambda n: json.loads((src / n).read_text() if (src / n).exists() else gzip.open(src / (n + '.gz'), 'rt', encoding='utf8').read())
 out = Path(__file__).resolve().parents[2] / 'public/raanana/street/city.json'
-city = json.loads((src / 'city.json').read_text())
-raw = {e['id']: e for e in json.loads((src / 'osm-source.json').read_text())['elements']}
-pois = json.loads((src / 'pois.json').read_text())['elements']
+city = load('city.json')
+raw = {e['id']: e for e in load('osm-source.json')['elements']}
+pois = load('pois.json')['elements']
 LAT0, LON0 = city['meta']['origin']
 CH = 200
 
