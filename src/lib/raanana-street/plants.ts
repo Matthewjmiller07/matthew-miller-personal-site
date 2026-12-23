@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as T from './textures';
 
-export type Species = 'ficus' | 'date' | 'wash' | 'cypress' | 'tipuana' | 'jacaranda' | 'citrus' | 'reed' | 'pine';
+export type Species = 'ficus' | 'date' | 'wash' | 'cypress' | 'tipuana' | 'jacaranda' | 'citrus' | 'reed' | 'pine' | 'queen' | 'cycad';
 export interface Plant { x: number; y: number; z: number; s: number; k: Species; r: number }
 interface Part { geo: THREE.BufferGeometry; mat: THREE.Material }
 
@@ -75,6 +75,7 @@ export function makePlants(wind: { value: number }) {
     const c = V(0, H * .6, 0); return [[{ geo: mergeGeometries(wood)!, mat: wd }, { geo: crown(blobs, near, size, T.rng(seed + 1), c), mat }], [{ geo: wood[0], mat: wd }, { geo: crown(blobs, Math.round(near / 5.5), size * 2.1, T.rng(seed + 2), c), mat }]];
   };
   const trunk = (h: number, r0: number, r1: number, m: THREE.Material): Part => ({ geo: tube([V(0, -.1, 0), V(.05, h * .3, 0), V(-.03, h * .7, .04), V(0, h, 0)], r0, r1, 10), mat: m });
+  const queenBark = new THREE.MeshStandardMaterial({ ...T.bark(), roughness: 1, color: '#d2cfc8' }), queenGreen = new THREE.MeshStandardMaterial({ color: '#6f8a4a', roughness: .8 }), queenBoot = new THREE.CylinderGeometry(.1, .15, 1, 10, 1); queenBoot.translate(0, 9.7, 0); const cycadM = leafMat(T.frond(), .36, '#b9cba0');
   const boot = new THREE.CylinderGeometry(.4, .21, .8, 10, 1); boot.translate(0, 7.1, 0);
   const cyp = (n: number, s: number) => { const b: [number, number, number, number, number][] = []; for (let i = 0; i < 9; i++) { const t = i / 8; b.push([0, 1 + t * 9.6, 0, Math.sin(Math.min(.93, t * .74 + .2) * Math.PI) * 1.05 + .22, 1.5]); } return crown(b, n, s, T.rng(77), V(0, 5, 0)); };
   // Norfolk Island pine: flat whorls of branches in ever smaller tiers up a dead straight trunk.
@@ -88,6 +89,8 @@ export function makePlants(wind: { value: number }) {
     date: [[trunk(7.3, .235, .19, palm), { geo: boot, mat: palm }, { geo: fronds(58, 7.6, 3.5, T.rng(5), 7), mat: frondM }], [trunk(7.3, .235, .19, palm), { geo: fronds(30, 7.6, 3.6, T.rng(6), 4), mat: frondM }]],
     wash: [[trunk(13, .24, .14, washBark), { geo: skirt, mat: washBark }, { geo: fans(34, 13.6, T.rng(8)), mat: fanM }], [trunk(13, .24, .14, washBark), { geo: fans(18, 13.6, T.rng(9)), mat: fanM }]],
     reed: [[{ geo: blades(90, T.rng(12)), mat: bladeM }], [{ geo: blades(30, T.rng(13)), mat: bladeM }]],
+    queen: [[trunk(9.4, .19, .13, queenBark), { geo: queenBoot, mat: queenGreen }, { geo: fronds(26, 10.1, 3.3, T.rng(21), 7), mat: frondM }], [trunk(9.4, .19, .13, queenBark), { geo: fronds(16, 10.1, 3.4, T.rng(22), 4), mat: frondM }]],
+    cycad: [[trunk(.7, .36, .3, palm), { geo: fronds(52, 1.05, 2.3, T.rng(23), 6), mat: cycadM }], [{ geo: fronds(26, 1.05, 2.3, T.rng(24), 4), mat: cycadM }]],
     pine: [[trunk(17, .24, .04, darkBark), { geo: pine(20, 7), mat: cypM }], [{ geo: pine(11, 5), mat: cypM }]],
     cypress: [[trunk(2, .16, .14, bark), { geo: cyp(820, .8), mat: cypM }], [{ geo: cyp(110, 1.6), mat: cypM }]],
   };

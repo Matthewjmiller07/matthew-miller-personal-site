@@ -6,11 +6,12 @@ import { ground, markings, hedge } from './ground';
 import { Grove, makePlants, type Plant, type Species } from './plants';
 import { bus, CARCOL, carKinds, furniture, person, personMat } from './props';
 import { lettering, yad, yadPoint } from './yad';
+import { inShvil, laneCorner, laneBlocked, laneKeepOut, lanes, type LaneOut } from './lane';
 
 type Street = [number, number, number, string, string, number[]];
 interface City { chunk: number; stamp: string; streets: Street[]; chunks: Record<string, any> }
 interface Put { k: string; x: number; y: number; z: number; a: number; s?: number }
-interface Parked { x: number; z: number; a: number; kind: number; col: number }
+interface Parked { x: number; z: number; a: number; kind: number; col: number; y?: number }
 interface Chunk { i: number; j: number; group: THREE.Group; detail: THREE.Group; plants: Plant[]; puts: Put[]; cars: Parked[]; solids: number[][] }
 const { hash } = T;
 
@@ -34,7 +35,7 @@ export class World {
 
   *build(): Generator<string> {
     yield 'Mixing asphalt'; this.materials(); yield 'Growing the ficus trees'; this.grove = new Grove(makePlants(this.time), this.low ? 60 : 150, this.low ? 500 : 1400); this.scene.add(this.grove.group);
-    yield 'Parking the cars'; this.props(); yield 'Raising the sun'; this.skydome(); this.setHour(12.6); this.landmark();
+    yield 'Parking the cars'; this.props(); yield 'Raising the sun'; this.skydome(); this.setHour(12.6); this.landmark(); this.brickLanes();
   }
 
   private std(maps: T.Maps | null, o: THREE.MeshStandardMaterialParameters = {}, macro = .16) {
@@ -101,6 +102,14 @@ export class World {
     this.scene.add(g);
   }
 
+  /** The hand-modelled lanes off Bilu, drawn only when they are near enough to see. */
+  private lane!: LaneOut; private laneG = new THREE.Group();
+  private brickLanes() {
+    this.lane = lanes(); for (const [S, cast] of [[this.lane.B, false], [this.lane.D, true]] as [Batches, boolean][]) for (const [k, b] of S.m) { const m = new THREE.Mesh(b.geometry(), this.mats[k]); m.castShadow = cast && k !== 'paint'; m.receiveShadow = true; this.laneG.add(m); } this.laneG.add(...this.lane.signs);
+    // the lattice pole with the transformer on the corner of Moshe Dayan
+    const g = this.furn.get('pylon')!.geometry, pole = new THREE.Mesh(g, this.furn.get('pylon')!.material); pole.position.set(-722.6, .15, 367.4); pole.rotation.y = 1.25; pole.castShadow = true; this.laneG.add(pole); this.scene.add(this.laneG);
+  }
+
   roadDist = (x: number, z: number) => { let best = 60; for (const s of this.nearStreets) { const p = s[5]; for (let i = 0; i + 3 < p.length; i += 2) best = Math.min(best, segDist(x, z, p[i] / 10, p[i + 1] / 10, p[i + 2] / 10, p[i + 3] / 10)); } return best; };
   private nearStreets: Street[] = [];
   nearestStreet(x: number, z: number): { s: Street; d: number; px: number; pz: number; a: number } | null {
@@ -111,7 +120,7 @@ export class World {
     const c = this.city.chunks[key], [i, j] = key.split(',').map(Number), S = this.city.chunk, B = new Batches(), D = new Batches(), plants: Plant[] = [], puts: Put[] = [], cars: Parked[] = [], signs: Sign[] = [], heat: Heater[] = [];
     const cx = (i + .5) * S, cz = (j + .5) * S; this.nearStreets = this.city.streets.filter((s) => { for (let k = 0; k < s[5].length; k += 2) if (Math.abs(s[5][k] / 10 - cx) < 190 && Math.abs(s[5][k + 1] / 10 - cz) < 190) return true; return false; });
     const solids = (c.b ?? []).filter((b: Bld) => b.t !== 7 && !b.m).map((b: Bld) => b.p[0]), walks: number[][][] = [...(c.w ?? []), ...(c.d ?? [])], hit = (x: number, z: number, m = 0) => solids.some((r: number[]) => inside(r, x, z) || (m > 0 && [[m, 0], [-m, 0], [0, m], [0, -m]].some(([a, b]) => inside(r, x + a, z + b)))), onRoad = (x: number, z: number) => (c.a ?? []).some((p: number[][]) => inPoly(p, x, z));
-    ground(B, D, c, (x, z) => hit(x, z)); markings(D.get('paint'), c);
+    ground(B, D, c, (x, z) => hit(x, z) || laneKeepOut(x, z) || laneCorner(x, z)); markings(D.get('paint'), c);
     for (const b of c.b ?? []) building(B, D, b, signs, heat, this.roadDist);
     for (const h of heat) puts.push({ k: 'dud', x: h.x, y: h.y, z: h.z, a: h.a });
     const pl = (k: Species, x: number, z: number, s: number, y = .1) => plants.push({ k, x, y, z, s, r: hash(x, z, 9) });
@@ -119,6 +128,7 @@ export class World {
     // Medians: a clipped hedge down the middle, date palms through it, twin lamps with flags between them.
     for (const [kind, p] of c.i ?? []) {
       const r = p[0]; let mx = 0, mz = 0; for (let k = 0; k < r.length; k += 2) { mx += r[k]; mz += r[k + 1]; } mx /= r.length * 5; mz /= r.length * 5;
+      if (kind === 2 && Math.hypot(mx + 709.5, mz - 376.4) < 6) { hedgeRing(D, mx, mz, 6.6, .42); hedgeRing(D, mx, mz, 4.4, .5); pl('queen', mx, mz, 1.12, .2); for (let k = 0; k < 9; k++) pl('reed', mx + Math.cos(k * .7) * 2.6, mz + Math.sin(k * .7) * 2.6, .7, .2); continue; }
       if (kind === 2) { const h = D.get('stone'); h.col = [.95, .9, .8]; const q = new THREE.CylinderGeometry(1.7, 1.8, .55, 20); h.add(q, new THREE.Matrix4().makeTranslation(mx, .4, mz)); hedgeRing(D, mx, mz); pl('date', mx, mz, .9, .5); for (let k = 0; k < 5; k++) pl('citrus', mx + Math.cos(k * 1.257) * 3.4, mz + Math.sin(k * 1.257) * 3.4, .5); continue; }
       if (kind !== 1) { puts.push({ k: 'keep', x: mx, y: .19, z: mz, a: hash(mx, mz) * 6 }); continue; }
       for (const st of this.nearStreets) { if (!st[1]) continue; const q = st[5]; let run = 0; for (let k = 0; k + 3 < q.length; k += 2) { const x0 = q[k] / 10, z0 = q[k + 1] / 10, dx = q[k + 2] / 10 - x0, dz = q[k + 3] / 10 - z0, L = Math.hypot(dx, dz), ax = dx / L, az = dz / L;
@@ -133,15 +143,15 @@ export class World {
     for (const [x, z] of c.tree ?? []) if (!hit(x / 10, z / 10, .8)) pl(hash(x, z) < .62 ? 'ficus' : 'tipuana', x / 10, z / 10, .95 + hash(z, x) * .3);
     for (const [x, z] of c.bench ?? []) puts.push({ k: 'bench', x: x / 10, y: .17, z: z / 10, a: Math.round(hash(x, z) * 4) * 1.57 + .26 });
     // Pavements: street trees, lamps, bins, and cars at the kerb.
-    for (const [cls, one, w, l, he] of c.r ?? []) { if (cls === 3) continue; const H = w / 20; let run = 0;
+    for (const [cls, one, w, l, he] of c.r ?? []) { if (cls === 3 || /^כיכר/.test(he)) continue; const H = w / 20; let run = 0;
       for (let k = 0; k + 3 < l.length; k += 2) { const x0 = l[k] / 10, z0 = l[k + 1] / 10, dx = l[k + 2] / 10 - x0, dz = l[k + 3] / 10 - z0, L = Math.hypot(dx, dz), ax = dx / L, az = dz / L; for (let s = run ? 0 : 3; s < L; s += 1) { run += 1; const X = x0 + ax * s, Z = z0 + az * s;
-        for (const side of [1, -1]) { const nx = -az * side, nz = ax * side, h = hash(Math.round(X), Math.round(Z), side), n = run + (side > 0 ? 0 : 5);
+        for (const side of [1, -1]) { const nx = -az * side, nz = ax * side, h = hash(Math.round(X), Math.round(Z), side), n = run + (side > 0 ? 0 : 5); if (laneKeepOut(X + nx * H, Z + nz * H)) continue;
           if (n % 34 === 17 && side > 0 && walks.some((p) => inPoly(p, X + nx * (H + .6), Z + nz * (H + .6)))) puts.push({ k: 'lamp', x: X + nx * (H + .55), y: .17, z: Z + nz * (H + .55), a: Math.atan2(-nx, -nz) });
           if (n % 60 === 31 && walks.some((p) => inPoly(p, X + nx * (H + 1), Z + nz * (H + 1)))) puts.push({ k: cls ? 'bin' : 'wheelie', x: X + nx * (H + .9), y: .17, z: Z + nz * (H + .9), a: Math.atan2(-az, ax) });
           if (cls < 2 && w >= 60 && n % 6 === 0 && h < .52 && (!one || side > 0 || h < .25)) { const px = X + nx * (H - 1.02), pz = Z + nz * (H - 1.02); if (onRoad(px + nx * .7, pz + nz * .7) && onRoad(px + ax * 2.6, pz + az * 2.6) && onRoad(px - ax * 2.6, pz - az * 2.6) && !onRoad(X + nx * (H + 1.1), Z + nz * (H + 1.1)) && !(c.crossing ?? []).some((q: number[]) => Math.hypot(q[0] / 10 - px, q[1] / 10 - pz) < 6)) { const v = hash(px, pz, 3); cars.push({ x: px, z: pz, a: Math.atan2(-az * side, ax * side) , kind: v < .46 ? 0 : v < .72 ? 1 : v < .94 ? 2 : 3, col: Math.floor(hash(pz, px, 4) * CARCOL.length) }); } }
         } } } }
     // Every other tree stands where the aerial photograph shows a crown: x, z, crown radius, and 1 if it is a street tree.
-    for (const [x, z, r, street] of c.v ?? []) { const X = x / 10, Z = z / 10, R = r / 10, h = hash(x, z, 6), n = street ? this.nearestStreet(X, Z) : null;
+    for (const [x, z, r, street] of c.v ?? []) { const X = x / 10, Z = z / 10; if (laneKeepOut(X, Z) || laneCorner(X, Z) || Math.hypot(X + 709.5, Z - 376.4) < 9) continue; const R = r / 10, h = hash(x, z, 6), n = street ? this.nearestStreet(X, Z) : null;
       if (n && R > 2) { const sp = n.s[4] === 'Moshe Dayan' && Z > 440 ? 'ficus' : h < .2 ? (['ficus', 'tipuana', 'jacaranda', 'date'] as Species[])[Math.floor(h * 20)] : streetTree(n.s[4]); pl(sp, X, Z, Math.max(.62, Math.min(1.25, R * 1.22 / (sp === 'ficus' ? 4.2 : sp === 'date' ? 3.6 : 4.8)))); }
       else if (R < 1.9) pl('citrus', X, Z, Math.min(1.5, R / 1.35), 0); else if (R < 2.7 && h < .3) pl(h < .1 ? 'cypress' : h < .15 ? 'pine' : 'date', X, Z, .72 + h, 0);
       else { const sp: Species = h < .42 ? 'ficus' : h < .66 ? 'tipuana' : h < .8 ? 'jacaranda' : h < .84 ? 'wash' : h < .87 ? 'cypress' : h < .9 ? 'pine' : R < 2.4 ? 'citrus' : 'ficus'; pl(sp, X, Z, sp === 'citrus' ? Math.min(1.5, R / 1.5) : sp === 'wash' || sp === 'cypress' || sp === 'pine' ? .7 + h * .4 : R * 1.15 / 4.6, 0); } }
@@ -178,9 +188,9 @@ export class World {
     return this.queue.length;
   }
   private refill() {
-    const { x, z } = this.camera.position, all = [...this.chunks.values()]; this.grove.fill(all.flatMap((c) => c.plants), x, z, this.low ? 45 : 85, this.low ? 260 : 480);
-    const o = new THREE.Object3D(), puts = all.flatMap((c) => c.puts); for (const [k, m] of this.furn) { const lim = k === 'dud' ? 420 : k === 'pigeon' ? 90 : 240; let n = 0; const list = puts.filter((p) => p.k === k && Math.hypot(p.x - x, p.z - z) < lim); if (list.length > m.instanceMatrix.count) list.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)); for (const p of list) { if (n >= m.instanceMatrix.count) break; o.position.set(p.x, p.y, p.z); o.rotation.set(0, p.a, 0); o.scale.setScalar(p.s ?? 1); o.updateMatrix(); m.setMatrixAt(n++, o.matrix); } m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; }
-    const cars = all.flatMap((c) => c.cars).filter((p) => Math.hypot(p.x - x, p.z - z) < 260).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)); this.setCars(this.parked, cars.map((p) => ({ ...p, y: .03 })));
+    const { x, z } = this.camera.position, all = [...this.chunks.values()], near = Math.hypot(x + 735, z - 360) < 460, L = this.lane; this.laneG.visible = near; this.grove.fill([...all.flatMap((c) => c.plants), ...(near ? L.plants : [])], x, z, this.low ? 45 : 85, this.low ? 260 : 480);
+    const o = new THREE.Object3D(), puts = [...all.flatMap((c) => c.puts), ...(near ? L.puts : [])]; for (const [k, m] of this.furn) { const lim = k === 'dud' ? 420 : k === 'pigeon' ? 90 : 240; let n = 0; const list = puts.filter((p) => p.k === k && Math.hypot(p.x - x, p.z - z) < lim); if (list.length > m.instanceMatrix.count) list.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)); for (const p of list) { if (n >= m.instanceMatrix.count) break; o.position.set(p.x, p.y, p.z); o.rotation.set(0, p.a, 0); o.scale.setScalar(p.s ?? 1); o.updateMatrix(); m.setMatrixAt(n++, o.matrix); } m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; }
+    const cars = [...all.flatMap((c) => c.cars), ...(near ? L.cars : [])].filter((p) => Math.hypot(p.x - x, p.z - z) < 260).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)); this.setCars(this.parked, cars.map((p) => ({ ...p, y: p.y ?? .03 })));
     this.strings(); this.spawn();
   }
   private setCars(sets: THREE.InstancedMesh[][], list: (Parked & { y: number })[]) { const o = new THREE.Object3D(), c = new THREE.Color(), n = this.kinds.map(() => 0); for (const p of list) { const s = sets[p.kind]; if (n[p.kind] >= s[0].instanceMatrix.count) continue; o.position.set(p.x, p.y, p.z); o.rotation.y = p.a; o.updateMatrix(); for (const m of s) m.setMatrixAt(n[p.kind], o.matrix); s[0].setColorAt(n[p.kind], c.set(p.kind >= 3 ? '#f3f3f1' : CARCOL[p.col])); n[p.kind]++; } sets.forEach((s, k) => s.forEach((m, q) => { m.count = n[k]; m.visible = n[k] > 0; m.instanceMatrix.needsUpdate = true; if (!q && m.instanceColor) m.instanceColor.needsUpdate = true; })); }
@@ -208,7 +218,7 @@ export class World {
     this.walkers = this.walkers.filter((w) => Math.hypot(w.x - x, w.z - z) < 90); const walks = [...this.chunks.values()].filter((c) => Math.abs((c.i + .5) * 200 - x) < 200 && Math.abs((c.j + .5) * 200 - z) < 200).flatMap((c) => [...(this.city.chunks[`${c.i},${c.j}`].w ?? []), ...(this.city.chunks[`${c.i},${c.j}`].d ?? [])]); for (let t = 0; t < 160 && this.walkers.length < (this.low ? 10 : 26); t++) { const a = Math.random() * 6.28, d = 8 + Math.random() * 70, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (!walks.some((p: number[][]) => inPoly(p, X, Z)) || this.blocked(X, Z)) continue; const s = this.nearestStreet(X, Z)!; this.walkers.push({ x: X, z: Z, a: s.a + (Math.random() < .5 ? Math.PI : 0), v: 1 + Math.random() * .5, h: .9 + Math.random() * .16 }); }
     const c = new THREE.Color(); this.walkers.forEach((w, i) => this.crowd.setColorAt(i, c.set(['#e8e4da', '#ffffff', '#9fb4c9', '#c9a27e', '#7f8f78', '#c4746a', '#5c6a86', '#e6cf8d'][i % 8]))); if (this.crowd.instanceColor) this.crowd.instanceColor.needsUpdate = true;
   }
-  blocked(x: number, z: number) { for (const c of this.chunks.values()) { if (Math.abs((c.i + .5) * 200 - x) > 170 || Math.abs((c.j + .5) * 200 - z) > 170) continue; for (const r of c.solids) if (inside(r, x, z)) return true; } const u = (x - 29.16) * .967554 + (z - 315.937) * .252663, v = -(x - 29.16) * .252663 + (z - 315.937) * .967554; return (u > -.7 && u < 26.4 && v > -.2 && v < 44.2) || (u > 26 && u < 54.2 && v > 15.4 && v < 44) || (u > 37.4 && u < 54.2 && v > 10.5 && v < 36.2); }
+  blocked(x: number, z: number) { if (laneBlocked(x, z)) return true; for (const c of this.chunks.values()) { if (Math.abs((c.i + .5) * 200 - x) > 170 || Math.abs((c.j + .5) * 200 - z) > 170) continue; for (const r of c.solids) if (inside(r, x, z)) return true; } const u = (x - 29.16) * .967554 + (z - 315.937) * .252663, v = -(x - 29.16) * .252663 + (z - 315.937) * .967554; return (u > -.7 && u < 26.4 && v > -.2 && v < 44.2) || (u > 26 && u < 54.2 && v > 15.4 && v < 44) || (u > 37.4 && u < 54.2 && v > 10.5 && v < 36.2); }
   /** Ground height under the viewer, so the steps of Yad LaBanim can be climbed. */
   floor(x: number, z: number) { const u = (x - 29.16) * .967554 + (z - 315.937) * .252663, v = -(x - 29.16) * .252663 + (z - 315.937) * .967554; if (u > 27.6 && u < 41.2 && v > 1.4) return v < 5 ? .17 + (v - 1.4) / 3.6 * 1.15 : v < 11 ? 1.32 : v < 12.8 ? 1.32 + (v - 11) / 1.8 * .78 : 2.1; for (const c of this.chunks.values()) if (Math.floor(x / 200) === c.i && Math.floor(z / 200) === c.j) { const d = this.city.chunks[`${c.i},${c.j}`]; if ((d.a ?? []).some((p: number[][]) => inPoly(p, x, z))) return .03; } return .17; }
 
@@ -227,6 +237,6 @@ export class World {
 }
 /** One species per street, as streets are planted. Named ones are taken from photographs. */
 const streetTree = (en: string): Species => { const known: Record<string, Species> = { Ahuza: 'ficus', 'Moshe Dayan': 'jacaranda' }; if (known[en]) return known[en]; const h = hash(en.length * 3.7, (en.charCodeAt(0) || 5) * .77 + (en.charCodeAt(2) || 3)); return h < .34 ? 'jacaranda' : h < .66 ? 'tipuana' : 'ficus'; };
-function hedgeRing(D: Batches, x: number, z: number) { for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283; hedge(D.get('hedge'), x + Math.cos(a) * 2.6, .15, z + Math.sin(a) * 2.6, -Math.sin(a), Math.cos(a), 1.2, .5, .5); } }
+function hedgeRing(D: Batches, x: number, z: number, R = 2.6, h = .5) { const n = Math.round(R * 5.4); for (let k = 0; k < n; k++) { const a = k / n * 6.283; hedge(D.get('hedge'), x + Math.cos(a) * R, .15, z + Math.sin(a) * R, -Math.sin(a), Math.cos(a), 1.2, h, .5); } }
 function segDist(x: number, z: number, x0: number, z0: number, x1: number, z1: number) { const dx = x1 - x0, dz = z1 - z0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x0 + dx * t - x, z0 + dz * t - z); }
 export function inPoly(p: number[][], x: number, z: number) { if (!inside(p[0], x, z)) return false; for (let i = 1; i < p.length; i++) if (inside(p[i], x, z)) return false; return true; }

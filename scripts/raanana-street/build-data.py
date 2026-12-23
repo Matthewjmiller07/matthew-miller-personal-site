@@ -71,6 +71,7 @@ for e in pois:
     if e['type'] == 'node' and e.get('tags', {}).get('highway') == 'bus_stop':
         q = Point(proj(e['lat'], e['lon'])); i = wayT.nearest(q)
         if ways[i][0].distance(q) < 14 and ways[i][1]: BUS.add(ways[i][1])
+LANES = {359713819, 1233613011}
 for r in city['roads']:
     k = r['kind']
     if len(r['points']) < 2 or r['tunnel'] == 'yes': continue
@@ -83,10 +84,12 @@ for r in city['roads']:
     elif base in ('motorway', 'trunk'): w = max(lanes or 2, 1) * 3.6 + 1.2
     elif k.endswith('_link'): w = max(lanes, 1) * 3.6 + .6
     elif one: w = max(lanes, 2 if base in MAIN else 1) * 3.25 + (.5 if base in MAIN else 3.2)
+    elif r['name'] == 'Bilu' and not one: w = 10.4             # cars parked down both sides, in every photograph
     elif base == 'residential' and r['name'] in BUS: w = 10.6
     else: w = max(lanes, 2) * 3.1 + (.4 if base in MAIN else 1.8)
     line = LineString(r['points'])
     roads.append(dict(id=r['id'], he=r['he'] or '', en=r['name'] or '', k=k, base=base, one=one, w=w, line=line, lanes=lanes))
+    if r['id'] in LANES: roads.pop(); continue             # drawn by src/lib/raanana-street/lane.ts
     (service if k == 'service' else surf).append(line.buffer(w / 2, cap_style='round', join_style='round', quad_segs=5))
 
 parking = []
@@ -99,6 +102,12 @@ for e in raw.values():
 # The public car park across Ahuza from the square, traced from the overhead view.
 parking.append(Polygon([(139, 174), (171, 183), (156, 262), (143, 259), (106, 249), (117, 200), (133, 204)]))
 
+# The two brick lanes off Bilu by Kikar Narkis are modelled by hand (lane.ts): its ground, walls, terraces and planting.
+# Frame: O at Bilu's north kerb, s along the lane, t to its right.
+def lane_box(o, d, s0, s1, t0, t1): return Polygon([(o[0] + d[0] * s - d[1] * t, o[1] + d[1] * s + d[0] * t) for s, t in ((s0, t0), (s1, t0), (s1, t1), (s0, t1))])
+HAND = unary_union([lane_box((-743, 362.1), (.255, -.967), 5.2, 66, -8.5, 8.5), lane_box((-744.2, 366), (-.255, .967), 5.2, 58, -9, 9)])
+MOUTH = unary_union([lane_box((-743, 362.1), (.255, -.967), 0, 6, -3.7, 3.7), lane_box((-744.2, 366), (-.255, .967), 0, 6, -4.6, 4.6)])   # dropped kerbs
+HAND_BUILT = {391086886, 391087014, 391087158}
 bld = []
 for b in city['renderBuildings']:
     p = Polygon(b['points'], [h for h in b.get('holes', []) if len(h) > 3]).buffer(0)
@@ -138,7 +147,7 @@ greens = [Polygon(a['points']).buffer(0) for a in city['areas']
           if a['kind'] in ('park', 'grass', 'garden', 'playground', 'village_green', 'flowerbed', 'dog_park', 'pitch') and len(a['points']) > 3]
 small_green = unary_union([g for g in greens if g.area < 1500])
 walk = unary_union([walk] + plazas).difference(asphalt).difference(islandU).difference(solid)
-walk = walk.difference(small_green.intersection(square)).simplify(.08)
+walk = walk.difference(small_green.intersection(square)).difference(MOUTH).simplify(.08)
 walk = MultiPolygon([p for p in polys(walk) if p.area > 2])
 lawn = unary_union(greens).difference(asphalt).difference(walk).difference(solid).difference(islandU).simplify(.15)
 fields = unary_union([Polygon(a['points']).buffer(0) for a in city['areas'] if a['kind'] in ('farmland', 'orchard', 'meadow', 'construction') and len(a['points']) > 3]).difference(asphalt).difference(walk).simplify(.3)
@@ -154,6 +163,9 @@ for e in pois:
     if t.get('amenity') == 'bench': pt['bench'].append((x, z, t))
     if t.get('name') and (t.get('shop') or t.get('amenity') in ('cafe', 'restaurant', 'fast_food', 'bank', 'pharmacy', 'ice_cream', 'clinic')):
         pt['shop'].append((x, z, t))
+
+# Zebras on the arms of Kikar Narkis, placed from street photographs.
+pt['crossing'] += [(-728.4, 369.1, {}), (-704.6, 357.8, {}), (-691.0, 377.0, {}), (-714.6, 396.8, {})]
 
 rt = STRtree([r['line'] for r in roads])
 def nearest_road(p, ok, dmax):
@@ -200,7 +212,7 @@ def cells(g):
 
 stats = collections.Counter(); measured = 0
 for i, (b, q) in enumerate(bld):
-    if b['id'] == 391086886 or (b['tags'].get('name:en') == 'Yad Labanim'): continue   # modelled by hand
+    if b['id'] in HAND_BUILT or (q.area < 45 and HAND.contains(q.centroid)) or (b['tags'].get('name:en') == 'Yad Labanim'): continue   # modelled by hand
     t = classify(i, b, q); h = b['height']; a = q.area
     if b['heightSource'] == 'estimated':                     # nobody has mapped these heights: guess from use and size
         s = (hash((round(q.centroid.x), round(q.centroid.y))) % 1000) / 1000
@@ -225,8 +237,9 @@ for i, (b, q) in enumerate(bld):
     if tile: d['r'] = 1; d['rc'] = max(78, min(112, round(m['rgb'][0] / 1.9)))
     if m.get('wall') and t in (VILLA, FLATS, STONE): d['wc'] = m['wall']
     if b['minHeight']: d['m'] = round(b['minHeight'] * 10)
-    num = b['tags'].get('addr:housenumber') or (b['addresses'][0]['number'] if b.get('addresses') else None)
+    num = {391087062: '22'}.get(b['id']) or b['tags'].get('addr:housenumber')   # 22 is on its gate in photographs; the map says 18 or (b['addresses'][0]['number'] if b.get('addresses') else None)
     if num: d['n'] = num
+    if b['id'] == 391087062 or (t == VILLA and HAND.buffer(7).contains(c) and c.y < 362): d.update(wc=[84, 74, 56], fa=1, h=62)   # the six cream houses of Moshe Dayan 14-24, brown eaves
     if b['name'] and t in (PUBLIC, MIXED, OFFICE): d['nm'] = b['tags'].get('name:he') or b['name']
     if shops[i]:
         d['s'] = [[round(x * 10), round(z * 10), t2['name'], t2.get('shop') or t2['amenity']] for x, z, t2 in shops[i]]
@@ -293,7 +306,8 @@ for p in polys(asphalt):
             last = (c, k); cur.append(line.interpolate(bb).coords[0])
         runs.append((last, cur))
         for (c, k), pts in runs:
-            if len(pts) > 1: chunks[k]['k'].append([c, flat(LineString(pts).simplify(.04).coords)]); nk += 1
+            if len(pts) > 1:
+                for part in lines(LineString(pts).simplify(.04).difference(MOUTH)): chunks[k]['k'].append([c, flat(part.coords)]); nk += 1
 
 # ---------------------------------------------------------------- plot edges: where garden walls and hedges stand
 edge = unary_union([walk, asphalt]).boundary
@@ -326,7 +340,7 @@ segs = [LineString(q) for g in polys(asphalt) for ring in [g.exterior, *g.interi
 segT = STRtree(segs); inA = prep(asphalt); nt = 0
 for x, z, r, lum in SEEN['t']:
     p = Point(x, z)
-    if len(known.query(p, predicate='dwithin', distance=3.5)) or noTree.contains(p): continue
+    if len(known.query(p, predicate='dwithin', distance=3.5)) or noTree.contains(p) or HAND.contains(p): continue
     e0 = segs[segT.nearest(p)]; dist = e0.distance(p); in_ = inA.contains(p); street = 0
     if in_ and dist > 5: continue
     if in_ or dist < 4:

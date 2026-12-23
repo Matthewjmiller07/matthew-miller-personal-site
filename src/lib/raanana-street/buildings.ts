@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Batches, lin, type V3 } from './mesh';
 import { hash } from './textures';
 
-export interface Bld { t: number; h: number; p: number[][]; m?: number; r?: 0 | 1; rc?: number; wc?: number[]; n?: string; nm?: string; s?: [number, number, string, string][]; id?: number }
+export interface Bld { t: number; h: number; p: number[][]; m?: number; r?: 0 | 1; rc?: number; wc?: number[]; fa?: 1; n?: string; nm?: string; s?: [number, number, string, string][]; id?: number }
 export interface Sign { x: number; y: number; z: number; ax: number; az: number; w: number; h: number; text: string; sub?: string; kind: string }
 export interface Heater { x: number; y: number; z: number; a: number }
 export const enum T { Villa, Flats, Stone, Mixed, Office, Public, Shed, Canopy }
@@ -26,7 +26,7 @@ export function building(B: Batches, D: Batches, b: Bld, signs: Sign[], heaters:
   if (b.t === T.Canopy) { const s = B.get('stucco'); s.col = tint; s.poly(b.p, H, 4); rim(s, ring, H - .3, H); posts(D.get('metal'), ring, H); return; }
 
   const groundH = b.t === T.Mixed || b.t === T.Office ? 3.9 : b.t === T.Flats || b.t === T.Stone ? 3 : 0;
-  const hip = b.r === 1 && H > 3 ? obb(ring) : null, tiled = !!hip && area / (hip.w * hip.d) > .56, gable = !!hip && area / (hip.w * hip.d) > .84 && Math.min(hip.w, hip.d) < 15 && seed < .72;
+  const hip = b.r === 1 && H > 3 ? obb(ring) : null, tiled = !!hip && area / (hip.w * hip.d) > .56, gable = !!hip && area / (hip.w * hip.d) > .84 && Math.min(hip.w, hip.d) < 15 && (seed < .72 || !!b.fa);
   const parapet = tiled ? 0 : b.t === T.Shed ? .15 : b.t === T.Villa ? .5 : .95, top = H;
   const faces = B.get(face), walls = B.get(plain), ground = groundH ? B.get(b.t === T.Mixed || b.t === T.Office ? 'shop' : 'lobby') : null;
   faces.col = walls.col = tint; if (ground) ground.col = tint;
@@ -49,13 +49,13 @@ export function building(B: Batches, D: Batches, b: Bld, signs: Sign[], heaters:
     }
   });
 
-  if (tiled && hip) { const t = B.get('tiles'), q = (b.rc ?? 100) / 100; t.col = [q, q, q]; gable ? gableRoof(t, walls, D, hip, H, seed) : hipRoof(t, walls, hip, H); } else roof.poly(b.p, top + .02, 6);
+  if (tiled && hip) { const t = B.get('tiles'), q = (b.rc ?? 100) / 100; t.col = [q, q, q]; gable ? gableRoof(t, walls, D, hip, H, b.fa ? .01 : seed, !!b.fa) : hipRoof(t, walls, hip, H); } else roof.poly(b.p, top + .02, 6);
 
   // ---- things that stand off the wall (drawn only near the viewer)
   const dw = D.get(plain === 'shed' ? 'stucco' : plain), metal = D.get('metal'), glass = D.get('railGlass'); dw.col = tint;
   const long = [...edges].filter((e) => e.L > 6).sort((p, q) => p.street - q.street);
   // the strip of tiles over the ground floor that so many of the terraces have
-  if (tiled && b.t === T.Villa && H > 5 && seed * 7 % 1 < .55) for (const e of long.slice(0, 2)) { const t = D.get('tiles'), nx = e.az, nz = -e.ax, P = (s: number, o: number, y: number): V3 => [e.x + e.ax * s + nx * o, y, e.z + e.az * s + nz * o]; t.col = [1, 1, 1]; t.quad(P(e.L - .3, .85, 2.72), P(.3, .85, 2.72), P(.3, 0, 3.14), P(e.L - .3, 0, 3.14), 0, 0, e.L / 3.2, .3); dw.quad(P(.3, .85, 2.7), P(e.L - .3, .85, 2.7), P(e.L - .3, 0, 2.7), P(.3, 0, 2.7)); }
+  if (tiled && b.t === T.Villa && H > 5 && (b.fa || seed * 7 % 1 < .55)) for (const e of b.fa ? long : long.slice(0, 2)) { const t = D.get('tiles'), nx = e.az, nz = -e.ax, P = (s: number, o: number, y: number): V3 => [e.x + e.ax * s + nx * o, y, e.z + e.az * s + nz * o]; t.col = [1, 1, 1]; t.quad(P(e.L - .3, .85, 2.72), P(.3, .85, 2.72), P(.3, 0, 3.14), P(e.L - .3, 0, 3.14), 0, 0, e.L / 3.2, .3); dw.quad(P(.3, .85, 2.7), P(e.L - .3, .85, 2.7), P(e.L - .3, 0, 2.7), P(.3, 0, 2.7)); }
   const flatsLike = b.t === T.Flats || b.t === T.Stone || (b.t === T.Mixed && face === 'fFlats');
   if (flatsLike) long.slice(0, 3).forEach((e, k) => {
     const bays = Math.round(e.L / BAY), bw = e.L / bays, nx = e.az, nz = -e.ax, newer = b.t === T.Stone;
@@ -110,15 +110,16 @@ export function obb(r: number[]) {
   return best;
 }
 /** A gabled tile roof. About half have the ridge split, with one slope standing above the other. */
-function gableRoof(t: any, wall: any, D2: Batches, o: ReturnType<typeof obb>, y: number, seed: number) {
-  let { ax, az, w, d } = o; if (d > w) { [ax, az, w, d] = [-az, ax, d, w]; }
+function gableRoof(t: any, wall: any, D2: Batches, o: ReturnType<typeof obb>, y: number, seed: number, dark = false) {
+  const plain = wall.col, eave: V3 = dark ? lin('#4d3020') : plain; let { ax, az, w, d } = o; if (d > w) { [ax, az, w, d] = [-az, ax, d, w]; }
   const h2 = d / 2, D = h2 + .5, W = w / 2, k = .5, rise = h2 * k, st = seed * 13 % 1 < .5 ? .95 : 0, s = 3.2, P = (u: number, h: number, v: number): V3 => [o.x + ax * u - az * v, y + h, o.z + az * u + ax * v], L = Math.hypot(D, D * k) / s, e = -.5 * k;
   t.quad(P(-W, e, D), P(W, e, D), P(W, rise, 0), P(-W, rise, 0), 0, 0, 2 * W / s, L); t.quad(P(W, e + st, -D), P(-W, e + st, -D), P(-W, rise + st, 0), P(W, rise + st, 0), 0, 0, 2 * W / s, L);
   if (st) { wall.quad(P(-W, rise, 0), P(W, rise, 0), P(W, rise + st, 0), P(-W, rise + st, 0), 0, 0, w / 4, st / 4); wall.quad(P(W, 0, -h2), P(-W, 0, -h2), P(-W, st, -h2), P(W, st, -h2), 0, 0, w / 4, st / 4); }
   for (const q of [1, -1]) { const E = (a: V3, b: V3, c: V3) => q > 0 ? wall.quad(a, b, c, c, 0, 0, d / 8, rise / 4) : wall.quad(b, a, c, c, 0, 0, d / 8, rise / 4), U = W * q; E(P(U, 0, h2), P(U, 0, 0), P(U, rise, 0)); E(P(U, 0, 0), P(U, 0, -h2), P(U, rise + st, 0)); if (st) E(P(U, 0, -h2), P(U, st, -h2), P(U, rise + st, 0));
-    const c0 = q > 0 ? W - .16 : -W - .1, c1 = c0 + .26, c = .1; wall.quad(P(c0, e + c, D), P(c1, e + c, D), P(c1, rise + c, 0), P(c0, rise + c, 0), 0, 0, .1, L); wall.quad(P(c1, e + st + c, -D), P(c0, e + st + c, -D), P(c0, rise + st + c, 0), P(c1, rise + st + c, 0), 0, 0, .1, L);
-    const f = (v: number, h: number, v2: number, h22: number) => { const u = q > 0 ? c1 : c0; q > 0 === v > v2 ? wall.quad(P(u, h - .16, v), P(u, h22 - .16, v2), P(u, h22 + c, v2), P(u, h + c, v), 0, 0, L, .06) : wall.quad(P(u, h22 - .16, v2), P(u, h - .16, v), P(u, h + c, v), P(u, h22 + c, v2), 0, 0, L, .06); }; f(D, e, 0, rise); f(0, rise + st, -D, e + st); }
-  wall.quad(P(-W, e - .02, h2), P(W, e - .02, h2), P(W, e - .02, D), P(-W, e - .02, D)); wall.quad(P(-W, e + st - .02, -D), P(W, e + st - .02, -D), P(W, e + st - .02, -h2), P(-W, e + st - .02, -h2));
+    wall.col = eave; const c0 = q > 0 ? W - .16 : -W - .1, c1 = c0 + .26, c = .1; wall.quad(P(c0, e + c, D), P(c1, e + c, D), P(c1, rise + c, 0), P(c0, rise + c, 0), 0, 0, .1, L); wall.quad(P(c1, e + st + c, -D), P(c0, e + st + c, -D), P(c0, rise + st + c, 0), P(c1, rise + st + c, 0), 0, 0, .1, L);
+    const f = (v: number, h: number, v2: number, h22: number) => { const u = q > 0 ? c1 : c0; q > 0 === v > v2 ? wall.quad(P(u, h - .16, v), P(u, h22 - .16, v2), P(u, h22 + c, v2), P(u, h + c, v), 0, 0, L, .06) : wall.quad(P(u, h22 - .16, v2), P(u, h - .16, v), P(u, h + c, v), P(u, h22 + c, v2), 0, 0, L, .06); }; f(D, e, 0, rise); f(0, rise + st, -D, e + st); wall.col = plain; }
+  wall.col = eave; for (const [v, h] of [[D, e], [-D, e + st]]) { wall.quad(P(-W, h - .16, v), P(W, h - .16, v), P(W, h + .02, v), P(-W, h + .02, v)); wall.quad(P(W, h - .16, v), P(-W, h - .16, v), P(-W, h + .02, v), P(W, h + .02, v)); }
+  wall.quad(P(-W, e - .02, h2), P(W, e - .02, h2), P(W, e - .02, D), P(-W, e - .02, D)); wall.quad(P(-W, e + st - .02, -D), P(W, e + st - .02, -D), P(W, e + st - .02, -h2), P(-W, e + st - .02, -h2)); wall.col = plain;
   // solar collectors lying on the sunnier slope, their white tanks at the ridge
   const side = ax > 0 ? 1 : -1, up = side > 0 ? 0 : st, n = w > 13 ? 2 : 1, pan = D2.get('winDark'), m = D2.get('metal'); pan.col = [.5, .62, .8];
   for (let i = 0; i < n; i++) for (const j of [0, 1.12]) { const u = (n === 1 ? .12 : i ? .28 : -.3) * w + j, v0 = h2 * .72 * side, v1 = v0 - 1.8 * side, H = (v: number) => rise * (1 - Math.abs(v) / h2) + up + .13, a = P(u, H(v0), v0), b = P(u + 1, H(v0), v0), c = P(u + 1, H(v1), v1), z = P(u, H(v1), v1); side > 0 ? pan.quad(a, b, c, z) : pan.quad(b, a, z, c); if (!j) { m.col = lin('#f1f2ef'); const g = new THREE.CylinderGeometry(.29, .29, 1.15, 12); m.add(g, new THREE.Matrix4().makeTranslation(...P(u + 1.9, H(v1 * .4) + .5, v1 * .4))); } }
