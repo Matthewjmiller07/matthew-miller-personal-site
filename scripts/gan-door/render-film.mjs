@@ -1,6 +1,6 @@
 // Renders public/gan-door/film.mp4 from the 3D scene.
 //   node scripts/gan-door/render-film.mjs <audio dir> <work dir> [workers]
-// <audio dir> holds f1.wav … f7.wav (narration) and music.mp3. Frames are drawn by several
+// <audio dir> holds f1.wav … f8.wav (narration) and music.mp3. Frames are drawn by several
 // browsers at once, then ffmpeg mixes narration, music and the magnet's clicks.
 import { launch } from './browser.mjs';
 import { execFileSync, spawn } from 'node:child_process';
@@ -22,7 +22,7 @@ const part = async (k) => {
 };
 await Promise.all(Array.from({ length: N }, (_, k) => part(k)));
 fs.writeFileSync(`${work}/list.txt`, Array.from({ length: N }, (_, k) => `file 'p${k}.mp4'\n`).join(''));
-const clicks = [CUES[0] + 8.05, CUES[4] + 4.7, CUES[5] + 6.75];
+const clicks = [CUES[0] + 8.3, CUES[4] + 9, CUES[5] + 6.1, CUES[6] + 9.6];
 const inputs = [...CUES.flatMap((_, i) => ['-i', `${audio}/f${i + 1}.wav`]), '-stream_loop', '-1', '-i', `${audio}/music.mp3`, '-f', 'lavfi', '-i', "aevalsrc='0.6*sin(2*PI*(90+260*exp(-t*30))*t)*exp(-t*26)':d=0.3:s=44100"];
 const n = CUES.length, d = (s) => Math.round(s * 1000);
 const graph = [

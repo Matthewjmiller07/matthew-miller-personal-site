@@ -134,7 +134,7 @@ const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
 };
 
 const KEYWORDS: Record<string, string> = {
-  '/gan-door': 'gan door gan kindergarten magnetic lock maglock electromagnet magnet button raanana kids 5 year old preschool science 3d film picture book how it works דלת הגן מגנט אלקטרומגנט רעננה',
+  '/gan-door': 'gan gate gan door keypad intercom bell שער הגן gan kindergarten magnetic lock maglock electromagnet magnet button raanana kids 5 year old preschool science 3d film picture book how it works דלת הגן מגנט אלקטרומגנט רעננה',
   '/raanana/street': 'raanana ra\'anana ranana street view street level 3d walk ahuza achuza yad labanim ben gurion borochov sharon city three.js procedural רעננה אחוזה יד לבנים',
   '/bible-maps': 'bible maps poster print micrography street map hebrew verses town biblical name bethlehem salem zion hebron jericho gift rabbi minister pastor congregation synagogue church',
   '/genealogies': 'name explorer book of generations family tree israeli baby names cbs census names by parsha parasha explore by parsha weekly portion names in the torah haaderet vehaemunah ha-aderet emunah hymn words names',
