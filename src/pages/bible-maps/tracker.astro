@@ -62,12 +62,19 @@ const api = async (body) => { const r = await fetch('/api/bible-maps-tracker', {
 const jewish = (l) => l.tradition === 'Jewish', safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 
 function link(l) {
-  const t = TOWNS[l.town_slug], p = new URLSearchParams({ town: l.town_slug, words: jewish(l) && t.tanakh ? 'he' : 'kjv', for: `For ${l.name}`.slice(0, 90), lead: l.id, src: 'email' });
+  const t = TOWNS[l.town_slug], p = new URLSearchParams({ town: l.town_slug, words: jewish(l) && t.tanakh ? 'he' : 'kjv', style: jewish(l) ? 'parchment' : 'midnight', for: `For ${l.name}`.slice(0, 90), lead: l.id, src: 'email' });
   return `${location.origin}/bible-maps?${p}`;
 }
 function draft(l) {
-  const t = TOWNS[l.town_slug], who = l.clergy_name ? `${l.clergy_title || (jewish(l) ? 'Rabbi' : 'Pastor')} ${l.clergy_name.split(' ').pop()}` : jewish(l) ? 'Rabbi' : 'Pastor';
-  return { subject: `${t.town}, written in the verses that name it`, body: `Dear ${who},\n\nI made a map of ${t.town} for ${l.name}. It sets your town beside the biblical ${t.place}, at the same scale, and every street is written in the ${jewish(l) && t.tanakh ? 'Hebrew ' : ''}verses that name it:\n\n${link(l)}\n\nYou can zoom in and read the streets. If you'd like one printed for your lobby or study, or as a gift, there's a short form on the page, or just reply.\n\nMatthew Miller\ntheothermatthewmiller.com\n\nIf you'd rather not hear from me again, reply and say so and I won't write again.` };
+  const t = TOWNS[l.town_slug], heb = jewish(l) && t.tanakh, title = l.clergy_title || (jewish(l) ? 'Rabbi' : 'Pastor');
+  const hello = l.clergy_name ? `Dear ${/^(rabbi|pastor|rev|father|fr|dr)\b/i.test(l.clergy_name) ? '' : `${title} `}${l.clergy_name},` : 'Hello,';
+  const pass = l.clergy_name ? '' : ` Would you pass this along to your ${jewish(l) ? 'rabbi' : 'pastor'}?`;
+  return { subject: `${t.town}, written in the verses that name it`, body: `${hello}\n\nI made a map of ${t.town}, ${t.state} for ${l.name}. It sits beside the original ${t.place}, at the same scale, and every street is written in the ${heb ? 'Hebrew' : 'King James'} verses that name it:\n\n${link(l)}\n\n${heb ? 'It’s micrography, the old scribal art of drawing with words. ' : ''}You can zoom in and read your own streets, or choose the verses.\n\nIf you’d like one for the lobby, a classroom or a gift, there’s a short form on that page, or just reply.${pass}\n\nThanks,\nMatthew\n\n${mailing()}\nReply “no thanks” and I won’t follow up.` };
+}
+// US law asks for a postal address in marketing email. It stays in this browser, not in the public code.
+function mailing() {
+  let a = localStorage.getItem('bible-maps-address'); if (!a) { a = (prompt('Your mailing address, for the bottom of each email (saved in this browser only):') || '').trim(); if (a) localStorage.setItem('bible-maps-address', a); }
+  return a || '[your mailing address]';
 }
 function filtered() {
   const q = $('#f-q').value.toLowerCase().trim(), t = $('#f-town').value, d = $('#f-trad').value, s = $('#f-status').value, e = $('#f-email').checked;
@@ -126,9 +133,10 @@ $('#list').addEventListener('change', async (e) => {
   msg.textContent = 'Saving…'; try { const { lead } = await api({ id: l.id, ...patch }); Object.assign(l, lead); msg.textContent = 'Saved'; stats(); } catch (err) { msg.textContent = err.message; }
 });
 $('#list').addEventListener('click', async (e) => {
-  const a = e.target.dataset.a; if (!a) return; const l = leads.find((x) => x.id === e.target.closest('.ld').dataset.id), d = draft(l);
-  if (l.status === 'Do not contact') return alert('This congregation asked not to be contacted.');
+  const a = e.target.dataset.a; if (!a) return; const l = leads.find((x) => x.id === e.target.closest('.ld').dataset.id);
   if (a === 'print') return printFile(Object.fromEntries(new URL(link(l)).searchParams), e.target);
+  if (l.status === 'Do not contact') return alert('This congregation asked not to be contacted.');
+  const d = draft(l);
   if (a === 'mail') location.href = `mailto:${encodeURIComponent(l.email)}?subject=${encodeURIComponent(d.subject)}&body=${encodeURIComponent(d.body)}`;
   else { try { await navigator.clipboard.writeText(`Subject: ${d.subject}\n\n${d.body}`); e.target.textContent = 'Copied'; } catch { prompt('Copy this', d.body); } }
 });
