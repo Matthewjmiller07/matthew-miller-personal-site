@@ -14,7 +14,7 @@ for(const o of objects){
     families.add(family);
   }
   assert(['Home Shul','Entryway','Kitchen','Living room','Dining room'].includes(o.room));
-  for(const url of [o.url,o.showcase,o.interview].filter(Boolean))assert.equal(new URL(url).protocol,'https:');
+  for(const url of [o.url,o.showcase,o.interview,o.nationalRecord].filter(Boolean))assert.equal(new URL(url).protocol,'https:');
   const dir='public/future-home/'+o.id+'/';
   assert(o.images.length>=2);
   for(const [file,alt] of o.images){
