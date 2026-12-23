@@ -127,6 +127,16 @@ export function setupInspector(items, on, visit) {
     input.value=filter.value='';savedScroll=0;browse();
   }));
   document.querySelectorAll('.house [data-open]').forEach(b=>on(b,'click',()=>inspect(b.dataset.open)));
+  // Astro's client router can update a same-page hash without emitting hashchange.
+  // Keep real hrefs for sharing/opening in a new tab, but open the inspector directly.
+  document.querySelectorAll('.house a[data-study-link], .house .launch a[href^="#"]').forEach(a=>on(a,'click',e=>{
+    if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    const id=a.getAttribute('href').slice(1);
+    if(!items.some(o=>o.id===id))return;
+    e.preventDefault();
+    if(location.hash!=='#'+id)history.pushState(history.state,'','#'+id);
+    inspect(id);
+  }));
   on(info,'click',e=>{
     const b=e.target.closest('button');
     if(!b)return;
