@@ -24,10 +24,15 @@ export function parseAddress(q: string): { street: string; number: number | null
 const numbers = (n: string): number[] => { const o: number[] = []; for (const part of String(n).split(/[,;]/)) { const r = part.match(/(\d+)\s*-\s*(\d+)/), a = part.match(/\d+/); if (r && +r[2] > +r[1] && +r[2] - +r[1] < 60) for (let k = +r[1]; k <= +r[2]; k += 2) o.push(k); else if (a) o.push(+a[0]); } return o; };
 
 // The lane to Moshe Dayan 14-24 opens off Bilu, so its houses are nowhere near where the street numbering suggests.
-// 22 is on its gate in photographs; 20 is the house next in along the row, worked out from it. The rest stand at the mouth.
+// All six are on the right, walking in: three pairs, 24 and 22, 20 and 18, 16 and 14. 22 is on its gate and lamp, 14 on a bin
+// at the far end. The left side is Bilu 50, as a lamp there says.
 const LANE: Record<number, Found> = {
-  20: { x: -732.4, z: 316.6, yaw: -58, pitch: 4, label: 'Moshe Dayan 20', note: 'Moshe Dayan 20 is in the lane off Bilu. 22 is on its gate in photos; which house is 20 is worked out from that.' },
-  22: { x: -737.4, z: 338.8, yaw: -58, pitch: 3, label: 'Moshe Dayan 22', note: 'Moshe Dayan 22 is in the lane off Bilu.' },
+  24: { x: -742.4, z: 354.0, yaw: -57, pitch: 4, label: 'Moshe Dayan 24', note: 'Moshe Dayan 24 is in the lane off Bilu: the first house on the right.' },
+  22: { x: -739.9, z: 344.3, yaw: -57, pitch: 4, label: 'Moshe Dayan 22', note: 'Moshe Dayan 22 is in the lane off Bilu: the second house on the right.' },
+  20: { x: -738.1, z: 337.5, yaw: -57, pitch: 4, label: 'Moshe Dayan 20', note: 'Moshe Dayan 20 is in the lane off Bilu: the third house on the right, between 22 and 18.' },
+  18: { x: -735.3, z: 326.9, yaw: -57, pitch: 4, label: 'Moshe Dayan 18', note: 'Moshe Dayan 18 is in the lane off Bilu: the fourth house on the right.' },
+  16: { x: -732.7, z: 317.2, yaw: -57, pitch: 4, label: 'Moshe Dayan 16', note: 'Moshe Dayan 16 is in the lane off Bilu: the fifth house on the right.' },
+  14: { x: -730.9, z: 310.5, yaw: -57, pitch: 4, label: 'Moshe Dayan 14', note: 'Moshe Dayan 14 is in the lane off Bilu: the last house on the right.' },
 };
 const LANE_MOUTH: Found = { x: -741.4, z: 356, yaw: -14.8, pitch: 2, label: 'Moshe Dayan 14–24', note: 'Moshe Dayan 14 to 24 are in this lane, which you enter from Bilu.' };
 /** Numbers read off signs in street photographs, which the map does not have. */

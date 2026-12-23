@@ -11,13 +11,12 @@ export function setupInspector(items, on, visit) {
     let count = 0;
     for (const row of results) {
       const match = (!filter.value || filter.value === row.dataset.bay) && row.dataset.search.includes(query);
-      if (match) count++;
       row.hidden = !match;
+      if(match)count++;
       const img = row.querySelector('img');
       if (!row.hidden && !img.hasAttribute('src')) img.src = img.dataset.src;
     }
     el('#count').textContent = count ? count + (count === 1 ? ' invention' : ' inventions') : 'No matches. Try another room or search term.';
-
   }
   function clear() {
     request++;
@@ -29,9 +28,9 @@ export function setupInspector(items, on, visit) {
     el('#cabinet-title').textContent = title;
     el('#back-list').hidden = !showingDetail;
     el('#catalog').hidden = showingDetail;
+    detail.hidden = !showingDetail;
     share.hidden = !showingDetail;
     share.textContent = 'Copy link';
-    detail.hidden = !showingDetail;
     if (!dialog.open) dialog.showModal();
     body.scrollTop = showingDetail ? 0 : savedScroll;
     el('#close-cab').focus({ preventScroll:true });
@@ -138,9 +137,8 @@ export function setupInspector(items, on, visit) {
       el('.spin').hidden=true;
     }
   }
-  on(input,'input',()=>{filterList()});
-  on(filter,'change',()=>{filterList()});
-
+  on(input,'input',filterList);
+  on(filter,'change',filterList);
   on(el('#back-list'),'click',browse);
   on(el('#close-cab'),'click',()=>dialog.close());
   on(dialog,'close',()=>{
@@ -151,6 +149,16 @@ export function setupInspector(items, on, visit) {
     input.value=filter.value='';savedScroll=0;browse();
   }));
   document.querySelectorAll('.house [data-open]').forEach(b=>on(b,'click',()=>inspect(b.dataset.open)));
+  // Astro's client router can update a same-page hash without emitting hashchange.
+  // Keep real hrefs for sharing/opening in a new tab, but open the inspector directly.
+  document.querySelectorAll('.house a[data-study-link], .house .launch a[href^="#"]').forEach(a=>on(a,'click',e=>{
+    if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    const id=a.dataset.studyLink || a.hash.slice(1);
+    if(!items.some(o=>o.id===id))return;
+    e.preventDefault();
+    if(location.hash!=='#'+id)history.pushState(history.state,'','#'+id);
+    inspect(id);
+  }));
   on(info,'click',e=>{
     const b=e.target.closest('button');
     if(!b)return;
@@ -173,7 +181,7 @@ export function setupInspector(items, on, visit) {
   on(window,'hashchange',readItem);
   on(window,'popstate',readItem);
   readItem();
-  return {inspect,dispose(){clear();viewer?.dispose();dialog.close()}};
+  return {inspect,browseRoom(room){input.value='';filter.value=room;savedScroll=0;browse()},dispose(){clear();viewer?.dispose();dialog.close()}};
 }
 
 function turntable(T,OrbitControls,host) {
