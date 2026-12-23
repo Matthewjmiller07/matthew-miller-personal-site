@@ -65,7 +65,7 @@ body:has(.rq) { background:#0c0b09 !important; }
   <div class="wrap">
     <div class="kicker"><a href="/mega-maimonides/">Mega Maimonides</a> · Daily quiz</div>
     <h1>The Daily Rambam</h1>
-    <p class="sub" id="rq-sub">Five blanks from today’s Rambam Yomi. One guess each.</p>
+    <p class="sub" id="rq-sub">Five questions from today’s Rambam Yomi. One guess each.</p>
     <div class="tracks" role="group" aria-label="Rambam Yomi track">
       <button type="button" data-track="three">3 chapters a day</button>
       <button type="button" data-track="one">1 chapter a day</button>
@@ -106,6 +106,8 @@ body:has(.rq) { background:#0c0b09 !important; }
     if (text) e.textContent = text;
     return e;
   }
+  // A false statement is put right with the Rambam's own word.
+  const said = (q: any) => (q.kind === 'truefalse' ? q.word : q.options[q.answer]);
   const button = (text: string, onClick: () => void, cls = '') => {
     const b = el('button', cls, text);
     b.type = 'button';
@@ -150,9 +152,11 @@ body:has(.rq) { background:#0c0b09 !important; }
     const p = el('p', 'prompt');
     const [before, after] = q.prompt.split(BLANK);
     // Show the Rambam's own wording once answered.
-    let word = BLANK;
-    if (filled) word = q.full.slice(q.full.indexOf(before) + before.length, after ? q.full.indexOf(after, q.full.indexOf(before) + before.length) : undefined);
-    p.append(before, el('span', 'blank', word || q.options[q.answer]), after || '');
+    const word = filled && !q.word && after !== undefined
+      ? q.full.slice(q.full.indexOf(before) + before.length, after ? q.full.indexOf(after, q.full.indexOf(before) + before.length) : undefined)
+      : '';
+    if (after === undefined) p.append(before); // true or false: no blank to fill
+    else p.append(before, el('span', 'blank', filled ? q.word || word || q.options[q.answer] : BLANK), after);
     return p;
   }
 
@@ -163,7 +167,7 @@ body:has(.rq) { background:#0c0b09 !important; }
     drawDots(g);
     const answered = i < g.picks.length;
     const card = el('div', 'card');
-    card.append(el('p', 'ref', `${i + 1} of ${g.quiz.questions.length} · ${q.ref}`), promptNode(q, answered));
+    card.append(el('p', 'ref', `${i + 1} of ${g.quiz.questions.length} · ${q.ref}${q.kind === 'truefalse' ? ' · True or false?' : ''}`), promptNode(q, answered));
     const opts = el('div', 'opts');
     q.options.forEach((o: string, j: number) => {
       const b = button(o, () => {
@@ -188,7 +192,7 @@ body:has(.rq) { background:#0c0b09 !important; }
       link.href = q.url; link.target = '_blank'; link.rel = 'noopener';
       const last = i === g.quiz.questions.length - 1;
       const next = button(last ? 'See my result' : 'Next question →', () => { if (last) showResult(); else showQuestion(i + 1); toTop(); }, 'primary next');
-      after.append(el('p', 'verdict', g.picks[i] === q.answer ? '🟩 Right.' : `🟥 The Rambam says: ${q.options[q.answer]}.`), el('p', 'he', q.he), link, el('br'), next);
+      after.append(el('p', 'verdict', g.picks[i] === q.answer ? '🟩 Right.' : `🟥 The Rambam says: ${said(q)}.`), el('p', 'he', q.he), link, el('br'), next);
       card.append(after);
     }
     main.replaceChildren(card);
@@ -294,7 +298,7 @@ body:has(.rq) { background:#0c0b09 !important; }
     const review = el('div');
     g.quiz.questions.forEach((q: any, i: number) => {
       const d = el('details');
-      d.append(el('summary', '', `${marks(g)[i] ? '🟩' : '🟥'} ${q.ref}: ${q.options[q.answer]}`), promptNode(q, true), el('p', 'he', q.he));
+      d.append(el('summary', '', `${marks(g)[i] ? '🟩' : '🟥'} ${q.ref}: ${q.kind === 'truefalse' ? `${q.options[q.answer]} (${q.word})` : q.options[q.answer]}`), promptNode(q, true), el('p', 'he', q.he));
       review.append(d);
     });
 
@@ -334,7 +338,7 @@ body:has(.rq) { background:#0c0b09 !important; }
     }
     if (track !== wanted) return;
     sub.textContent = `#${number} · ${g.quiz.label}. One guess each.`;
-    foot.textContent = `Every question is the Rambam’s own words with one blanked out, from Eliyahu Touger’s translation (Moznaim, CC BY-NC) via Sefaria. ${g.quiz.editor === 'gemini' ? 'Google’s Gemini Decision model picked which five to ask.' : ''} Your streak stays in this browser.`;
+    foot.textContent = `Every question is in the Rambam’s own words, from Eliyahu Touger’s translation (Moznaim, CC BY-NC) via Sefaria. ${g.quiz.source === 'bank' ? 'Google’s Gemini Decision model helped choose the questions.' : ''} Your streak stays in this browser.`;
     if (g.picks.length === g.quiz.questions.length) showResult();
     else showQuestion(g.picks.length);
   }

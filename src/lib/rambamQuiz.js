@@ -1,13 +1,11 @@
 // Daily Rambam quiz (/mega-maimonides/quiz). Every question is cut from the Mishneh Torah's own words:
-// a ruling or a number is blanked out, and the answer is whatever the Rambam wrote. Gemini Decision 2
-// can't write text, only score it, so it works as the editor: it ranks the candidate blanks and the
-// best five make the quiz. Without a key (or if the call fails) a simple heuristic ranks them instead.
+// a ruling, number or term is blanked out (or a ruling stated as true/false). The questions come from a
+// bank built ahead of time with Gemini Decision 2 as the judge (scripts/rambam-quiz/build-bank.mjs),
+// so the site itself calls no model. A day the bank doesn't cover gets blanks picked by simple rules.
 
 export const QUIZ_LENGTH = 5;
-const MAX_CANDIDATES = 40;
 const SNIPPET_MAX = 460;
 export const BLANK = '▢▢▢';
-const DECISIONS_URL = 'https://generativelanguage.googleapis.com/v1beta/decisions';
 const SEFARIA = 'https://www.sefaria.org';
 
 export const TRACKS = {
@@ -16,7 +14,7 @@ export const TRACKS = {
 };
 
 // Longer phrases come first inside each pattern, so "not liable" is never read as "liable".
-const VERDICTS = [
+export const VERDICTS = [
   { options: ['liable', 'exempt'], re: /\b(not liable|liable|exempt)\b/gi, map: { 'not liable': 'exempt' } },
   { options: ['permitted', 'forbidden'], re: /\b(not permitted|permitted|forbidden|prohibited)\b/gi, map: { 'not permitted': 'forbidden', prohibited: 'forbidden' } },
   { options: ['pure', 'impure'], re: /\b(not impure|not pure|impure|pure)\b/gi, map: { 'not impure': 'pure', 'not pure': 'impure' } },
@@ -29,12 +27,12 @@ const VERDICTS = [
   { options: ['may', 'may not'], re: /\b(may not|may)\b/gi, map: {}, weak: true },
 ];
 
-const NUMBERS = {
+export const NUMBERS = {
   two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
   thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, eighteen: 18, twenty: 20, 'twenty-four': 24, thirty: 30,
   'thirty-nine': 39, forty: 40, fifty: 50, sixty: 60, seventy: 70, 'one hundred': 100, 'two hundred': 200,
 };
-const NUMBER_RE = new RegExp(`(?<![\\w-])(${Object.keys(NUMBERS).sort((a, b) => b.length - a.length).join('|')})(?![\\w-])`, 'gi');
+export const NUMBER_RE = new RegExp(`(?<![\\w-])(${Object.keys(NUMBERS).sort((a, b) => b.length - a.length).join('|')})(?![\\w-])`, 'gi');
 
 // ——— Text ———
 
@@ -65,7 +63,7 @@ export function cleanEn(html) {
     .trim();
 }
 
-const stripTags = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/&(\w+|#\d+);/g, (all, e) => ENTITIES[e] ?? all).replace(/\s+/g, ' ').trim();
+export const stripTags = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/&(\w+|#\d+);/g, (all, e) => ENTITIES[e] ?? all).replace(/\s+/g, ' ').trim();
 
 /** The sentences around [start, end), at most SNIPPET_MAX long, or null if one sentence is too long. */
 function snippet(text, start, end) {
@@ -94,7 +92,7 @@ export function rng(seed) {
   };
 }
 
-function shuffle(list, rand) {
+export function shuffle(list, rand) {
   const a = [...list];
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
@@ -145,38 +143,6 @@ export function candidatesFor(h, rand) {
     break;
   }
   return out;
-}
-
-// ——— The editor: Gemini Decision 2 ———
-
-const RUBRIC = [
-  'Broken: the other words in the passage give the answer away, or the passage makes no sense on its own.',
-  'Weak: the blank is incidental wording, not a point of law.',
-  'Good: the blank is a real legal ruling or measure and the case is clear.',
-  'Excellent: a central, memorable ruling with a concrete case; a learner of this chapter would know it, others would have to think.',
-];
-
-export async function geminiRank(candidates, { apiKey, model = 'gemini-decision-2', fetchImpl = fetch }) {
-  const input = candidates
-    .map((c, i) => `Passage q${i} (${c.ref}). Answer choices: ${c.options.join(' / ')}. Correct answer: ${c.options[c.answer]}.\n${c.prompt}`)
-    .join('\n\n');
-  const questions = Object.fromEntries(candidates.map((c, i) => [`q${i}`, {
-    type: 'score',
-    instructions: `These are fill-in-the-blank quiz questions on Maimonides' Mishneh Torah; ${BLANK} marks the blank. How good a quiz question is passage q${i}?`,
-    criteria: RUBRIC,
-  }]));
-  const res = await fetchImpl(DECISIONS_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-    body: JSON.stringify({ model, input, questions }),
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  const { answers, usage } = await res.json();
-  console.log('rambam-quiz: Gemini usage', JSON.stringify(usage || {}));
-  const scores = candidates.map((_, i) => answers?.[`q${i}`]?.score);
-  if (!scores.every(Number.isFinite)) throw new Error('Gemini returned no scores');
-  return scores;
 }
 
 /** Best five, one per halachah, no answer more than twice, at most three of a kind, spread across chapters; then in text order. */
@@ -231,6 +197,7 @@ async function halachot({ title, chapter }, fetchImpl) {
   const text = (lang) => [d.versions?.find((v) => v.language === lang)?.text || []].flat(3);
   const he = text('he');
   return text('en').map((en, i) => ({
+    n: i + 1,
     en: cleanEn(en),
     he: stripTags(he[i]),
     ref: `${title.replace('Mishneh Torah, ', '')} ${chapter}:${i + 1}`,
@@ -239,31 +206,50 @@ async function halachot({ title, chapter }, fetchImpl) {
   })).filter((h) => h.en);
 }
 
-export async function buildQuiz({ date, track, apiKey, model, fetchImpl = fetch }) {
+// ——— The bank ———
+
+// Each chapter has three sets of five; the set changes with each Rambam Yomi cycle. Dates are cycle
+// starts from Sefaria's calendar; days before the first one count as the cycle before it.
+const CYCLES = { one: { start: '2028-11-16', days: 1017 }, three: { start: '2027-01-08', days: 339 } };
+export const setFor = (date, track) =>
+  ((Math.floor((Date.parse(date) - Date.parse(CYCLES[track].start)) / 864e5 / CYCLES[track].days) % 3) + 3) % 3;
+
+export const bankKey = (title) => title.replace(/ /g, '_').replace(/[^A-Za-z_]/g, '');
+
+/** Five from today's chapters, taken from each in turn, easiest first. Null if the bank is too thin. */
+async function fromBank(chapters, set, loadBank, fetchImpl) {
+  const queues = await Promise.all(chapters.map(async ({ title, chapter }) => {
+    const sets = (await loadBank(bankKey(title)))?.[chapter] || [];
+    // A short chapter may have an empty set this cycle; borrow another year's.
+    const list = [set, set + 1, set + 2].map((i) => sets[i % 3]).find((x) => x?.length) || [];
+    return list.map((q) => ({ ...q, title, chapter }));
+  }));
+  const chosen = [];
+  for (let i = 0; chosen.length < QUIZ_LENGTH && queues.some((q) => i < q.length); i++) {
+    for (const q of queues) if (q[i] && chosen.length < QUIZ_LENGTH) chosen.push(q[i]);
+  }
+  if (chosen.length < 3) return null;
+  const texts = new Map();
+  for (const q of chosen) {
+    const id = `${q.title} ${q.chapter}`;
+    if (!texts.has(id)) texts.set(id, await halachot(q, fetchImpl));
+  }
+  return chosen.sort((a, b) => a.d - b.d).flatMap((q) => {
+    const h = texts.get(`${q.title} ${q.chapter}`).find((x) => x.n === q.h);
+    return h ? [{ kind: q.k, prompt: q.p, options: q.o, answer: q.a, word: q.w, ref: h.ref, heRef: h.heRef, url: h.url, he: h.he, full: h.en }] : [];
+  });
+}
+
+export async function buildQuiz({ date, track, loadBank, fetchImpl = fetch }) {
   const refs = await todaysChapters(date, track, fetchImpl);
   const chapters = refs.flatMap(chaptersOf);
+  const label = refs.map((r) => r.replace('Mishneh Torah, ', '')).join(' · ');
+  const banked = loadBank && (await fromBank(chapters, setFor(date, track), loadBank, fetchImpl));
+  if (banked) return { date, track, label, source: 'bank', questions: banked };
   const text = (await Promise.all(chapters.map((c) => halachot(c, fetchImpl)))).flat();
   const rand = rng(`${date}:${track}`);
   const all = text.flatMap((h) => candidatesFor(h, rand));
   if (!all.length) throw new Error('no questions could be made from this reading');
-  // Keep the strongest kinds when there are more than the editor should see, then restore text order.
-  const order = new Map(all.map((c, i) => [c, i]));
-  const tie = new Map(all.map((c) => [c, rand()]));
-  const candidates = [...all]
-    .sort((a, b) => b.weight - a.weight || tie.get(a) - tie.get(b))
-    .slice(0, MAX_CANDIDATES)
-    .sort((a, b) => order.get(a) - order.get(b));
-
-  let editor = 'rules';
-  let scores = candidates.map((c) => c.weight + rand() * 0.2 - Math.abs(c.prompt.length - 240) / 2000);
-  if (apiKey) {
-    try {
-      scores = await geminiRank(candidates, { apiKey, model, fetchImpl });
-      editor = 'gemini';
-    } catch (err) {
-      console.error('rambam-quiz:', err.message);
-    }
-  }
-  const label = refs.map((r) => r.replace('Mishneh Torah, ', '')).join(' · ');
-  return { date, track, label, editor, questions: pick(candidates, scores) };
+  const scores = all.map((c) => c.weight + rand() * 0.2 - Math.abs(c.prompt.length - 240) / 2000);
+  return { date, track, label, source: 'rules', questions: pick(all, scores) };
 }
