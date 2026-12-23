@@ -425,7 +425,8 @@ export function createGanDoor(canvas: HTMLCanvasElement, opts: { shadows?: boole
       for (const [r, y] of [[0.14, base + 0.2], [0.28, base + 0.12], [0.42, base + 0.04]]) { box(r * 2 + t, t, cx, y); for (const s of [-1, 1]) box(t, tipY - y, cx + s * r, (tipY + y) / 2); }
       for (let i = -3; i <= 3; i++) add(hinge, new THREE.ConeGeometry(0.034, 0.06, 4), f, cx + i * 0.14, tipY + 0.025, 0);
       for (let i = -5; i <= 5; i++) box(t, 1.04, cx + i * 0.135, 0.62);
-      for (const s of [-1, 1]) add(hinge, new THREE.TorusGeometry(0.055, 0.009, 8, 24, 5), f, cx + s * 0.6, 1.55, 0.01), add(hinge, new THREE.TorusGeometry(0.055, 0.009, 8, 24, 5), f, cx + s * 0.6, 1.4, 0.01).rotation.z = Math.PI;
+      // curly scrolls: a pair beside the menorah, a pair by the tablets, a pair near the ground
+      for (const [x, y] of [[0.6, 1.475], [0.3375, 0.66], [0.6, 0.36]]) for (const s of [-1, 1]) for (const up of [1, -1]) add(hinge, new THREE.TorusGeometry(0.055, 0.009, 8, 24, 5), f, cx + s * x, y + up * 0.075, 0.01).rotation.z = up > 0 ? 0 : Math.PI;
       for (const s of [-1, 1]) { box(0.085, 0.13, cx + s * 0.044, 0.74, 0.02); const c = rodZ(hinge, 0.0425, 0.03, f, cx + s * 0.044, 0.805, 0.02); tag(c, 'door'); }
     }
     const MX = -0.4;
