@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { World } from './world';
+import { inShvil } from './lane';
 import { VIEWS, type View } from './views';
+import { Finder, readLink, toLocal, toYaw, writeLink, type Found, type Spot } from './where';
 
 export async function start(root: HTMLElement) {
   const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T, canvas = $<HTMLCanvasElement>('canvas.scene'), say = $('.load-text'), rad = Math.PI / 180;
-  const coarse = matchMedia('(pointer: coarse)').matches, low = coarse || (navigator.hardwareConcurrency ?? 8) < 6 || new URLSearchParams(location.search).get('q') === 'low';
+  const query = new URLSearchParams(location.search), coarse = matchMedia('(pointer: coarse)').matches, low = coarse || (navigator.hardwareConcurrency ?? 8) < 6 || query.get('q') === 'low';
   let world: World;
   try {
     const [res] = await Promise.all([fetch('/raanana/street/city.json'), document.fonts?.load('700 60px Rubik', 'רעננה').catch(() => null)]);
@@ -12,9 +14,9 @@ export async function start(root: HTMLElement) {
     world = new World(canvas, await res.json(), low);
     for (const step of world.build()) { say.textContent = step; await new Promise((r) => setTimeout(r)); }
   } catch (e) { console.error(e); root.classList.add('failed'); say.textContent = 'This view needs WebGL, and it could not start here.'; return; }
-  const cam = world.camera, S = { yaw: 0, pitch: 0, view: null as View | null, compare: false, split: .5, glide: null as null | { x: number; z: number } };
+  const cam = world.camera, S = { at: null as Spot | null, yaw: 0, pitch: 0, view: null as View | null, compare: false, split: .5, glide: null as null | { x: number; z: number } };
 
-  const place = (v: { x: number; z: number; y?: number; yaw: number; pitch: number }) => { cam.position.set(v.x, 0, v.z); S.yaw = v.yaw * rad; S.pitch = v.pitch * rad; S.glide = null; settle(); };
+  const place = (v: { x: number; z: number; y?: number; yaw: number; pitch: number }) => { cam.position.set(v.x, 0, v.z); S.yaw = v.yaw * rad; S.pitch = v.pitch * rad; S.glide = null; S.at = { x: v.x, z: v.z, yaw: v.yaw, pitch: v.pitch }; settle(); };
   const eye = () => world.floor(cam.position.x, cam.position.z) + 1.66;
   function settle() { world.stream(coarse ? 400 : 900); cam.position.y = eye(); }
 
@@ -28,15 +30,16 @@ export async function start(root: HTMLElement) {
     } else { cam.clearViewOffset(); cam.aspect = w / h; cam.fov = w < h ? 74 : 62; }
     cam.updateProjectionMatrix();
   }
+  const keep = query.get('q') === 'low' ? '?q=low' : ''; let shown = '';
   function go(v: View, compare = S.compare) {
     S.view = v; place(v); S.compare = compare && !!v.photo; root.classList.toggle('comparing', S.compare); cmpBtn.disabled = !v.photo; cmpBtn.textContent = S.compare ? 'Hide the photo' : 'Compare with a photo';
     if (v.photo) { photo.src = v.photo.src; credit.href = v.photo.href; credit.textContent = `Photo: ${v.photo.by}, ${v.photo.date}, ${v.photo.license}`; }
     if (S.compare) cam.position.y = world.floor(v.x, v.z) + (v.y ?? 1.6);
-    root.querySelectorAll<HTMLElement>('[data-view]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.view === v.id))); fit(); history.replaceState(null, '', `#${v.id}`);
+    root.querySelectorAll<HTMLElement>('[data-view]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.view === v.id))); { const c = $('.views'), b = c.querySelector<HTMLElement>('[aria-current="true"]'); if (b) c.scrollLeft = b.offsetLeft - c.offsetLeft - (c.clientWidth - b.offsetWidth) / 2; } fit(); history.replaceState(null, '', `${location.pathname}${keep}#${v.id}`); shown = location.href;
   }
   const leave = () => { if (S.compare) { S.compare = false; root.classList.remove('comparing'); cmpBtn.textContent = 'Compare with a photo'; fit(); cam.position.y = eye(); } };
   cmpBtn.onclick = () => S.view?.photo ? go(S.view, !S.compare) : undefined;
-  root.querySelectorAll<HTMLElement>('[data-view]').forEach((b) => b.onclick = () => go(VIEWS.find((v) => v.id === b.dataset.view)!));
+  root.querySelectorAll<HTMLElement>('[data-view]').forEach((b) => b.onclick = () => { tell(''); go(VIEWS.find((v) => v.id === b.dataset.view)!); });
   const setSplit = (x: number) => { S.split = Math.max(.02, Math.min(.98, x)); handle.setAttribute('aria-valuenow', String(Math.round(S.split * 100))); fit(); };
   handle.onpointerdown = (e) => { handle.setPointerCapture(e.pointerId); e.preventDefault(); }; handle.onpointermove = (e) => { if (handle.hasPointerCapture(e.pointerId)) setSplit((e.clientX - root.getBoundingClientRect().left) / root.clientWidth); };
   handle.onkeydown = (e) => { if (e.key === 'ArrowLeft') setSplit(S.split - .04); else if (e.key === 'ArrowRight') setSplit(S.split + .04); else return; e.preventDefault(); e.stopPropagation(); };
@@ -56,15 +59,32 @@ export async function start(root: HTMLElement) {
   // ---- time of day
   const hour = $<HTMLInputElement>('.hour'), clock = $('.clock'); let hq = 0; hour.oninput = () => { const h = Number(hour.value); clock.textContent = `${Math.floor(h)}:${String(Math.round(h % 1 * 60)).padStart(2, '0')}`; hour.setAttribute('aria-valuetext', clock.textContent); if (!hq) hq = requestAnimationFrame(() => { hq = 0; world.setHour(Number(hour.value)); }); };
 
-  // ---- find a street
-  const find = $<HTMLInputElement>('.find input'), list = $('.find datalist'), names = new Map<string, number[]>();
-  // Neighbouring towns reuse names, so prefer the piece with the most street of that name within a kilometre, then the longest.
-  const len = (p: number[]) => { let L = 0; for (let i = 0; i + 3 < p.length; i += 2) L += Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]); return L; }, same = new Map<string, { p: number[]; L: number }[]>();
-  for (const s of world.city.streets) for (const n of new Set([s[4], s[3]])) if (n) { if (!same.has(n)) same.set(n, []); same.get(n)!.push({ p: s[5], L: len(s[5]) }); }
-  for (const [n, ps] of same) { let best = -1; for (const a of ps) { let sum = a.L * .01; for (const b of ps) if (Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) < 10000) sum += b.L; if (sum > best) { best = sum; names.set(n, a.p); } } }
-  list.append(...[...names.keys()].sort().map((n) => { const o = document.createElement('option'); o.value = n; return o; }));
-  const search = () => { const q = find.value.trim().toLowerCase(); if (!q) return; const hit = [...names.keys()].find((n) => n.toLowerCase() === q) ?? [...names.keys()].find((n) => n.toLowerCase().includes(q)); find.setCustomValidity(hit ? '' : 'No street by that name'); if (!hit) { find.reportValidity(); return; } const p = names.get(hit)!, k = Math.max(0, Math.floor(p.length / 4) * 2 - 2), dx = p[k + 2] - p[k], dz = p[k + 3] - p[k + 1]; leave(); S.view = null; cmpBtn.disabled = true; root.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-current', 'false')); place({ x: (p[k] + p[k + 2]) / 20, z: (p[k + 1] + p[k + 3]) / 20, yaw: Math.atan2(-dx, -dz) / rad, pitch: 3 }); find.blur(); };
-  $<HTMLFormElement>('.find').onsubmit = (e) => { e.preventDefault(); search(); }; find.oninput = () => { find.setCustomValidity(''); if (names.has(find.value)) search(); };
+  // ---- find a street or an address, and say what was found
+  const find = $<HTMLInputElement>('.find input'), list = $('.find datalist'), toast = $('.toast'), finder = new Finder(world.city as any); let hush = 0;
+  const tell = (t: string, ms = 9000) => { toast.textContent = t; toast.hidden = !t; clearTimeout(hush); if (t && root.classList.contains('ready')) hush = window.setTimeout(() => { toast.hidden = true; }, ms); };
+  const stand = (v: Spot) => { leave(); S.view = null; cmpBtn.disabled = true; root.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-current', 'false')); place(v); };
+  const visit = (f: Found) => { stand(f); tell(f.note ?? ''); };
+  list.append(...['Moshe Dayan 20', ...[...finder.names.keys()].sort()].map((n) => { const o = document.createElement('option'); o.value = n; return o; }));
+  const search = () => { const q = find.value.trim(); if (!q) return; const f = finder.find(q); find.setCustomValidity(f ? '' : 'No street by that name'); if (!f) { find.reportValidity(); return; } visit(f); find.blur(); };
+  $<HTMLFormElement>('.find').onsubmit = (e) => { e.preventDefault(); search(); }; find.oninput = () => { find.setCustomValidity(''); if (finder.names.has(find.value)) search(); };
+
+  // ---- links that open here: the address bar follows the walk, and a button copies it
+  const here = (): Spot => ({ x: cam.position.x, z: cam.position.z, yaw: S.yaw / rad, pitch: S.pitch / rad }); let hourSet = false; hour.addEventListener('input', () => { hourSet = true; });
+  const atView = () => { const v = S.view, h = here(); return !!v && !hourSet && Math.hypot(h.x - v.x, h.z - v.z) < 1 && Math.abs(h.yaw - v.yaw) < 2 && Math.abs(h.pitch - v.pitch) < 2; };
+  const link = () => { const u = new URL(location.pathname, location.origin); if (atView()) { u.search = keep; if (S.compare) u.searchParams.set('compare', ''); u.hash = S.view!.id; } else u.search = writeLink(here(), hourSet ? Number(hour.value) : null, query); return u.href; };
+  const follow = () => { const u = link(); if (u !== shown) { shown = u; history.replaceState(null, '', u); } };
+  const share = $<HTMLButtonElement>('.share'); share.onclick = async () => { follow(); try { await navigator.clipboard.writeText(link()); tell('Link copied. It opens right here, facing this way.', 5000); } catch { tell(link(), 20000); } };
+  /** Open the place the link names. False if it names none, or none that is in the model. */
+  const open = (p: URLSearchParams): boolean => {
+    const a = readLink(p); if (a.hour !== null) { hour.value = String(a.hour); hour.dispatchEvent(new Event('input')); } const turn = { ...(a.heading === null ? {} : { yaw: toYaw(a.heading) }), ...(a.pitch === null ? {} : { pitch: a.pitch }) };
+    if (a.at) { let [x, z] = toLocal(...a.at); const n = Math.hypot(x, z) < 2e4 ? world.nearestStreet(x, z) : null; if (!n || n.d > 400) { tell("That spot is outside this model of Ra'anana, so here is Ahuza instead."); return false; }
+      const face = Math.atan2(-Math.cos(n.a), -Math.sin(n.a)) / rad; let yaw = face; world.camera.position.set(x, 0, z); world.stream(900);
+      if (world.blocked(x, z)) { yaw = Math.atan2(-(x - n.px), -(z - n.pz)) / rad; x = n.px; z = n.pz; }          // inside a building or garden: stand in the road and look at it
+      stand({ x, z, yaw, pitch: 3, ...turn }); return true; }
+    if (a.address) { const f = finder.find(a.address); if (!f) { tell(`No street called “${a.address}” here. Try the search box.`); return false; } visit({ ...f, ...turn }); return true; }
+    if (a.badAt) tell('That link has no readable location. It should look like ?at=32.1805,34.8628'); return false;
+  };
+  addEventListener('hashchange', () => { const v = VIEWS.find((q) => `#${q.id}` === location.hash); if (root.isConnected && v && location.href !== shown) { tell(''); go(v); } });
 
   // ---- minimap: north up, click to go there
   const map = $<HTMLCanvasElement>('.map'), g = map.getContext('2d')!, R = 230, dpr = Math.min(2, devicePixelRatio), MS = 168; map.width = map.height = MS * dpr;
@@ -88,8 +108,9 @@ export async function start(root: HTMLElement) {
     world.stream(5); world.update(dt, reduce);
     // If the machine is struggling, give up pixels before frames.
     frames++; if (frames > 40) { slow = slow * .95 + raw * .05; const pr = world.renderer.getPixelRatio(); if (slow > .034 && pr > .8 && frames % 45 === 0) { world.renderer.setPixelRatio(Math.max(.8, pr * .82)); fit(); } }
-    if (tick++ % 8 === 0) { drawMap(); const n = tick % 24 === 1 ? world.nearestStreet(cam.position.x, cam.position.z) : null; if (n) { nameHe.textContent = n.s[3]; nameEn.textContent = n.s[4]; nameEn.parentElement!.hidden = !n.s[3] && !n.s[4]; } }
+    if (tick % 90 === 89 && !drag && !document.hidden) follow();
+    if (tick++ % 8 === 0) { drawMap(); const n = tick % 24 === 1 ? world.nearestStreet(cam.position.x, cam.position.z) : null; if (n) { const lane = inShvil(cam.position.x, cam.position.z); nameHe.textContent = lane ? 'משה דיין \u206614–24\u2069' : n.s[3]; nameEn.textContent = lane ? 'Moshe Dayan 14–24' : n.s[4]; nameEn.parentElement!.hidden = !n.s[3] && !n.s[4]; } }
   }
-  const at = VIEWS.find((v) => `#${v.id}` === location.hash) ?? VIEWS[0]; go(at, new URLSearchParams(location.search).has('compare')); while (world.stream(60) > 6) { say.textContent = 'Building the streets around you'; await new Promise((r) => setTimeout(r)); } fit(); cam.position.y = S.compare ? cam.position.y : eye(); requestAnimationFrame((t) => { prev = t; frame(t); root.classList.add('ready'); });
+  const at = VIEWS.find((v) => `#${v.id}` === location.hash); if (!open(query)) go(at ?? VIEWS[0], query.has('compare')); while (world.stream(60) > 6) { say.textContent = 'Building the streets around you'; await new Promise((r) => setTimeout(r)); } fit(); cam.position.y = S.compare ? cam.position.y : eye(); requestAnimationFrame((t) => { prev = t; frame(t); root.classList.add('ready'); tell(toast.textContent ?? ''); });   // a message starts its clock once it can be read
   (root as any).world = world;
 }

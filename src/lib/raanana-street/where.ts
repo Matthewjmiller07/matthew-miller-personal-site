@@ -1,0 +1,87 @@
+// Where on earth: latitude and longitude to the model's metres and back, addresses to a spot on the pavement,
+// and the links that carry a place. Kept free of three.js so it can be tested on its own.
+export interface Spot { x: number; z: number; yaw: number; pitch: number }
+export interface Found extends Spot { label: string; note?: string }
+type Street = [number, number, number, string, string, number[]];
+interface City { streets: Street[]; chunks: Record<string, any>; chunk: number }
+
+// ---- the same tangent plane as scripts/raanana-street/build-data.py: x east, z south, metres from Yad LaBanim's square
+const LAT0 = 32.1836, LON0 = 34.8706, A = 6378137, E2 = 6.69437999014e-3, R = Math.PI / 180;
+const ecef = (lat: number, lon: number) => { const la = lat * R, lo = lon * R, n = A / Math.sqrt(1 - E2 * Math.sin(la) ** 2); return [n * Math.cos(la) * Math.cos(lo), n * Math.cos(la) * Math.sin(lo), n * (1 - E2) * Math.sin(la)]; };
+const O = ecef(LAT0, LON0);
+export function toLocal(lat: number, lon: number): [number, number] { const p = ecef(lat, lon), dx = p[0] - O[0], dy = p[1] - O[1], dz = p[2] - O[2], la = LAT0 * R, lo = LON0 * R; return [-Math.sin(lo) * dx + Math.cos(lo) * dy, Math.sin(la) * Math.cos(lo) * dx + Math.sin(la) * Math.sin(lo) * dy - Math.cos(la) * dz]; }
+export function toGeo(x: number, z: number): [number, number] { let lat = LAT0, lon = LON0; for (let i = 0; i < 5; i++) { const [a, b] = toLocal(lat, lon); lat -= (z - b) / 110900; lon += (x - a) / (111320 * Math.cos(LAT0 * R)); } return [lat, lon]; }
+/** Compass bearing (0 north, clockwise) to the camera's yaw in degrees (0 north, anticlockwise), and back. */
+export const toYaw = (bearing: number) => -bearing;
+export const toBearing = (yaw: number) => ((-yaw % 360) + 360) % 360;
+
+// ---- names and numbers
+const plain = (s: string) => s.normalize('NFC').toLowerCase().replace(/[\u0591-\u05c7'"’‘“”׳״`.]/g, '').replace(/[-–־_,;/]+/g, ' ').replace(/\s+/g, ' ').trim();
+const FILLER = /(^| )(street|st|road|rd|rehov|rechov|avenue|ave|sderot|raanana|israel|רחוב|רח|שדרות|שד|רעננה|ישראל)(?= |$)/g;
+export function parseAddress(q: string): { street: string; number: number | null } {
+  let s = ` ${plain(q)} `.replace(FILLER, ' ').replace(FILLER, ' ').replace(/\s+/g, ' ').trim(); const m = s.match(/(?:^| )(\d{1,4})\s?[a-dא-ד]?(?= |$)/); if (m) s = (s.slice(0, m.index) + s.slice(m.index! + m[0].length)).replace(/\s+/g, ' ').trim(); return { street: s, number: m ? Number(m[1]) : null };
+}
+const numbers = (n: string): number[] => { const o: number[] = []; for (const part of String(n).split(/[,;]/)) { const r = part.match(/(\d+)\s*-\s*(\d+)/), a = part.match(/\d+/); if (r && +r[2] > +r[1] && +r[2] - +r[1] < 60) for (let k = +r[1]; k <= +r[2]; k += 2) o.push(k); else if (a) o.push(+a[0]); } return o; };
+
+// The lane to Moshe Dayan 14-24 opens off Bilu, so its houses are nowhere near where the street numbering suggests.
+// 22 is on its gate in photographs; 20 is the house next in along the row, worked out from it. The rest stand at the mouth.
+const LANE: Record<number, Found> = {
+  20: { x: -732.4, z: 316.6, yaw: -58, pitch: 4, label: 'Moshe Dayan 20', note: 'Moshe Dayan 20 is in the lane off Bilu. 22 is on its gate in photos; which house is 20 is worked out from that.' },
+  22: { x: -737.4, z: 338.8, yaw: -58, pitch: 3, label: 'Moshe Dayan 22', note: 'Moshe Dayan 22 is in the lane off Bilu.' },
+};
+const LANE_MOUTH: Found = { x: -741.4, z: 356, yaw: -14.8, pitch: 2, label: 'Moshe Dayan 14–24', note: 'Moshe Dayan 14 to 24 are in this lane, which you enter from Bilu.' };
+/** Numbers read off signs in street photographs, which the map does not have. */
+const SEEN: Record<string, Record<number, Found>> = {
+  Bilu: { 48: { x: -728.8, z: 369.4, yaw: -8, pitch: 4, label: 'Bilu 48' }, 50: { x: -757.5, z: 361, yaw: -17, pitch: 4, label: 'Bilu 50' } },
+  Ahuza: { 147: { x: 62.9, z: 314.2, yaw: 158, pitch: 11.5, label: 'Ahuza 147, Yad LaBanim' } },
+};
+const TERRACES: Found = { x: -745.6, z: 369, yaw: 165.2, pitch: 4, label: 'Bilu 47 and 49', note: 'Bilu 47 and 49 share this lane.' };
+
+const len = (p: number[]) => { let L = 0; for (let i = 0; i + 3 < p.length; i += 2) L += Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]); return L; };
+const nearestOn = (p: number[], x: number, z: number) => { let b = { d: 1e9, px: 0, pz: 0 }; for (let i = 0; i + 3 < p.length; i += 2) { const x0 = p[i] / 10, z0 = p[i + 1] / 10, dx = p[i + 2] / 10 - x0, dz = p[i + 3] / 10 - z0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1))), px = x0 + dx * t, pz = z0 + dz * t, d = Math.hypot(px - x, pz - z); if (d < b.d) b = { d, px, pz }; } return b; };
+
+export class Finder {
+  /** Street names as shown, each with the piece to stand on. */
+  readonly names = new Map<string, number[]>();
+  private keys: [string, string][] = []; private houses: { x: number; z: number; n: number[] }[] | null = null;
+  constructor(private city: City) {
+    // Neighbouring towns reuse names, so prefer the piece with the most street of that name within a kilometre, then the longest.
+    const same = new Map<string, { p: number[]; L: number }[]>();
+    for (const s of city.streets) for (const n of new Set([s[4], s[3]])) if (n) { if (!same.has(n)) same.set(n, []); same.get(n)!.push({ p: s[5], L: len(s[5]) }); }
+    for (const [n, ps] of same) { let best = -1; for (const a of ps) { let sum = a.L * .01; for (const b of ps) if (Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) < 10000) sum += b.L; if (sum > best) { best = sum; this.names.set(n, a.p); } } }
+    this.keys = [...this.names.keys()].map((n) => [plain(n).replace(FILLER, ' ').replace(/\s+/g, ' ').trim() || plain(n), n]);
+  }
+  name(q: string): string | null { const k = plain(q); if (!k) return null; return (this.keys.find(([a]) => a === k) ?? this.keys.find(([a]) => a.startsWith(k)) ?? (k.length > 2 ? this.keys.find(([a]) => a.includes(k)) : undefined))?.[1] ?? null; }
+  /** Standing in the road, looking along it. */
+  street(name: string): Found { const p = this.names.get(name)!, k = Math.max(0, Math.floor(p.length / 4) * 2 - 2), dx = p[k + 2] - p[k], dz = p[k + 3] - p[k + 1]; return { x: (p[k] + p[k + 2]) / 20, z: (p[k + 1] + p[k + 3]) / 20, yaw: Math.atan2(-dx, -dz) / R, pitch: 3, label: name }; }
+  /** "20 Moshe Dayan", "משה דיין 20", "Ahuza" … or null if there is no such street. */
+  find(q: string): Found | null {
+    const { street, number } = parseAddress(q), name = this.name(street) ?? this.name(q); if (!name) return null; const all = this.city.streets.filter((s) => s[4] === name || s[3] === name), en = all.find((s) => s[4])?.[4] ?? name;
+    if (number === null) return this.street(name);
+    if (en === 'Moshe Dayan' && number >= 14 && number <= 24 && number % 2 === 0) return LANE[number] ?? { ...LANE_MOUTH, label: `Moshe Dayan ${number}` };
+    if (en === 'Bilu' && (number === 47 || number === 49)) return TERRACES;
+    if (SEEN[en]?.[number]) return SEEN[en][number];
+    if (!this.houses) { this.houses = []; for (const c of Object.values(this.city.chunks)) for (const b of c.b ?? []) if (b.n) { const r = b.p[0]; let x = 0, z = 0; for (let i = 0; i < r.length; i += 2) { x += r[i]; z += r[i + 1]; } this.houses.push({ x: x / r.length / 5, z: z / r.length / 5, n: numbers(b.n) }); } }
+    // The map gives a house a number but not always a street, so a house counts for this street only if no other is nearer.
+    const home = this.names.get(name)!, local = all.filter((s) => Math.hypot(s[5][0] - home[0], s[5][1] - home[1]) < 25000), on: { h: { x: number; z: number; n: number[] }; px: number; pz: number }[] = [];
+    for (const h of this.houses) { if (h.x > -760 && h.x < -708 && h.z > 300 && h.z < 358) continue; let me = { d: 1e9, px: 0, pz: 0 }; for (const s of local) { const q2 = nearestOn(s[5], h.x, h.z); if (q2.d < me.d) me = q2; } if (me.d > 45) continue; if (this.city.streets.some((s) => (s[3] || s[4]) && s[4] !== name && s[3] !== name && Math.abs(s[5][0] / 10 - h.x) < 900 && nearestOn(s[5], h.x, h.z).d < me.d - 1)) continue; on.push({ h, px: me.px, pz: me.pz }); }
+    let best: (typeof on)[0] | null = null, off = 1e9, got = number; for (const o of on) for (const n of o.h.n) { const d = Math.abs(n - number) + (n % 2 === number % 2 ? 0 : .5); if (d < off) { off = d; best = o; got = n; } }
+    if (!best || off > 12) return { ...this.street(name), note: `The map has no number ${number} on ${name}, so this is the street.` };
+    return { x: best.px, z: best.pz, yaw: Math.atan2(-(best.h.x - best.px), -(best.h.z - best.pz)) / R, pitch: 6, label: `${name} ${number}`, note: off ? `Number ${number} is not on the map. The closest that is: ${name} ${got}.` : undefined };
+  }
+}
+
+// ---- links
+const num = (s: string | null) => { if (s === null || s.trim() === '') return null; const n = Number(s); return Number.isFinite(n) ? n : null; };
+export interface Asked { at?: [number, number]; badAt?: boolean; address?: string; heading: number | null; pitch: number | null; hour: number | null }
+/** ?at=32.18,34.86 (or ll, or lat and lng) · ?address=20 Moshe Dayan (or street, place) · heading (compass) · pitch · hour */
+export function readLink(p: URLSearchParams): Asked {
+  const h = num(p.get('heading') ?? p.get('h')), pi = num(p.get('pitch')), hr = num(p.get('hour')), o: Asked = { heading: h, pitch: pi === null ? null : Math.max(-70, Math.min(80, pi)), hour: hr === null ? null : Math.max(6, Math.min(19, hr)) };
+  const raw = p.get('at') ?? p.get('ll') ?? (p.has('lat') || p.has('lng') || p.has('lon') ? `${p.get('lat') ?? ''},${p.get('lng') ?? p.get('lon') ?? ''}` : null);
+  if (raw !== null) { const m = raw.trim().match(/^\(?\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*\)?$/); if (m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180) o.at = [+m[1], +m[2]]; else o.badAt = true; }
+  const a = [p.get('address') ?? p.get('place') ?? p.get('street'), p.has('street') && p.has('number') ? p.get('number') : null].filter(Boolean).join(' ').trim().slice(0, 120); if (a) o.address = a; return o;
+}
+/** The query for a spot. `keep` carries over settings such as q=low. */
+export function writeLink(s: Spot, hour: number | null, keep?: URLSearchParams): string {
+  const [lat, lon] = toGeo(s.x, s.z), o = [`at=${lat.toFixed(6)},${lon.toFixed(6)}`, `heading=${Math.round(toBearing(s.yaw)) % 360}`]; if (Math.round(s.pitch)) o.push(`pitch=${Math.round(s.pitch)}`); if (hour !== null) o.push(`hour=${+hour.toFixed(1)}`); if (keep?.get('q') === 'low') o.push('q=low'); return `?${o.join('&')}`;
+}
