@@ -80,7 +80,7 @@ const RULES: [RegExp, string][] = [
   [/^\/(jewish-home-of-the-future|art|3d|3d-print-tools)(\/|$)/, 'studio'],
   [/^\/(catapult|color-by-number|micrography|pinmap|ai-matthew|face-demo|Gucci|localopoly|business-card-calendar|business-card-designer|videos|slop|ready-set-go)$/, 'studio'],
   [/^\/(parenting|warmhouse)(\/|$)/, 'home'],
-  [/^\/(kids|qidquotes|ross|pistachios|tjs|mansions)$/, 'home'],
+  [/^\/(kids|gan-door|qidquotes|ross|pistachios|tjs|mansions)$/, 'home'],
   [/^\/newsletter(\/|$)/, 'matthew'],
   [/^\/(about|services|projects|writings|media-appearances|tech|timeline|ai-training|agentforce|random-facts)$/, 'matthew'],
 ];
@@ -92,7 +92,7 @@ const BRIGHT: Record<string, 2 | 3> = {
   '/rav-asher-weiss': 2, '/parasha': 3, '/painted-torah': 2, '/929': 2, '/genealogies': 2,
   '/produce': 2, '/israel': 3, '/israel/aliyah-ai': 2, '/raanana/street': 3, '/kolnoa': 2, '/world-pulse': 3, '/zmanim': 3, '/siddur': 2, '/art': 2, '/3d': 3,
   '/jewish-home-of-the-future': 3, '/micrography': 2, '/shas-art': 2, '/about': 3, '/projects': 2, '/newsletter': 3, '/writings': 2,
-  '/services': 2, '/parenting': 2, '/kids': 2, '/ross': 2, '/videos': 2, '/books': 2, '/calendars': 2,
+  '/services': 2, '/parenting': 2, '/kids': 2, '/gan-door': 2, '/ross': 2, '/videos': 2, '/books': 2, '/calendars': 2,
   '/warmhouse': 2, '/ready-set-go': 2, '/literary-bible': 2, '/phds-on-the-parsha': 2, '/thanksgiving': 2,
   '/my-brothers': 2, '/tefillin-violation-tickets': 2, '/pinmap': 2, '/megamap': 2, '/bible-maps': 3,
 };
@@ -134,6 +134,7 @@ const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
 };
 
 const KEYWORDS: Record<string, string> = {
+  '/gan-door': 'gan door gan kindergarten magnetic lock maglock electromagnet magnet button raanana kids 5 year old preschool science 3d film picture book how it works דלת הגן מגנט אלקטרומגנט רעננה',
   '/raanana/street': 'raanana ra\'anana ranana street view street level 3d walk ahuza achuza yad labanim ben gurion borochov sharon city three.js procedural רעננה אחוזה יד לבנים',
   '/bible-maps': 'bible maps poster print micrography street map hebrew verses town biblical name bethlehem salem zion hebron jericho gift rabbi minister pastor congregation synagogue church',
   '/genealogies': 'name explorer book of generations family tree israeli baby names cbs census names by parsha parasha explore by parsha weekly portion names in the torah haaderet vehaemunah ha-aderet emunah hymn words names',
