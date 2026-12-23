@@ -1,0 +1,353 @@
+---
+import Layout from '../../layouts/Layout.astro';
+
+// Daily Rambam quiz: five blanks from today's Rambam Yomi, one guess each, a Wordle-style share.
+// Questions come from /api/rambam-quiz (src/lib/rambamQuiz.js).
+---
+
+<Layout
+  title="The Daily Rambam Quiz · Mega Maimonides"
+  description="Five blanks from today's Rambam Yomi, one guess each. Keep your streak and share your squares."
+>
+<style is:global>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Cormorant+SC:wght@400;500;600&family=Frank+Ruhl+Libre:wght@400;500;700&display=swap');
+body:has(.rq) { background:#0c0b09 !important; }
+.rq {
+  --surface:#141210; --border:rgba(201,162,87,.18); --border-hi:rgba(201,162,87,.45);
+  --text:#e8d4aa; --muted:#9a8a68; --gold:#c9a257; --right:#4f8f52; --wrong:#a8503c;
+  --heb:'Frank Ruhl Libre','Noto Serif Hebrew',serif; --display:'Cormorant Garamond',Georgia,serif; --sc:'Cormorant SC',Georgia,serif;
+  color:var(--text); min-height:100vh; padding:2.5rem 1rem 5rem; font-family:var(--display);
+}
+.rq .wrap { max-width:640px; margin:0 auto; }
+.rq a { color:var(--gold); }
+.rq .kicker { font-family:var(--sc); font-size:.72rem; letter-spacing:.3em; text-transform:uppercase; color:var(--gold); }
+.rq h1 { font-weight:300; font-size:clamp(2.2rem,8vw,3.2rem); line-height:1.05; margin:.4rem 0; }
+.rq .sub { color:var(--muted); font-size:1.15rem; margin:0 0 1.2rem; }
+.rq .tracks { display:flex; gap:.4rem; margin-bottom:1rem; }
+.rq button { font-family:var(--sc); letter-spacing:.12em; font-size:.78rem; background:var(--surface); color:var(--text); border:1px solid var(--border-hi); padding:.55rem .9rem; cursor:pointer; }
+.rq button:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+.rq .tracks button.on, .rq button.primary { background:var(--gold); border-color:var(--gold); color:#0c0b09; }
+.rq .dots { display:flex; gap:.35rem; margin:0 0 1rem; }
+.rq .dots i { flex:1; height:8px; background:rgba(201,162,87,.18); }
+.rq .dots i.now { background:var(--border-hi); }
+.rq .dots i.y { background:var(--right); }
+.rq .dots i.n { background:var(--wrong); }
+.rq .card { border:1px solid var(--border-hi); background:var(--surface); padding:1.2rem; }
+.rq .ref { font-family:var(--sc); font-size:.72rem; letter-spacing:.18em; text-transform:uppercase; color:var(--gold); margin:0 0 .6rem; }
+.rq .prompt { font-size:1.35rem; line-height:1.55; margin:0 0 1.1rem; }
+.rq .blank { color:var(--gold); border-bottom:2px solid var(--gold); padding:0 .25rem; white-space:nowrap; }
+.rq .opts { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
+.rq .opts button { font-family:var(--display); letter-spacing:0; font-size:1.2rem; padding:.8rem; }
+.rq .opts button:disabled { cursor:default; opacity:.45; }
+.rq .opts button.y { background:var(--right); border-color:var(--right); color:#fff; opacity:1; }
+.rq .opts button.n { background:var(--wrong); border-color:var(--wrong); color:#fff; opacity:1; }
+.rq .he { font-family:var(--heb); direction:rtl; text-align:right; font-size:1.25rem; line-height:1.85; }
+.rq .after { margin-top:1rem; border-top:1px solid var(--border); padding-top:.8rem; }
+.rq .verdict { font-size:1.2rem; margin:0 0 .5rem; }
+.rq .next { margin-top:.6rem; }
+.rq .grid { font-size:2rem; letter-spacing:.1em; margin:.3rem 0 1rem; }
+.rq .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:.4rem; text-align:center; margin:1rem 0; }
+.rq .stats b { display:block; font-size:1.9rem; font-weight:400; }
+.rq .stats span { font-family:var(--sc); font-size:.66rem; letter-spacing:.12em; color:var(--muted); text-transform:uppercase; }
+.rq .dist { display:flex; flex-direction:column; gap:.25rem; margin:0 0 1.2rem; }
+.rq .dist div { display:flex; gap:.5rem; align-items:center; }
+.rq .dist span { background:var(--border); padding:0 .4rem; min-width:1.5rem; text-align:right; }
+.rq .dist .mine span { background:var(--right); color:#fff; }
+.rq .share { display:flex; flex-wrap:wrap; gap:.5rem; }
+.rq .share button { flex:1 1 9rem; }
+.rq details { border-top:1px solid var(--border); padding:.7rem 0; }
+.rq summary { cursor:pointer; }
+.rq .foot { color:var(--muted); font-size:.95rem; line-height:1.5; margin-top:2rem; }
+.rq [hidden] { display:none !important; }
+</style>
+
+<main class="rq">
+  <div class="wrap">
+    <div class="kicker"><a href="/mega-maimonides/">Mega Maimonides</a> · Daily quiz</div>
+    <h1>The Daily Rambam</h1>
+    <p class="sub" id="rq-sub">Five blanks from today’s Rambam Yomi. One guess each.</p>
+    <div class="tracks" role="group" aria-label="Rambam Yomi track">
+      <button type="button" data-track="three">3 chapters a day</button>
+      <button type="button" data-track="one">1 chapter a day</button>
+    </div>
+    <div class="dots" id="rq-dots" aria-hidden="true"></div>
+    <div id="rq-main" aria-live="polite"><p class="sub">Opening today’s chapters…</p></div>
+    <p class="foot" id="rq-foot"></p>
+  </div>
+</main>
+
+<script>
+  const BLANK = '▢▢▢';
+  const EPOCH = '2026-12-23'; // quiz #1
+  const PAGE = 'https://theothermatthewmiller.com/mega-maimonides/quiz/';
+  const KEY = 'rambam-quiz-v1';
+  const main = document.getElementById('rq-main');
+  const dots = document.getElementById('rq-dots');
+  const sub = document.getElementById('rq-sub');
+  const foot = document.getElementById('rq-foot');
+
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const now = new Date();
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const number = Math.round((Date.parse(today) - Date.parse(EPOCH)) / 864e5) + 1;
+
+  type Game = { date: string; quiz: any; picks: number[] };
+  type Save = { track: string; games: Record<string, Game>; history: Record<string, Record<string, [number, number]>> };
+  let save: Save = { track: 'three', games: {}, history: {} };
+  try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
+  let track = new URLSearchParams(location.search).get('track') || save.track;
+  if (track !== 'one') track = 'three';
+  let shown = -1; // the question on screen
+
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+  const button = (text: string, onClick: () => void, cls = '') => {
+    const b = el('button', cls, text);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  };
+
+  const game = () => save.games[track];
+  const toTop = () => dots.scrollIntoView({ block: 'center' });
+  const marks = (g: Game) => g.picks.map((p, i) => p === g.quiz.questions[i].answer);
+  const squares = (g: Game) => marks(g).map((ok) => (ok ? '🟩' : '🟥')).join('');
+  const score = (g: Game) => marks(g).filter(Boolean).length;
+
+  // A streak is consecutive days finished; a day missed (or not yet played before yesterday) ends it.
+  function stats() {
+    const h = save.history[track] || {};
+    const days = Object.keys(h).sort();
+    let best = 0, run = 0, prev = 0;
+    for (const d of days) {
+      const t = Date.parse(d);
+      run = t - prev === 864e5 ? run + 1 : 1;
+      prev = t;
+      best = Math.max(best, run);
+    }
+    const current = Date.parse(today) - prev <= 864e5 ? run : 0;
+    const perfect = days.filter((d) => h[d][0] === h[d][1]).length;
+    const dist = [0, 0, 0, 0, 0, 0];
+    for (const d of days) dist[h[d][0]]++;
+    return { played: days.length, current, best, perfect, dist };
+  }
+
+  function drawDots(g: Game) {
+    dots.replaceChildren(...g.quiz.questions.map((q: any, i: number) => {
+      const d = el('i');
+      if (i < g.picks.length) d.className = g.picks[i] === q.answer ? 'y' : 'n';
+      else if (i === g.picks.length) d.className = 'now';
+      return d;
+    }));
+  }
+
+  function promptNode(q: any, filled: boolean) {
+    const p = el('p', 'prompt');
+    const [before, after] = q.prompt.split(BLANK);
+    // Show the Rambam's own wording once answered.
+    let word = BLANK;
+    if (filled) word = q.full.slice(q.full.indexOf(before) + before.length, after ? q.full.indexOf(after, q.full.indexOf(before) + before.length) : undefined);
+    p.append(before, el('span', 'blank', word || q.options[q.answer]), after || '');
+    return p;
+  }
+
+  function showQuestion(i: number) {
+    const g = game();
+    const q = g.quiz.questions[i];
+    shown = i;
+    drawDots(g);
+    const answered = i < g.picks.length;
+    const card = el('div', 'card');
+    card.append(el('p', 'ref', `${i + 1} of ${g.quiz.questions.length} · ${q.ref}`), promptNode(q, answered));
+    const opts = el('div', 'opts');
+    q.options.forEach((o: string, j: number) => {
+      const b = button(o, () => {
+        g.picks.push(j);
+        if (g.picks.length === g.quiz.questions.length) {
+          (save.history[track] ||= {})[g.date] = [score(g), g.quiz.questions.length];
+        }
+        persist();
+        showQuestion(i);
+      });
+      if (answered) {
+        b.disabled = true;
+        if (j === q.answer) b.classList.add('y');
+        else if (j === g.picks[i]) b.classList.add('n');
+      }
+      opts.append(b);
+    });
+    card.append(opts);
+    if (answered) {
+      const after = el('div', 'after');
+      const link = el('a', '', `${q.ref} on Sefaria →`);
+      link.href = q.url; link.target = '_blank'; link.rel = 'noopener';
+      const last = i === g.quiz.questions.length - 1;
+      const next = button(last ? 'See my result' : 'Next question →', () => { if (last) showResult(); else showQuestion(i + 1); toTop(); }, 'primary next');
+      after.append(el('p', 'verdict', g.picks[i] === q.answer ? '🟩 Right.' : `🟥 The Rambam says: ${q.options[q.answer]}.`), el('p', 'he', q.he), link, el('br'), next);
+      card.append(after);
+    }
+    main.replaceChildren(card);
+  }
+
+  // ——— Sharing ———
+
+  const title = (g: Game) => `Daily Rambam #${number} ${score(g)}/${g.quiz.questions.length}`;
+  function shareText(g: Game) {
+    const s = stats();
+    return [title(g), `${g.quiz.label} (${track === 'one' ? '1 chapter' : '3 chapters'})`, squares(g),
+      s.current > 1 ? `🔥 ${s.current}-day streak` : '', `${PAGE}${track === 'one' ? '?track=one' : ''}`].filter(Boolean).join('\n');
+  }
+
+  function card(g: Game): Promise<Blob | null> {
+    const c = document.createElement('canvas');
+    c.width = 1080; c.height = 1080;
+    const x = c.getContext('2d')!;
+    x.fillStyle = '#0c0b09'; x.fillRect(0, 0, 1080, 1080);
+    x.strokeStyle = '#c9a257'; x.lineWidth = 4; x.strokeRect(40, 40, 1000, 1000);
+    x.textAlign = 'center';
+    const line = (text: string, y: number, size: number, color = '#e8d4aa') => {
+      x.fillStyle = color;
+      do { x.font = `${size}px 'Cormorant Garamond', Georgia, serif`; size -= 2; } while (x.measureText(text).width > 920 && size > 20);
+      x.fillText(text, 540, y);
+    };
+    line('MEGA MAIMONIDES', 170, 40, '#c9a257');
+    line(`The Daily Rambam #${number}`, 270, 80);
+    line(g.quiz.label, 350, 46, '#9a8a68');
+    const m = marks(g);
+    const size = 150, gap = 24, left = 540 - (m.length * size + (m.length - 1) * gap) / 2;
+    m.forEach((ok, i) => { x.fillStyle = ok ? '#4f8f52' : '#a8503c'; x.fillRect(left + i * (size + gap), 430, size, size); });
+    line(`${score(g)}/${m.length}`, 760, 150);
+    const s = stats();
+    line(`${s.current}-day streak · ${s.played} played`, 860, 46, '#9a8a68');
+    line('theothermatthewmiller.com/mega-maimonides/quiz', 980, 38, '#c9a257');
+    return new Promise((done) => c.toBlob(done, 'image/png'));
+  }
+
+  function download(blob: Blob, name: string) {
+    const a = el('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function flash(b: HTMLButtonElement, text: string) {
+    const was = b.textContent;
+    b.textContent = text;
+    setTimeout(() => { b.textContent = was; }, 1600);
+  }
+
+  async function showResult() {
+    const g = game();
+    shown = -1;
+    drawDots(g);
+    const s = stats();
+    const box = el('div', 'card');
+    const n = g.quiz.questions.length;
+    box.append(el('p', 'ref', `Quiz #${number} · ${g.quiz.label}`), el('p', 'prompt', `${score(g)} of ${n}${score(g) === n ? '. Yasher koach!' : ''}`), el('div', 'grid', squares(g)));
+
+    const share = el('div', 'share');
+    const png = await card(g);
+    const file = png && new File([png], `daily-rambam-${g.date}.png`, { type: 'image/png' });
+    const copy = button('Copy result', async () => {
+      try { await navigator.clipboard.writeText(shareText(g)); flash(copy, 'Copied'); }
+      catch { window.prompt('Copy your result:', shareText(g)); }
+    }, 'primary');
+    share.append(copy);
+    if (navigator.share) {
+      share.append(button('Share…', () => {
+        const data: ShareData = { text: shareText(g) };
+        if (file && navigator.canShare?.({ files: [file] })) data.files = [file];
+        navigator.share(data).catch(() => {});
+      }));
+    }
+    share.append(button('WhatsApp', () => window.open(`https://wa.me/?text=${encodeURIComponent(shareText(g))}`, '_blank', 'noopener')));
+    if (png) share.append(button('Save image', () => download(png, `daily-rambam-${g.date}.png`)));
+    share.append(button('Export history', () => {
+      const rows = Object.entries(save.history).flatMap(([t, days]) => Object.entries(days).map(([d, [r, of]]) => `${d},${t === 'one' ? 1 : 3},${r},${of}`));
+      download(new Blob([['date,chapters,score,out_of', ...rows.sort()].join('\n')], { type: 'text/csv' }), 'daily-rambam-history.csv');
+    }));
+
+    const tiles = el('div', 'stats');
+    for (const [value, name] of [[s.played, 'Played'], [s.current, 'Streak'], [s.best, 'Best streak'], [s.perfect, 'Perfect']] as const) {
+      const t = el('div');
+      t.append(el('b', '', String(value)), el('span', '', name));
+      tiles.append(t);
+    }
+    const dist = el('div', 'dist');
+    const top = Math.max(...s.dist, 1);
+    s.dist.forEach((count, i) => {
+      const row = el('div', i === score(g) ? 'mine' : '');
+      const bar = el('span', '', String(count));
+      bar.style.width = `${(count / top) * 85}%`;
+      row.append(String(i), bar);
+      dist.append(row);
+    });
+
+    const review = el('div');
+    g.quiz.questions.forEach((q: any, i: number) => {
+      const d = el('details');
+      d.append(el('summary', '', `${marks(g)[i] ? '🟩' : '🟥'} ${q.ref}: ${q.options[q.answer]}`), promptNode(q, true), el('p', 'he', q.he));
+      review.append(d);
+    });
+
+    const wait = el('p', 'sub');
+    const tick = () => {
+      const end = new Date(); end.setHours(24, 0, 0, 0);
+      const left = Math.max(0, Math.floor((end.getTime() - Date.now()) / 60000));
+      wait.textContent = left ? `Next quiz in ${Math.floor(left / 60)}h ${left % 60}m.` : 'A new quiz is ready: reload.';
+      if (wait.isConnected) setTimeout(tick, 30000);
+    };
+    box.append(share, tiles, dist, review, wait);
+    main.replaceChildren(box);
+    tick();
+  }
+
+  async function open() {
+    document.querySelectorAll<HTMLButtonElement>('[data-track]').forEach((b) => {
+      b.classList.toggle('on', b.dataset.track === track);
+      b.setAttribute('aria-pressed', String(b.dataset.track === track));
+    });
+    const wanted = track;
+    let g = game();
+    if (!g || g.date !== today) {
+      dots.replaceChildren();
+      main.replaceChildren(el('p', 'sub', 'Opening today’s chapters…'));
+      foot.textContent = '';
+      try {
+        const res = await fetch(`/api/rambam-quiz?date=${today}&track=${wanted}`);
+        const quiz = await res.json();
+        if (!res.ok || !quiz.questions?.length) throw new Error(quiz.error || 'Could not load today’s quiz.');
+        g = save.games[wanted] = { date: today, quiz, picks: [] }; // kept, so a reload shows the same questions
+        persist();
+      } catch (e) {
+        if (track === wanted) main.replaceChildren(el('p', 'sub', (e as Error).message), button('Try again', open));
+        return;
+      }
+    }
+    if (track !== wanted) return;
+    sub.textContent = `#${number} · ${g.quiz.label}. One guess each.`;
+    foot.textContent = `Every question is the Rambam’s own words with one blanked out, from Eliyahu Touger’s translation (Moznaim, CC BY-NC) via Sefaria. ${g.quiz.editor === 'gemini' ? 'Google’s Gemini Decision model picked which five to ask.' : ''} Your streak stays in this browser.`;
+    if (g.picks.length === g.quiz.questions.length) showResult();
+    else showQuestion(g.picks.length);
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-track]').forEach((b) => b.addEventListener('click', () => {
+    track = save.track = b.dataset.track!;
+    persist();
+    open();
+  }));
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || shown < 0 || shown !== game().picks.length) return;
+    (main.querySelectorAll<HTMLButtonElement>('.opts button')[Number(e.key) - 1])?.click();
+  });
+  open();
+</script>
+</Layout>
