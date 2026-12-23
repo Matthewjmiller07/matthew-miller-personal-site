@@ -19,22 +19,23 @@ export const herzlBlocked = (x: number, z: number) => { if (x < -430 || x > -190
   if (u > -75 && u < 108 && v < -8 && v > -10 && Math.abs(u) > 5 && !(u > 62 && u < 66)) return true;
   return (u > -75 && u < 108 && v > 8 && v < 10 && !(u > -16 && u < 9) && !(u > 27 && u < 33) && !(u > 63 && u < 67)) || (u > -18.4 && u < -16.8 && v > 8 && v < 60); };
 
-type Draw = (g: CanvasRenderingContext2D, W: number, H: number) => void;
+export type Draw = (g: CanvasRenderingContext2D, W: number, H: number) => void;
 const say = (g: CanvasRenderingContext2D, s: string, x: number, y: number, px: number) => { g.font = `700 ${px}px Rubik, Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y); };
-const crossing: Draw = (g, W) => { g.fillStyle = '#1c56b4'; g.fillRect(0, 0, W, W); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(W / 2, W * .12); g.lineTo(W * .9, W * .84); g.lineTo(W * .1, W * .84); g.fill(); g.fillStyle = '#16181a'; for (let i = 0; i < 5; i++) g.fillRect(W * (.24 + i * .11), W * .72, W * .06, W * .1); g.beginPath(); g.arc(W * .52, W * .36, W * .045, 0, 7); g.fill(); g.lineWidth = W * .05; g.strokeStyle = '#16181a'; g.beginPath(); g.moveTo(W * .5, W * .42); g.lineTo(W * .48, W * .56); g.lineTo(W * .4, W * .69); g.moveTo(W * .48, W * .56); g.lineTo(W * .58, W * .69); g.stroke(); };
+export const crossing: Draw = (g, W) => { g.fillStyle = '#1c56b4'; g.fillRect(0, 0, W, W); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(W / 2, W * .12); g.lineTo(W * .9, W * .84); g.lineTo(W * .1, W * .84); g.fill(); g.fillStyle = '#16181a'; for (let i = 0; i < 5; i++) g.fillRect(W * (.24 + i * .11), W * .72, W * .06, W * .1); g.beginPath(); g.arc(W * .52, W * .36, W * .045, 0, 7); g.fill(); g.lineWidth = W * .05; g.strokeStyle = '#16181a'; g.beginPath(); g.moveTo(W * .5, W * .42); g.lineTo(W * .48, W * .56); g.lineTo(W * .4, W * .69); g.moveTo(W * .48, W * .56); g.lineTo(W * .58, W * .69); g.stroke(); };
 const warning = (inner: Draw): Draw => (g, W, H) => { const tri = (k: number, c: string) => { g.fillStyle = c; g.beginPath(); g.moveTo(W / 2, H * k); g.lineTo(W * (1 - k), H * (1 - k * .55)); g.lineTo(W * k, H * (1 - k * .55)); g.fill(); }; tri(.01, '#c4202b'); tri(.17, '#f6f6f2'); g.fillStyle = '#16181a'; inner(g, W, H); };
 const hump = warning((g, W, H) => { g.beginPath(); g.ellipse(W / 2, H * .78, W * .2, H * .14, 0, Math.PI, 0); g.fill(); g.fillRect(W * .26, H * .77, W * .48, H * .04); });
 const kids = warning((g, W, H) => { for (const x of [.42, .58]) { g.beginPath(); g.arc(W * x, H * .47, W * .045, 0, 7); g.fill(); g.fillRect(W * (x - .035), H * .52, W * .07, H * .26); } });
-const disc = (ring: string, fill: string, bar?: string): Draw => (g, W) => { g.fillStyle = ring; g.beginPath(); g.arc(W / 2, W / 2, W / 2, 0, 7); g.fill(); g.fillStyle = fill; g.beginPath(); g.arc(W / 2, W / 2, W * .39, 0, 7); g.fill(); if (bar) { g.fillStyle = bar; g.fillRect(W * .2, W * .41, W * .6, W * .18); } };
+export const disc = (ring: string, fill: string, bar?: string): Draw => (g, W) => { g.fillStyle = ring; g.beginPath(); g.arc(W / 2, W / 2, W / 2, 0, 7); g.fill(); g.fillStyle = fill; g.beginPath(); g.arc(W / 2, W / 2, W * .39, 0, 7); g.fill(); if (bar) { g.fillStyle = bar; g.fillRect(W * .2, W * .41, W * .6, W * .18); } };
 const school: Draw = (g, W, H) => { g.fillStyle = '#16181a'; g.fillRect(0, 0, W, H); g.fillStyle = '#f3cf1d'; g.fillRect(6, 6, W - 12, H - 12); g.fillStyle = '#16181a'; g.direction = 'rtl'; say(g, 'בית ספר', W / 2, H * .28, H * .28); say(g, 'בילו', W / 2, H * .58, H * .28); g.fillRect(W * .34, H * .8, W * .2, H * .06); g.beginPath(); g.moveTo(W * .7, H * .83); g.lineTo(W * .54, H * .75); g.lineTo(W * .54, H * .91); g.fill(); };
 const stencil = (n: string, col: string): Draw => (g, W, H) => { g.clearRect(0, 0, W, H); g.fillStyle = col; g.direction = 'rtl'; say(g, 'הרצל', W / 2, H * .24, H * .34); say(g, n, W / 2, H * .72, H * .46); };
 /** The painted board beside the school gate: sky, a cloud, hills. Its words are too soft to read in the photos, so there are none. */
 const mural: Draw = (g, W, H) => { g.fillStyle = '#2f7fa8'; g.fillRect(0, 0, W, H); g.fillStyle = '#e9c46a'; for (const [x, y, r] of [[.3, .3, .1], [.4, .24, .12], [.5, .3, .1]]) { g.beginPath(); g.arc(W * x, H * y, W * r, 0, 7); g.fill(); } g.fillStyle = '#5d9b52'; g.beginPath(); g.ellipse(W * .35, H, W * .4, H * .28, 0, 0, 7); g.fill(); g.fillStyle = '#79b064'; g.beginPath(); g.ellipse(W * .85, H, W * .3, H * .22, 0, 0, 7); g.fill(); };
 
-export function herzl(): LaneOut {
-  const out = blank(), { B, D } = out, kit = kitFor(out), metal = () => D.get('metal'); out.poles = [];
+/** kitFor, and what a street is made of besides: walls, gates, kerbs, lamps, bins, signs. Shared with the places built after this one. */
+export const streetFor = (out: LaneOut) => {
+  const { B, D } = out, kit = kitFor(out), metal = () => D.get('metal'); out.poles ??= [];
   /** What a street here is made of, in its own axes; w is where the kerb stands. */
-  const street = (A: Axes, w: number) => {
+  return (A: Axes, w: number) => {
     const k = kit(A), { P, box, flat, slab, tube, pole, sign, put, upright, across, hdg, pl } = k, sg = Math.sign;
     const zebra = (s0: number, s1: number, t0: number, t1: number, y = .062, along = true) => { const p = D.get('paint'); p.col = [1, 1, 1]; const a = along ? t0 : s0, b = along ? t1 : s1; for (let q = a + .25; q < b - .2; q += 1) { const [u0, u1, v0, v1] = along ? [s0, s1, q, q + .5] : [q, q + .5, t0, t1]; p.quad(P(u0, y, v1), P(u1, y, v1), P(u1, y, v0), P(u0, y, v0), u0, v0, u1, v1); } };
     const line = (s0: number, s1: number, t0: number, t1: number, y = .045) => { const p = D.get('paint'); p.col = [1, 1, 1]; p.quad(P(s0, y, t1), P(s1, y, t1), P(s1, y, t0), P(s0, y, t0)); };
@@ -61,8 +62,14 @@ export function herzl(): LaneOut {
     const bin = (s: number, t: number, turn: number, n?: string, col = '#16181a') => { const m = metal(), f = -Math.cos(turn); m.col = lin('#437d47'); box(m, s, .24, t, .52, .78, .56, 1); m.col = lin('#3b7040'); box(m, s, 1.02, t, .62, .1, .64, 1); m.col = lin('#1a1b1c'); for (const e of [-.24, .24]) box(m, s - f * .22, .18, t + e, .2, .2, .06, 1); if (n) sign(s + f * .268, .68, t, .48, .62, turn, stencil(n, col)); };
     const cypress = (list: [number, number, number][]) => { for (const [s, t, z] of list) pl('cypress', s, t, z); };
     const shade = (s0: number, s1: number, t0: number, t1: number, y: number, col: string, th = .22) => { const b = D.get('stucco'); b.col = lin(col); box(b, (s0 + s1) / 2, y, (t0 + t1) / 2, s1 - s0, th, Math.abs(t1 - t0), 3); for (const s of [s0 + .15, s1 - .15]) for (const t of [t0, t1]) box(b, s, .1, t - sg(t - (t0 + t1) / 2) * .15, .22, y - .1, .22, 3); };
-    return { ...k, zebra, line, ramp, stripes, hoops, lamp, lattice, wall, back, boards, gate, hdgs, across2, bed, shrubs, plate, bin, cypress, shade, slab, upright };
+    /** On the road itself a car stands on the asphalt, not at pavement height. */
+    const car = (s: number, t: number, turn: number, kind: number, col: number) => { k.car(s, t, turn, kind, col); if (Math.abs(t) < w) out.cars[out.cars.length - 1].y = .03; };
+    return { ...k, car, zebra, line, ramp, stripes, hoops, lamp, lattice, wall, back, boards, gate, hdgs, across2, bed, shrubs, plate, bin, cypress, shade, slab, upright };
   };
+};
+
+export function herzl(): LaneOut {
+  const out = blank(), { B, D } = out, street = streetFor(out), metal = () => D.get('metal');
   const N = 0, S = Math.PI, RED: V3 = [.98, .86, .8], GREY: V3 = [1.12, 1.06, 1.02];   // which way a sign faces along s; the two pavings
 
   // ================================================================ Herzl, Pines and number 66

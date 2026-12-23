@@ -20,7 +20,9 @@ Religious Council's list of synagogues (mdrn.org.il/directory-synagogues, read 2
      After a rebuild compare with the old file: only what you meant to change may differ, and no house numbers may disappear.
    - one place: a hand-made model in its own file, the way `src/lib/raanana-street/lane.ts` does it (a local frame, shared batches, plants and cars
      returned to `world.ts`). Build it only when the walker is near, so the page stays fast as places add up.
-     `kitFor` in `lane.ts` has the shared tools (walls, hedges, gates, lamps, signs) and `herzl.ts` shows a whole street made with them.
+     `kitFor` in `lane.ts` has the shared tools (walls, hedges, gates, lamps, signs) and `herzl.ts` shows a whole street made with them
+     (`streetFor` is its street kit). `harsinai.ts` adds buildings: prisms with rounded corners, windows, balconies, and `harGone`, which drops a
+     map outline that is drawn by hand instead (give such a place a big enough radius in `places` that no gap shows from afar).
      Register the place in `places` in `world.ts`, and add its ground to `kept`, so the generic walls, trees and cars stay out of it.
    - a building whose height or roof is plainly wrong in the photos: `EYE` in `build-data.py`.
    - an address the map lacks: `where.ts` (`SEEN`), only from a number read in a photo.
