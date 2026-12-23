@@ -74,7 +74,7 @@ const RULES: [RegExp, string][] = [
   [/^\/(mega-bible|mega-bible\/ki|literary-bible|painted-torah|genealogies|kings-names|kohelet|megamap|bible-maps|psalm-emotions|haftarah-explorer|parsha-art|parsha-explorer|parasha|shnayim|bible-coins|biblical-timelines|graetz|sefaria-memory|my-brothers)$/, 'tanakh'],
   [/^\/(zmanim-widget|3d-print-tools\/leshem-yichud|calendars)(\/|$)/, 'practice'],
   [/^\/(mega|mega-siddur|siddur|mega-mishnah|mega-maimonides|rambam-sun|yad|omer|zmanim|zmanim-watchface|bracha|kosher-scanner|kashrus-publications|cheese|dalet-knot|tefillin-trials|tefillin-trials\/lite|tefillin-trials\/knots|tefillin-violation-tickets|tefillin-violation-tickets\/codebook|jewish-learning-hub|moreh|coffee)$/, 'practice'],
-  [/^\/(israel|kolnoa|balashon|aptonyms)(\/|$)/, 'israel'],
+  [/^\/(israel|kolnoa|balashon|aptonyms|raanana)(\/|$)/, 'israel'],
   [/^\/(kosher-cafes|imported-foods|tourism-library|oleh-car|kids-in-wartime|lost-in-translation|trees|produce)$/, 'israel'],
   [/^\/(air-quality|arxiv-feed|chess-puzzle|chicago-pulse|crypto-vibes|github-trending|hn-live|iss-now|live-sports|on-this-day|quake-watch|radio-world|sky-above|solar-watch|wiki-pulse|world-pulse|weather|weather-avatar)$/, 'pulse'],
   [/^\/(jewish-home-of-the-future|art|3d|3d-print-tools)(\/|$)/, 'studio'],
@@ -90,7 +90,7 @@ const BRIGHT: Record<string, 2 | 3> = {
   '/daf': 3, '/mega': 3, '/mega-bible': 3, '/mega-talmud': 2, '/mega-siddur': 2, '/mega-mishnah': 2,
   '/rambam-sun': 2, '/mega-maimonides': 2, '/yad': 2, '/transcriptions': 3, '/search': 2, '/scp': 2, '/sourcesheets': 2,
   '/rav-asher-weiss': 2, '/parasha': 3, '/painted-torah': 2, '/929': 2, '/genealogies': 2,
-  '/produce': 2, '/israel': 3, '/israel/aliyah-ai': 2, '/kolnoa': 2, '/world-pulse': 3, '/zmanim': 3, '/siddur': 2, '/art': 2, '/3d': 3,
+  '/produce': 2, '/israel': 3, '/israel/aliyah-ai': 2, '/raanana/street': 3, '/kolnoa': 2, '/world-pulse': 3, '/zmanim': 3, '/siddur': 2, '/art': 2, '/3d': 3,
   '/jewish-home-of-the-future': 3, '/micrography': 2, '/shas-art': 2, '/about': 3, '/projects': 2, '/newsletter': 3, '/writings': 2,
   '/services': 2, '/parenting': 2, '/kids': 2, '/ross': 2, '/videos': 2, '/books': 2, '/calendars': 2,
   '/warmhouse': 2, '/ready-set-go': 2, '/literary-bible': 2, '/phds-on-the-parsha': 2, '/thanksgiving': 2,
@@ -134,6 +134,7 @@ const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
 };
 
 const KEYWORDS: Record<string, string> = {
+  '/raanana/street': 'raanana ra\'anana ranana street view street level 3d walk ahuza achuza yad labanim ben gurion borochov sharon city three.js procedural רעננה אחוזה יד לבנים',
   '/bible-maps': 'bible maps poster print micrography street map hebrew verses town biblical name bethlehem salem zion hebron jericho gift rabbi minister pastor congregation synagogue church',
   '/genealogies': 'name explorer book of generations family tree israeli baby names cbs census names by parsha parasha explore by parsha weekly portion names in the torah haaderet vehaemunah ha-aderet emunah hymn words names',
   '/megamap': 'megamap mega map biblical place names world towns named after bible britain uk england europe old world spain latin america belen belem jerusalem bethlehem manchester toledo namesakes parsha map quiz bible or old world',
