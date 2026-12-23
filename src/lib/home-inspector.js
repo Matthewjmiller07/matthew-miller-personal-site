@@ -5,18 +5,18 @@ export function setupInspector(items, on, visit) {
   const body = el('.cab-body'), info = el('#info'), detail = el('#detail');
   const input = el('input'), filter = el('select'), results = [...el('.results').children];
   const stage = el('#object-stage'), orbit = el('#orbit'), status = el('#loading');
-  let limit = 12, active, viewer, request = 0, savedScroll = 0, modelReady = false;
+  let active, viewer, request = 0, savedScroll = 0, modelReady = false;
   function filterList() {
     const query = input.value.toLowerCase().trim();
     let count = 0;
     for (const row of results) {
       const match = (!filter.value || filter.value === row.dataset.bay) && row.dataset.search.includes(query);
-      row.hidden = !match || ++count > limit;
+      row.hidden = !match;
+      if(match)count++;
       const img = row.querySelector('img');
       if (!row.hidden && !img.hasAttribute('src')) img.src = img.dataset.src;
     }
     el('#count').textContent = count ? count + (count === 1 ? ' invention' : ' inventions') : 'No matches. Try another room or search term.';
-    el('#more').hidden = count <= limit;
   }
   function clear() {
     request++;
@@ -115,9 +115,8 @@ export function setupInspector(items, on, visit) {
       el('.spin').hidden=true;
     }
   }
-  on(input,'input',()=>{limit=12;filterList()});
-  on(filter,'change',()=>{limit=12;filterList()});
-  on(el('#more'),'click',()=>{limit+=12;filterList()});
+  on(input,'input',filterList);
+  on(filter,'change',filterList);
   on(el('#back-list'),'click',browse);
   on(el('#close-cab'),'click',()=>dialog.close());
   on(dialog,'close',()=>{
@@ -125,7 +124,7 @@ export function setupInspector(items, on, visit) {
     if(items.some(o=>location.hash==='#'+o.id)) history.replaceState(history.state,'',location.pathname+location.search);
   });
   document.querySelectorAll('.house [data-browse]').forEach(b=>on(b,'click',()=>{
-    input.value=filter.value='';savedScroll=0;limit=12;browse();
+    input.value=filter.value='';savedScroll=0;browse();
   }));
   document.querySelectorAll('.house [data-open]').forEach(b=>on(b,'click',()=>inspect(b.dataset.open)));
   on(info,'click',e=>{
@@ -143,7 +142,7 @@ export function setupInspector(items, on, visit) {
   const hash = ()=>{const id=location.hash.slice(1);if(id)inspect(id);else if(dialog.open)dialog.close()};
   on(window,'hashchange',hash);
   hash();
-  return {inspect,dispose(){clear();viewer?.dispose();dialog.close()}};
+  return {inspect,browseRoom(room){input.value='';filter.value=room;savedScroll=0;browse()},dispose(){clear();viewer?.dispose();dialog.close()}};
 }
 
 function turntable(T,OrbitControls,host) {
