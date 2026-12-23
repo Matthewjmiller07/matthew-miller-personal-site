@@ -6,9 +6,9 @@ import Layout from '../layouts/Layout.astro';
 const D = '/gan-door';
 const book = [
   { img: 'hero', say: 'f1', alt: 'A clay father and two children look at a closed green gate with a small smiling magnet in the middle', text: 'Have you ever seen the big green gate at gan? You push it, and it doesn’t open! But then your teacher presses a button, and… click! It opens. How does it do that?' },
-  { img: 'hug', say: 'f2', alt: 'The smiling magnet on one half of the gate hugs the metal plate on the other half', text: 'Look closely, at the edge of the gate. See that long metal box? That’s a magnet! And on the part that swings, there’s a flat metal plate. When they touch, the magnet gives the plate a great big hug.' },
+  { img: 'hug', say: 'f2', alt: 'Glowing lines cross the small gap between the smiling magnet and the flat metal plate', text: 'Look closely, at the edge of the gate. See that long metal box? That’s a magnet! And on the part that swings, there’s a flat metal plate. They don’t even touch! But the magnet pulls the plate, with a great big invisible hug.' },
   { img: 'push', say: 'f4', alt: 'Father and child push the gate as hard as they can and it stays shut', text: 'When the magnet is awake, it hugs so tight that nobody can push the gate open. Not you. Not me. Not even a big, strong abba!' },
-  { img: 'button', say: 'f5', alt: 'Inside, the teacher sees the father on her screen and presses the green button; outside, the magnet sleeps and the gate is open', text: 'So abba rings the bell. Ding dong! Inside, the teacher sees who it is, and she presses the button. The electricity stops. The magnet falls asleep, and lets go. And the gate… opens!' },
+  { img: 'button', say: 'f5', alt: 'In the classroom, the teacher sees the father on her screen and presses the green button; far across the yard, he and the children walk in through the open gate', text: 'So abba rings the bell. Ding dong! Inside, the teacher sees who it is, and she presses the button. The electricity stops. The magnet falls asleep, and lets go. And the gate… opens!' },
   { img: 'home', say: 'f7', alt: 'At a grey gate at home, the father presses a glowing keypad', text: 'Some gates at home have a magnet too! But there’s no teacher to press a button. So abba types a secret number. Beep, beep, beep, beep! The magnet falls asleep, and the gate opens.' },
   { img: 'inside', say: 'f8', alt: 'Children build with blocks in the yard while the magnet on a white gate keeps watch', text: 'So why does gan have a magnet gate? To keep everybody safe inside, until it’s time to go home. And that’s why the button is only for grown-ups. Thank you, magnet gate!' },
 ];
@@ -126,9 +126,9 @@ const world = [
   <details class="adults">
     <summary>For grown-ups</summary>
     <div>
-      <p><strong>What it is.</strong> An electromagnetic lock: a coil of wire wound on a steel core, fixed to the part of the gate that stays still, and a flat steel plate (the armature) fixed to the part that swings. While a small direct current runs through the coil, the core is a strong magnet and the plate is held against it. Nothing slides or turns. The teacher’s button interrupts the current for a few seconds, and at home a keypad can do the same job.</p>
-      <p><strong>How strong.</strong> A common full-size lock is rated at 1,200 pounds of force, roughly the weight of 540 kilos, while using about as much power as a small LED bulb. It works because the two faces are flat, wide and touching. Even a small gap makes it far weaker.</p>
-      <p><strong>What we simplified.</strong> The 3D coil is a plain spiral so the wire is easy to see. In a real lock the wire is wound in a flat loop around the middle ridge of an E-shaped core. Real locks also have no arms. Not every gate with a keypad has a magnet: some have an electric latch that slides instead.</p>
+      <p><strong>What it is.</strong> An electromagnetic lock: a coil of wire wound on a steel core, fixed to the part of the gate that stays still, and a flat steel plate (the armature) fixed to the part that swings. While a small direct current runs through the coil, the core is a strong magnet that pulls the plate and holds the gate shut. Nothing slides or turns. The teacher’s button interrupts the current for a few seconds, and at home a keypad can do the same job.</p>
+      <p><strong>How strong.</strong> A common full-size lock is rated at 1,200 pounds of force, roughly the weight of 540 kilos, while using about as much power as a small LED bulb. Most are fitted so that the flat faces meet, because the pull drops quickly with distance. Some gates, like the ones here, show a small gap between the two.</p>
+      <p><strong>What we simplified.</strong> The 3D coil is a plain spiral so the wire is easy to see. In a real lock the wire is wound in a flat loop around the middle ridge of an E-shaped core. Real locks also have no arms, and the pull is invisible: we drew it as glowing lines. Not every gate with a keypad has a magnet: some have an electric latch that slides instead.</p>
       <p><strong>Try it at home, together.</strong> Wind about a metre of thin insulated wire around a big iron nail, leaving both ends free. Hold the bare ends to a single AA battery and pick up paper clips. Let go of the wire and they fall. The wire warms up quickly, so keep each try to a few seconds. Never use a wall socket, and keep small loose magnets away from young children: swallowed magnets are an emergency.</p>
       <p><strong>About the pictures.</strong> The film and the gates are 3D models. The clay pictures and the photos of the crane, train and lock were made with AI. None of them is a photo of a real gan or home, and systems differ from one gate to another.</p>
       <p>Read more: <a href="https://en.wikipedia.org/wiki/Electromagnetic_lock">Electromagnetic lock</a> on Wikipedia, and <a href="https://commercial.schlage.com/en/resources/training-education/schlage-101/electromagnetic-locks.html">Schlage’s introduction</a>.</p>
@@ -345,25 +345,37 @@ $('.mute').addEventListener('click', (e) => {
 const stage = $('.stage'), canvas = $<HTMLCanvasElement>('canvas'), stateEl = $('.state');
 type Name = 'door' | 'magnet' | 'inside';
 const p = { ...REST }, goal = { awake: 1, door: 0, press: 0, arm: 0, xray: 0, kid: 0, hop: 0, ring: 0 };
-let view: Name = 'door', yaw = 0, tilt = 0, rattle = 0, snap = false, busy = false, pushing = false, told = { open: 0, pull: 0, bell: 0 }, gate: GateId = 'green', timers: number[] = [];
+let view: Name = 'door', yaw = 0, tilt = 0, rattle = 0, snap = false, busy = false, pushing = false, peek = false, there = false, told = { open: 0, pull: 0, bell: 0 }, gate: GateId = 'green', timers: number[] = [];
 const later = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
 const setState = (s: string, nap: boolean) => { stateEl.textContent = s; stateEl.classList.toggle('nap', nap); };
 
 function look(v: Name) {
-  view = v; yaw = tilt = 0; goal.xray = v === 'inside' ? 1 : 0;
+  view = v; yaw = tilt = 0; peek = false; goal.xray = v === 'inside' ? 1 : 0;
   $$('.views button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.view === v)));
 }
 function press() {
   if (busy) return;
   busy = true; timers.forEach(clearTimeout); timers = []; pushing = false; goal.kid = 0; rattle = 0;
   if (gate === 'home') return code();
-  goal.arm = 1; goal.ring = 0;
-  later(420, () => { goal.press = 1; blip('press'); });
-  later(620, () => { goal.awake = 0; blip('clunk'); setState('Shh… the magnet is asleep', true); if (told.open++ < 2) chat('open'); });
-  later(1250, () => { goal.door = 1; });
-  later(2100, () => { goal.hop = 1; });
-  later(4300, () => { goal.hop = 0; goal.press = 0; goal.arm = 0; goal.door = 0; });
-  later(5000, shut);
+  // At the green gate the teacher is inside, across the yard: go and watch her press, then come back.
+  peek = gate === 'green' && view === 'door'; yaw = tilt = 0;
+  arrive(() => {
+    goal.arm = 1; goal.ring = 0;
+    later(420, () => { goal.press = 1; blip('press'); });
+    later(620, () => { goal.awake = 0; blip('clunk'); setState('Shh… the magnet is asleep', true); if (told.open++ < 2) chat('open'); });
+    const back = peek ? 1500 : 0;
+    later(back, () => { peek = false; });
+    later(back + (back ? 700 : 1250), () => { goal.door = 1; });
+    later(back + 2100, () => { goal.hop = 1; });
+    later(back + 4300, () => { goal.hop = 0; goal.press = 0; goal.arm = 0; goal.door = 0; });
+    later(back + 5000, shut);
+  });
+}
+// Wait for the camera to reach the teacher (3 seconds at most), so slow phones see her too.
+function arrive(f: () => void, tries = 30) {
+  if (!peek) return f();
+  if (tries < 28 && there || !tries) return f();
+  later(100, () => arrive(f, tries - 1));
 }
 // The magnet only catches once the door is really closed, however slowly this device draws.
 function shut() {
@@ -384,11 +396,12 @@ function code() {
 }
 function ring() {
   if (busy || pushing) return;
-  if (view !== 'door') look('door');
+  look('door');
   timers.forEach(clearTimeout); timers = []; goal.ring = 1;
   later(1000, () => { p.beep = 1; ding(); setState('Ding dong! Who’s there?', false); });
   later(1900, () => { p.beep = 0; if (told.bell++ < 2) chat('bell'); });
-  later(6500, () => { goal.ring = 0; if (!busy) setState('The magnet is awake', false); });
+  if (gate === 'green') { later(1700, () => { peek = true; arrive(() => later(2600, () => { peek = false; })); }); }
+  later(gate === 'green' ? 8000 : 6500, () => { peek = false; goal.ring = 0; if (!busy) setState('The magnet is awake', false); });
 }
 function choose(g: GateId) {
   if (g === gate) return;
@@ -402,7 +415,7 @@ function choose(g: GateId) {
 }
 function push() {
   if (busy || pushing) return;
-  pushing = true; goal.kid = 1;
+  pushing = true; goal.kid = 1; peek = false;
   if (view !== 'door') look('door');
   later(750, () => { rattle = 1; blip('thud'); setState('It won’t open!', false); if (told.pull++ < 2) chat('pull'); });
   later(1150, () => blip('thud'));
@@ -438,10 +451,10 @@ if (!gd) {
     p.time += calm ? dt * 0.25 : dt; p.flow += dt * p.awake;
     p.shake = rattle * Math.sin(now / 55);
     g.pose(p);
-    const V = VIEWS[gate][view];
+    const V = (peek && VIEWS[gate].teacher) || VIEWS[gate][view];
     wa.set(...V.at); off.set(...V.pos).sub(wa); sph.setFromVector3(off);
     sph.theta += yaw; sph.phi = Math.min(1.75, Math.max(0.9, sph.phi + tilt));
-    const wide = view !== 'door' ? 1.2 : gate === 'home' ? 1.12 : 1.25;
+    const wide = peek ? 1 : view !== 'door' ? 1.2 : gate === 'home' ? 1.12 : 1.25;
     sph.radius *= Math.max(1, wide / (W / H));
     wp.setFromSpherical(sph).add(wa); wp.y = Math.max(0.25, wp.y);
     const k = first || snap ? 1 : 1 - Math.exp(-dt * 4.5); first = snap = false;
@@ -449,6 +462,7 @@ if (!gd) {
     g.camera.position.copy(pos); g.camera.lookAt(at);
     g.render();
     const settled = pos.distanceTo(wp) < 0.25;
+    there = peek && pos.distanceTo(wp) < 0.5;
     for (const { el, id } of tags) {
       const on = settled && shown[view].includes(id) && !(id === 'plate' && p.door > 0.15);
       el.style.opacity = on ? '1' : '0';
