@@ -68,3 +68,9 @@ seconds) and it embeds in the card. Optional `video_summary` shows under it and 
 collapsible block. When Matthew shares a YouTube link for a sheet, insert it as a source row; fetch the
 transcript with `scripts/sourcesheets/youtube_transcript.py` (YouTube may block cloud IPs, so if it fails ask
 Matthew to paste the transcript) and write the summary yourself.
+
+## Ra'anana street view
+
+`/raanana/street` is built out a stretch a night by a scheduled task, working through `scripts/raanana-street/daily/queue.json`.
+How to do it, the rules and the tools are in `scripts/raanana-street/daily/README.md`; read it before changing that page too.
+To move a place up, put it higher in the queue.
