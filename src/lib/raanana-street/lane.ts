@@ -76,17 +76,17 @@ export function lanes(): LaneOut {
     upright(12.6, 15.2, 5.6, .2, 2.1, '#b98a57', .13, .012); { const m = metal(); m.col = lin('#cdb894'); box(m, 13.9, 2.3, 6.2, 2.9, .07, 1.5, 1); }          // the garden shed behind it
     { const m = metal(); m.col = lin('#b9beba'); box(m, 17.75, .15, E + .05, .5, 1.25, .34, 1); box(m, 18.35, .15, E + .05, .42, 1.05, .34, 1); m.col = lin('#d8dad6'); for (const s of [18.75, 20.05]) box(m, s, .15, E + .3, .06, 1.15, .85, 1); box(m, 19.4, .15, E + .72, 1.3, 1.15, .06, 1); }
     put('wheelie', 19.4, E + .28, -Math.PI / 2, .17, .72);
-    // number 22: round-topped brown pickets on rubble, a plank gate, the timber carport, then grey louvred gates
+    // number 22: round-topped brown pickets on rubble, a plank gate, the timber carport; then number 20: grey louvred gates under a palm
     rub(20.1, 23, E, .62); upright(18.75, 23, E + .06, .84, .95, '#7d3d22', .1, .012, .03, true); pl('jacaranda', 20.6, 6.6, .5); pl('ficus', 18, 7.4, .48);
     { const m = metal(); upright(23.05, 23.95, E, .2, 1.85, '#40281b', .12, .006, .04, true); upright(24.1, 28.1, E, .2, 2.02, BROWN, .14, .006, .045); m.col = lin('#5d3522'); for (const s of [24.02, 28.2]) box(m, s, .1, E, .13, 2.6, .13, 1); for (const s of [23, 28.2]) box(m, s, .1, 8, .13, 2.5, .13, 1); box(m, 25.6, 2.3, E, 5.3, .2, .08, 1); m.col = lin('#4a3224'); slab(m, [[E - .35, 2.62], [E - .35, 2.68], [8.4, 2.9], [8.4, 2.84]], 22.9, 28.4, 1); m.col = lin('#d8d2c4'); slab(m, [[E - .42, 2.69], [E - .42, 2.715], [8.4, 2.93], [8.4, 2.91]], 22.8, 28.5, 1); }
-    sign(27.85, 2.16, E - .07, .2, .2, -Math.PI / 2, plate('22'));
+    sign(24.02, 2.3, E - .09, .2, .2, -Math.PI / 2, plate('22'));
     across(28.35, 33.4, E, .24, 13, IRON); { const m = metal(); m.col = lin(IRON); box(m, 30.9, 2.42, E + .5, 5.2, .1, 1.3, 1); for (const s of [28.4, 30.9, 33.4]) box(m, s, 2.1, E, .07, .34, .07, 1); }
     rub(33.5, 37.2, E, .72); upright(33.5, 37.2, E + .04, .9, 1.05, '#6a4a3a', .045, .008, .03); pl('date', 34, 6.2, .5); pl('cycad', 32, 6.4, .55);
     { const c = D.get('stone'); c.col = [.86, .85, .8]; for (const s of [37.3, 38.3, 39.3]) box(c, s, 0, E + .3, .1, 1.3, .9, 2); put('wheelie', 37.8, E + .25, -Math.PI / 2, .17, .68); put('wheelie', 38.8, E + .25, -Math.PI / 2, .17, .68); }
     rub(39.4, 41.6, E, .85); hdg(39.4, 41.5, E + .5, .9, 1.7, 1.5); bloom(39.4, 41.5, E + .5, .9, 1.7, 1.5, ['#d3572c', '#e07a35', '#b8402a'], 90, .06); pl('citrus', 40.4, E + 1.4, 1);
-    // the number 20 house: rubble with pale louvres, its own gate, citrus over the wall
+    // 16 and 14, the last pair: rubble with pale louvres, a gate, citrus over the wall
     rub(45.6, 51, E, .62); across(45.6, 51, E, .86, 9, '#cfcac0', .1, .03); across(51.1, 53.4, E, .26, 13, '#bcb7ad', .1, .03); rub(53.5, 57.4, E, .62); across(53.5, 57.4, E, .86, 9, '#cfcac0', .1, .03); { const c = D.get('stone'); c.col = [.9, .87, .79]; for (const s of [51.05, 53.45]) box(c, s, 0, E, .28, 2, .4, 2); }
-    sign(50.98, 1.72, E - .22, .24, .24, -Math.PI / 2, plate('20')); pl('citrus', 47.4, E + 1.5, 1.25); pl('citrus', 49.8, E + 1.7, 1.35); pl('citrus', 55.4, E + 1.6, 1.2);
+    pl('citrus', 47.4, E + 1.5, 1.25); pl('citrus', 49.8, E + 1.7, 1.35); pl('citrus', 55.4, E + 1.6, 1.2);
 
     // ---- west side: louvred boards on rubble, a mesh gate, then hedges all the way in
     rub(5.6, 6.6, -W, .75); across(5.6, 6.6, -W, 1, 6, '#8a5a34', .13, .035); { const m = metal(); m.col = lin('#7c7e7c'); for (const y of [.25, .8, 1.35]) box(m, 8.8, y, -W, 4.2, .06, .05, 1); for (let s = 6.8; s < 10.9; s += .15) box(m, s, .28, -W, .02, 1.1, .02, 1); for (const s of [6.75, 8.8, 10.9]) box(m, s, .15, -W, .07, 1.3, .07, 1); }
