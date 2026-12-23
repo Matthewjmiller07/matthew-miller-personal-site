@@ -8,10 +8,10 @@ import { hash } from './textures';
 import type { Plant, Species } from './plants';
 
 /** A lane's own axes: s metres in from Bilu's kerb, t metres to the right of its middle. */
-interface Axes { o: [number, number]; d: [number, number] }
+export interface Axes { o: [number, number]; d: [number, number] }
 export const NORTH: Axes = { o: [-743, 362.1], d: [.255, -.967] }, SOUTH: Axes = { o: [-744.2, 366], d: [-.255, .967] };
-const xz = ({ o, d }: Axes, s: number, t: number): [number, number] => [o[0] + d[0] * s - d[1] * t, o[1] + d[1] * s + d[0] * t];
-const st = ({ o, d }: Axes, x: number, z: number): [number, number] => [(x - o[0]) * d[0] + (z - o[1]) * d[1], -(x - o[0]) * d[1] + (z - o[1]) * d[0]];
+export const xz = ({ o, d }: Axes, s: number, t: number): [number, number] => [o[0] + d[0] * s - d[1] * t, o[1] + d[1] * s + d[0] * t];
+export const st = ({ o, d }: Axes, x: number, z: number): [number, number] => [(x - o[0]) * d[0] + (z - o[1]) * d[1], -(x - o[0]) * d[1] + (z - o[1]) * d[0]];
 export const inShvil = (x: number, z: number) => { const [s, t] = st(NORTH, x, z); return s > 2 && s < 66 && Math.abs(t) < 8; };
 /** Where no car parks and no lamp stands: the mouths, and the lanes themselves. */
 export const laneKeepOut = (x: number, z: number) => { const [s, t] = st(NORTH, x, z), [a, b] = st(SOUTH, x, z); return (s > 0 && s < 66 && Math.abs(t) < 6.2) || (a > 0 && a < 58 && Math.abs(b) < 7.6); };
@@ -21,11 +21,11 @@ export const laneBlocked = (x: number, z: number) => { const [s, t] = st(NORTH, 
 
 const BROWN = '#4a2d1c', PALE = '#e9e4d8', PINK = '#d9b8a4', IRON = '#54565a';
 export interface LaneCar { x: number; z: number; a: number; kind: number; col: number; y?: number }
-export interface LaneOut { B: Batches; D: Batches; signs: THREE.Mesh[]; plants: Plant[]; cars: LaneCar[]; puts: { k: string; x: number; y: number; z: number; a: number; s?: number }[] }
+export interface LaneOut { B: Batches; D: Batches; signs: THREE.Mesh[]; plants: Plant[]; cars: LaneCar[]; puts: { k: string; x: number; y: number; z: number; a: number; s?: number }[]; poles?: [number, number, number][] }
 
-export function lanes(): LaneOut {
-  const B = new Batches(), D = new Batches(), signs: THREE.Mesh[] = [], plants: Plant[] = [], cars: LaneCar[] = [], puts: LaneOut['puts'] = [];
-  const kit = (A: Axes) => {
+export const blank = (): LaneOut => ({ B: new Batches(), D: new Batches(), signs: [], plants: [], cars: [], puts: [] });
+/** Building tools in a street's own axes: walls, hedges, fences, lamps, signs. Shared by every hand-made place. */
+export const kitFor = ({ B, D, signs, plants, cars, puts }: LaneOut) => (A: Axes) => {
     const P = (s: number, y: number, t: number): V3 => { const [x, z] = xz(A, s, t); return [x, y, z]; }, [dx, dz] = A.d;
     const box = (b: Batch, s: number, y: number, t: number, ls: number, h: number, lt: number, tex = 2) => { const [x, z] = xz(A, s, t); b.box(x, y, z, dx, dz, ls, h, lt, tex); };
     const flat = (k: string, s0: number, s1: number, t0: number, t1: number, y: number, tex: number, tint: V3 = [1, 1, 1]) => { const b = B.get(k); b.col = tint; b.poly([[[s0, t0], [s1, t0], [s1, t1], [s0, t1]].flatMap(([s, t]) => xz(A, s, t).map((v) => v * 10))], y, tex); };
@@ -50,7 +50,9 @@ export function lanes(): LaneOut {
     const sign = (s: number, y: number, t: number, w: number, h: number, turn: number, draw: (g: CanvasRenderingContext2D, W: number, H: number) => void) => { const c = document.createElement('canvas'), k = 256 / Math.max(w, h); c.width = Math.round(w * k); c.height = Math.round(h * k); draw(c.getContext('2d')!, c.width, c.height); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tx, roughness: .5, alphaTest: .5, side: THREE.DoubleSide })); m.position.set(...P(s, y, t)); m.rotation.y = Math.atan2(-dx, -dz) + turn; signs.push(m); };
     const pole = (s: number, t: number, h: number, r = .035, col = '#8b9296') => { const m = D.get('metal'); m.col = lin(col); m.add(new THREE.CylinderGeometry(r, r, h, 9), new THREE.Matrix4().makeTranslation(...P(s, h / 2, t))); };
     return { P, box, flat, slab, hdg, bloom, pl, put, car, rub, upright, across, tube, globe, sign, pole };
-  };
+};
+export function lanes(): LaneOut {
+  const out = blank(), { B, D, signs, plants, cars, puts } = out, kit = kitFor(out);
   const text = (g: CanvasRenderingContext2D, s: string, x: number, y: number, px: number) => { g.font = `700 ${px}px Rubik, Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y); };
   const guide = (lines: string[]) => (g: CanvasRenderingContext2D, W: number, H: number) => { g.fillStyle = '#e9efe9'; g.beginPath(); g.roundRect(0, 0, W, H, 22); g.fill(); g.fillStyle = '#1d5b47'; g.beginPath(); g.roundRect(6, 6, W - 12, H - 12, 17); g.fill(); g.fillStyle = '#fff'; g.direction = 'rtl'; lines.forEach((l, i) => text(g, l, W / 2, H * (i + .75) / (lines.length + .5), Math.min(52, W * 1.55 / Math.max(3, l.length)))); };
   const plate = (n: string) => (g: CanvasRenderingContext2D, W: number, H: number) => { g.fillStyle = '#1f4f9d'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; text(g, n, W / 2, H / 2 + 6, W * .62); };
@@ -165,5 +167,6 @@ export function lanes(): LaneOut {
     for (const [x, z, ax, az] of [[-728.2, 375, .949, .315], [-711, 356.6, -.247, .969], [-691, 371.2, -.967, -.253], [-707.6, 398, .27, -.963]]) { m.col = lin('#8b9296'); m.add(new THREE.CylinderGeometry(.035, .035, 2.5, 8), new THREE.Matrix4().makeTranslation(x, 1.25, z)); for (const [r, c, o] of [[.46, '#c4202b', 0], [.3, '#f6f6f4', .012]] as [number, string, number][]) { const g = new THREE.CylinderGeometry(r, r, .02, 3).rotateX(Math.PI / 2).rotateZ(Math.PI); m.col = lin(c); m.add(g, new THREE.Matrix4().makeRotationY(Math.atan2(-ax, -az)).setPosition(x - ax * (.04 + o), 2.4, z - az * (.04 + o))); } }
     plants.push({ k: 'cypress', x: -684, y: .1, z: 370.6, s: 1.05, r: .3 });
   }
-  return { B, D, signs, plants, cars, puts };
+  out.poles = [[-722.6, 367.4, 1.25]];      // the lattice pole with the transformer on the corner of Moshe Dayan
+  return out;
 }

@@ -16,6 +16,8 @@ export const VIEWS: View[] = [
   { id: 'dayan', name: 'Moshe Dayan', he: 'משה דיין', x: -698, z: 323.1, y: 1.5, yaw: 172, pitch: 2.4, fov: 56.9, photo: M('1215777794096147', 'dayan', 'February 2026') },
   { id: 'dayan-north', name: 'Moshe Dayan, north end', he: 'משה דיין צפון', x: -682, z: 270.8, y: 1.5, yaw: -21, pitch: .8, fov: 51.8, photo: M('1204251731934211', 'dayan-north', 'December 2026') },
   { id: 'dayan-south', name: 'Moshe Dayan, the ficus end', he: 'משה דיין דרום', x: -752.2, z: 517.7, yaw: 165, pitch: 4 },
+  { id: 'herzl', name: 'Herzl, by 66', he: 'הרצל, ליד 66', x: -282.4, z: 720.1, y: 1.45, yaw: -18, pitch: 6.7, fov: 54, photo: { ...M('1690860405720531', 'herzl', 'December 2026'), crop: 2400 / 3072 } },
+  { id: 'school', name: 'Bilu school', he: 'בית ספר ביל"ו', x: -343.8, z: 472.2, y: 1.45, yaw: -107.3, pitch: -4, fov: 54, photo: { ...M('1111501908529142', 'bilu-school', 'November 2026'), crop: 2028 / 3072 } },
   { id: 'borochov', name: 'Borochov', he: 'בורוכוב', x: 661.9, z: -189.5, y: 1.5, yaw: 172, pitch: 2, fov: 53.5, photo: M('1037617245528570', 'borochov', 'July 2026') },
   { id: 'villas', name: 'Yesod HaMa’ala', he: 'יסוד המעלה', x: -2079, z: 762, yaw: -14, pitch: 3 },
   { id: 'flats', name: 'Busel', he: 'בוסל', x: -2596, z: 1577, yaw: -21, pitch: 6 },
