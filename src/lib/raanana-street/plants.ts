@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as T from './textures';
 
-export type Species = 'ficus' | 'date' | 'wash' | 'cypress' | 'tipuana' | 'jacaranda' | 'citrus' | 'reed';
+export type Species = 'ficus' | 'date' | 'wash' | 'cypress' | 'tipuana' | 'jacaranda' | 'citrus' | 'reed' | 'pine';
 export interface Plant { x: number; y: number; z: number; s: number; k: Species; r: number }
 interface Part { geo: THREE.BufferGeometry; mat: THREE.Material }
 
@@ -65,27 +65,30 @@ export function makePlants(wind: { value: number }) {
       // Both faces of a leaf card are lit from the crown side, and light bleeds through a little.
       s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(.085, .085, .03);'); };
     return m; };
-  const bark = new THREE.MeshStandardMaterial({ ...T.bark(), roughness: 1, color: '#c9c6bf' }), palm = new THREE.MeshStandardMaterial({ ...T.barkPalm(), roughness: 1 }), washBark = new THREE.MeshStandardMaterial({ ...T.bark(), roughness: 1, color: '#b09a80' });
+  const bark = new THREE.MeshStandardMaterial({ ...T.bark(), roughness: 1, color: '#c9c6bf' }), palm = new THREE.MeshStandardMaterial({ ...T.barkPalm(), roughness: 1 }), darkBark = new THREE.MeshStandardMaterial({ ...T.bark(), roughness: 1, color: '#7d6d5e' }), washBark = new THREE.MeshStandardMaterial({ ...T.bark(), roughness: 1, color: '#b09a80' });
   const ficusM = leafMat(T.leafFicus()), tipM = leafMat(T.leafFeather('#e3a51e'), .36, '#eee4d2'), jacM = leafMat(T.leafFeather(null), .36), cypM = leafMat(T.leafCypress()), frondM = leafMat(T.frond(), .36, '#d2dacb'), bladeM = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .8 }), fanM = leafMat(T.fan());
   // Ficus: two to four pale leaning stems into a dense, wide, dark dome.
-  const broad = (seed: number, mat: THREE.Material, size: number, near: number, H: number, R: number, open: number): [Part[], Part[]] => {
-    const r = T.rng(seed), wood: THREE.BufferGeometry[] = [tube([V(0, -.1, 0), V(.06, .8, .04), V(0, 1.7, .05)], .26, .2, 9)], blobs: [number, number, number, number, number?][] = [], stems = 5;
-    for (let i = 0; i < stems; i++) { const a = i / stems * 6.28 + r(), d = R * (.5 + r() * .2), y = H * (.56 + r() * .16); wood.push(tube([V(0, 1.4, .05), V(Math.cos(a) * d * .3, 2.5 + r() * .4, Math.sin(a) * d * .3), V(Math.cos(a) * d * .75, y * .8, Math.sin(a) * d * .75), V(Math.cos(a) * d, y, Math.sin(a) * d)], .13, .04)); blobs.push([Math.cos(a) * d, y + .3, Math.sin(a) * d, R * (.46 + r() * .12), open]); }
+  const broad = (seed: number, mat: THREE.Material, size: number, near: number, H: number, R: number, open: number, wd: THREE.Material = bark, fork = 1.4): [Part[], Part[]] => {
+    const tk = Math.min(1, H / 8), r = T.rng(seed), wood: THREE.BufferGeometry[] = [tube([V(0, -.1, 0), V(.06, fork * .57, .04), V(0, fork + .3, .05)], .26 * tk, .2 * tk, 9)], blobs: [number, number, number, number, number?][] = [], stems = 4;
+    for (let i = 0; i < stems; i++) { const a = i / stems * 6.28 + r(), d = R * (.5 + r() * .2), y = H * (.56 + r() * .16); wood.push(tube([V(0, fork, .05), V(Math.cos(a + .35) * d * .16, fork + 1 + r() * .5, Math.sin(a + .35) * d * .16), V(Math.cos(a - .3) * d * .5, fork + (y - fork) * .62, Math.sin(a - .3) * d * .5), V(Math.cos(a) * d, y, Math.sin(a) * d)], .13 * tk, .04 * tk)); blobs.push([Math.cos(a) * d, y + .3, Math.sin(a) * d, R * (.46 + r() * .12), open]); }
     for (let i = 0; i < 4; i++) { const a = r() * 6.28, d = R * .3 * r(); blobs.push([Math.cos(a) * d, H * (.74 + r() * .1), Math.sin(a) * d, R * (.46 + r() * .1), open]); }
-    const c = V(0, H * .6, 0); return [[{ geo: mergeGeometries(wood)!, mat: bark }, { geo: crown(blobs, near, size, T.rng(seed + 1), c), mat }], [{ geo: wood[0], mat: bark }, { geo: crown(blobs, Math.round(near / 5.5), size * 2.1, T.rng(seed + 2), c), mat }]];
+    const c = V(0, H * .6, 0); return [[{ geo: mergeGeometries(wood)!, mat: wd }, { geo: crown(blobs, near, size, T.rng(seed + 1), c), mat }], [{ geo: wood[0], mat: wd }, { geo: crown(blobs, Math.round(near / 5.5), size * 2.1, T.rng(seed + 2), c), mat }]];
   };
   const trunk = (h: number, r0: number, r1: number, m: THREE.Material): Part => ({ geo: tube([V(0, -.1, 0), V(.05, h * .3, 0), V(-.03, h * .7, .04), V(0, h, 0)], r0, r1, 10), mat: m });
   const boot = new THREE.CylinderGeometry(.4, .21, .8, 10, 1); boot.translate(0, 7.1, 0);
   const cyp = (n: number, s: number) => { const b: [number, number, number, number, number][] = []; for (let i = 0; i < 9; i++) { const t = i / 8; b.push([0, 1 + t * 9.6, 0, Math.sin(Math.min(.93, t * .74 + .2) * Math.PI) * 1.05 + .22, 1.5]); } return crown(b, n, s, T.rng(77), V(0, 5, 0)); };
+  // Norfolk Island pine: flat whorls of branches in ever smaller tiers up a dead straight trunk.
+  const pine = (tiers: number, arms: number) => { const g: THREE.BufferGeometry[] = [], r = T.rng(31); for (let i = 0; i < tiers; i++) { const t = i / tiers, y = 2.6 + t * 14, R = 3.1 * (1 - t) + .25; for (let k = 0; k < arms; k++) { const a = (k + r() * .3) / arms * 6.283 + i * .5; for (const tilt of [.5, -.5]) { const p = new THREE.PlaneGeometry(R, R * .3 + .5); p.translate(R / 2, 0, 0); p.rotateX(-Math.PI / 2 + tilt); p.rotateZ(.12 + r() * .1); p.rotateY(a); p.translate(0, y, 0); const n = p.attributes.normal, q = p.attributes.position; for (let v = 0; v < n.count; v++) { const m = Math.hypot(q.getX(v), q.getZ(v)) || 1; n.setXYZ(v, q.getX(v) / m * .7, .7, q.getZ(v) / m * .7); } const s = .5 + r() * .3, c = new Float32Array(n.count * 3).fill(s); p.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.push(p); } } } return mergeGeometries(g)!; };
   const skirt = new THREE.CylinderGeometry(.34, .5, 1.6, 9, 1, true); skirt.translate(0, 12.2, 0);
   const lib: Record<Species, [Part[], Part[]]> = {
-    ficus: broad(101, ficusM, 1.02, 900, 9.6, 4.2, .82),
-    tipuana: broad(202, tipM, 1.35, 520, 8.2, 4.6, .6),
-    jacaranda: broad(303, jacM, 1.3, 420, 6.8, 3.6, .66),
-    citrus: broad(404, ficusM, .62, 300, 3.3, 1.5, .95),
+    ficus: broad(101, ficusM, 1.02, 900, 9.6, 4.2, .82, bark, 1.95),
+    tipuana: broad(202, tipM, 1.35, 560, 9.2, 4.8, .5, darkBark, 1.9),
+    jacaranda: broad(303, jacM, 1.3, 540, 9.4, 4.8, .46, darkBark, 2),
+    citrus: broad(404, ficusM, .62, 300, 3.3, 1.5, .95, bark, 1),
     date: [[trunk(7.3, .235, .19, palm), { geo: boot, mat: palm }, { geo: fronds(58, 7.6, 3.5, T.rng(5), 7), mat: frondM }], [trunk(7.3, .235, .19, palm), { geo: fronds(30, 7.6, 3.6, T.rng(6), 4), mat: frondM }]],
     wash: [[trunk(13, .24, .14, washBark), { geo: skirt, mat: washBark }, { geo: fans(34, 13.6, T.rng(8)), mat: fanM }], [trunk(13, .24, .14, washBark), { geo: fans(18, 13.6, T.rng(9)), mat: fanM }]],
     reed: [[{ geo: blades(90, T.rng(12)), mat: bladeM }], [{ geo: blades(30, T.rng(13)), mat: bladeM }]],
+    pine: [[trunk(17, .24, .04, darkBark), { geo: pine(20, 7), mat: cypM }], [{ geo: pine(11, 5), mat: cypM }]],
     cypress: [[trunk(2, .16, .14, bark), { geo: cyp(820, .8), mat: cypM }], [{ geo: cyp(110, 1.6), mat: cypM }]],
   };
   return lib;

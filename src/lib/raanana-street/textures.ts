@@ -129,6 +129,16 @@ export const yadStone = () => paint(1024, 1024, (c, h, _m, r) => {
   for (let i = 0; i < 44; i++) { const x = r() * 1024, y = r() * 1024, l = 60 + r() * 260, g = c.createLinearGradient(0, y, 0, y + l); g.addColorStop(0, `rgba(108,96,74,${.03 + r() * .09})`); g.addColorStop(1, 'rgba(108,96,74,0)'); c.fillStyle = g; c.fillRect(x, y, 6 + r() * 40, l); }
   weather(c, 1024, 1024, .16, .1, r);
 }, { bump: 1.8, rough: .88 });
+/** Rough yellow-brown kurkar rubble, the stone of half of Ra'anana's garden walls. */
+export const rubble = () => paint(1024, 1024, (c, h, _m, r) => {
+  rect(c, '#8f7c64', 0, 0, 1024, 1024); rect(h, '#202020', 0, 0, 1024, 1024);
+  const N = 15, at = (i: number, j: number): [number, number] => { const q = rng(((i % N + N) % N) * 131 + ((j % N + N) % N) * 7 + 5); return [(i + .5 + (q() - .5) * .75) * 1024 / N, (j + .5 + (q() - .5) * .75) * 1024 / N]; };
+  for (let i = -1; i <= N; i++) for (let j = -1; j <= N; j++) { const [x, y] = at(i, j), q = rng(((i % N + N) % N) * 977 + ((j % N + N) % N) * 13 + 1), v = q(), w = 26 + q() * 14, d = 20 + q() * 12, col = v < .5 ? [196, 168, 128] : v < .8 ? [172, 140, 104] : [212, 196, 164], s = (q() - .5) * 34, k = 7, pts: [number, number][] = [];
+    for (let e = 0; e < k; e++) { const a = e / k * 6.283 + q() * .5, m = .82 + q() * .32; pts.push([x + Math.cos(a) * w * m, y + Math.sin(a) * d * m]); }
+    const path = (g: Ctx, t: number, oy = 0) => { g.beginPath(); pts.forEach(([a, b], n) => { const X = x + (a - x) * t, Y = y + (b - y) * t + oy; n ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); g.fill(); };
+    c.fillStyle = rgb((col[0] + s) * .62, (col[1] + s) * .6, (col[2] + s) * .58); path(c, 1); c.fillStyle = rgb(col[0] + s, col[1] + s, col[2] + s); path(c, .86, -3); h.fillStyle = '#7a7a7a'; path(h, 1); h.fillStyle = '#bdbdbd'; path(h, .84); h.fillStyle = '#e8e8e8'; path(h, .55); }
+  weather(c, 1024, 1024, .12, .25, r);
+}, { bump: 3.2, rough: .95 });
 export const roofTiles = () => paint(1024, 1024, (c, h, _m, r) => {
   rect(c, '#7c3a22', 0, 0, 1024, 1024); rect(h, '#303030', 0, 0, 1024, 1024);
   for (let y = 0; y < 16; y++) for (let x = 0; x < 20; x++) { const v = r() * 40, w = 51.2, px = x * w, py = y * 64;
