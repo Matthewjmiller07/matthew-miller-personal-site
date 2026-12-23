@@ -1,0 +1,16 @@
+// Places to stand, and real photographs taken from (nearly) the same spots.
+// yaw: degrees, 0 = north, positive = turning left. fov is vertical for the whole 4:3 frame of the photo;
+// crop is how much of that frame, from the top, is kept (the rest is the photographer's dashboard).
+export interface Photo { src: string; ar: number; crop: number; by: string; license: string; href: string; date: string }
+export interface View { id: string; name: string; he: string; x: number; z: number; y?: number; yaw: number; pitch: number; fov?: number; photo?: Photo }
+const M = (id: string, src: string): Photo => ({ src: `/raanana/street/photos/${src}.webp`, ar: 4 / 3, crop: 952 / 1536, by: 'nadavs23 on Mapillary', license: 'CC BY-SA 4.0', href: `https://www.mapillary.com/app/?pKey=${id}`, date: 'June 2026' });
+export const VIEWS: View[] = [
+  { id: 'ahuza', name: 'Ahuza, by the square', he: 'רחוב אחוזה', x: 69.3, z: 269.6, y: 1.4, yaw: -110, pitch: -3.6, fov: 54, photo: M('2018214728903270', 'ahuza-2') },
+  { id: 'yad', name: 'Yad LaBanim', he: 'בית יד לבנים', x: 62.9, z: 314.2, y: 1.6, yaw: 158, pitch: 11.5, fov: 54, photo: { src: '/raanana/street/photos/yad-front.webp', ar: 1920 / 1183, crop: 1, by: 'Zeev Stein, Wikimedia Commons', license: 'CC BY-SA 4.0', href: 'https://commons.wikimedia.org/wiki/File:AvneyMoreshet-a69d33ff-Yad_Labanim_House_-_Raanana.jpg', date: 'November 2025' } },
+  { id: 'corner', name: 'Ahuza and Ben Gurion', he: 'אחוזה פינת בן גוריון', x: 100.3, z: 277.6, y: 1.4, yaw: -111, pitch: -3, fov: 54, photo: M('1898351194196294', 'ben-gurion') },
+  { id: 'west', name: 'Ahuza, at Opsterland', he: 'אחוזה פינת אופסטרלנד', x: 4, z: 252.4, y: 1.4, yaw: -111, pitch: -3.2, fov: 54, photo: M('2163038324268397', 'ahuza-1') },
+  { id: 'box', name: 'The box office', he: 'הקופה', x: 62.7, z: 308.5, y: 1.4, yaw: 119, pitch: 3, fov: 54, photo: M('939804672395793', 'yad-side') },
+  { id: 'villas', name: 'Yesod HaMa’ala', he: 'יסוד המעלה', x: -2079, z: 762, yaw: -14, pitch: 3 },
+  { id: 'flats', name: 'Busel', he: 'בוסל', x: -2596, z: 1577, yaw: -21, pitch: 6 },
+  { id: 'keren', name: 'Keren HaYesod', he: 'קרן היסוד', x: -9, z: 226, yaw: 14, pitch: 4 },
+];

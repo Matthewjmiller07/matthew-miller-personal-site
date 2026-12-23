@@ -14,7 +14,7 @@ for(const o of objects){
     families.add(family);
   }
   assert(['Home Shul','Entryway','Kitchen','Living room','Dining room'].includes(o.room));
-  for(const url of [o.url,o.showcase,o.interview].filter(Boolean))assert.equal(new URL(url).protocol,'https:');
+  for(const url of [o.url,o.showcase,o.interview,o.nationalRecord].filter(Boolean))assert.equal(new URL(url).protocol,'https:');
   const dir='public/future-home/'+o.id+'/';
   assert(o.images.length>=2);
   for(const [file,alt] of o.images){
@@ -26,7 +26,7 @@ for(const o of objects){
   assert.equal(glb.readUInt32LE(4),2);
   assert.equal(glb.readUInt32LE(8),glb.length);
   const json=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)));
-  const movingPart={achiza:'Guide',magen:'Shell',yashar:'Sample',yad:'Reel',amud:'BookTilt',kesher:'KesherFlap',sahar:'Shutter',kavua:'PotLift',shomer:'Slider',nitzotz:'InterfaceShield',hadar:'Lid'}[o.id];
+  const movingPart={or:'BatteryPack',siman:'ReminderTab',achiza:'Guide',magen:'Shell',yashar:'Sample',yad:'Reel',amud:'BookTilt',kesher:'KesherFlap',sahar:'Shutter',kavua:'PotLift',shomer:'Slider',nitzotz:'InterfaceShield',hadar:'Lid'}[o.id];
   if(movingPart)assert(json.nodes.some(n=>n.name===movingPart),o.id+' missing '+movingPart);
   assert(json.meshes.length&&json.scenes.length);
   assert(![...json.buffers,...(json.images||[])].some(i=>i.uri));
