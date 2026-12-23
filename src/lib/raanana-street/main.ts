@@ -58,7 +58,10 @@ export async function start(root: HTMLElement) {
 
   // ---- find a street
   const find = $<HTMLInputElement>('.find input'), list = $('.find datalist'), names = new Map<string, number[]>();
-  for (const s of world.city.streets) for (const n of [s[4], s[3]]) if (n && (!names.has(n) || names.get(n)!.length < s[5].length)) names.set(n, s[5]);
+  // Neighbouring towns reuse names, so prefer the piece with the most street of that name within a kilometre, then the longest.
+  const len = (p: number[]) => { let L = 0; for (let i = 0; i + 3 < p.length; i += 2) L += Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]); return L; }, same = new Map<string, { p: number[]; L: number }[]>();
+  for (const s of world.city.streets) for (const n of new Set([s[4], s[3]])) if (n) { if (!same.has(n)) same.set(n, []); same.get(n)!.push({ p: s[5], L: len(s[5]) }); }
+  for (const [n, ps] of same) { let best = -1; for (const a of ps) { let sum = a.L * .01; for (const b of ps) if (Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) < 10000) sum += b.L; if (sum > best) { best = sum; names.set(n, a.p); } } }
   list.append(...[...names.keys()].sort().map((n) => { const o = document.createElement('option'); o.value = n; return o; }));
   const search = () => { const q = find.value.trim().toLowerCase(); if (!q) return; const hit = [...names.keys()].find((n) => n.toLowerCase() === q) ?? [...names.keys()].find((n) => n.toLowerCase().includes(q)); find.setCustomValidity(hit ? '' : 'No street by that name'); if (!hit) { find.reportValidity(); return; } const p = names.get(hit)!, k = Math.max(0, Math.floor(p.length / 4) * 2 - 2), dx = p[k + 2] - p[k], dz = p[k + 3] - p[k + 1]; leave(); S.view = null; cmpBtn.disabled = true; root.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-current', 'false')); place({ x: (p[k] + p[k + 2]) / 20, z: (p[k + 1] + p[k + 3]) / 20, yaw: Math.atan2(-dx, -dz) / rad, pitch: 3 }); find.blur(); };
   $<HTMLFormElement>('.find').onsubmit = (e) => { e.preventDefault(); search(); }; find.oninput = () => { find.setCustomValidity(''); if (names.has(find.value)) search(); };
@@ -85,7 +88,7 @@ export async function start(root: HTMLElement) {
     world.stream(5); world.update(dt, reduce);
     // If the machine is struggling, give up pixels before frames.
     frames++; if (frames > 40) { slow = slow * .95 + raw * .05; const pr = world.renderer.getPixelRatio(); if (slow > .034 && pr > .8 && frames % 45 === 0) { world.renderer.setPixelRatio(Math.max(.8, pr * .82)); fit(); } }
-    if (tick++ % 8 === 0) { drawMap(); const n = tick % 24 === 1 ? world.nearestStreet(cam.position.x, cam.position.z) : null; if (n) { nameHe.textContent = n.s[3]; nameEn.textContent = n.s[4]; } }
+    if (tick++ % 8 === 0) { drawMap(); const n = tick % 24 === 1 ? world.nearestStreet(cam.position.x, cam.position.z) : null; if (n) { nameHe.textContent = n.s[3]; nameEn.textContent = n.s[4]; nameEn.parentElement!.hidden = !n.s[3] && !n.s[4]; } }
   }
   const at = VIEWS.find((v) => `#${v.id}` === location.hash) ?? VIEWS[0]; go(at, new URLSearchParams(location.search).has('compare')); while (world.stream(60) > 6) { say.textContent = 'Building the streets around you'; await new Promise((r) => setTimeout(r)); } fit(); cam.position.y = S.compare ? cam.position.y : eye(); requestAnimationFrame((t) => { prev = t; frame(t); root.classList.add('ready'); });
   (root as any).world = world;
