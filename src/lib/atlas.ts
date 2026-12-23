@@ -73,7 +73,7 @@ const RULES: [RegExp, string][] = [
   [/^\/(929|parasha-sheet)(\/|$)|^\/3d\/(parsha|plagues)$/, 'tanakh'],
   [/^\/(mega-bible|mega-bible\/ki|literary-bible|painted-torah|genealogies|kings-names|kohelet|megamap|bible-maps|psalm-emotions|haftarah-explorer|parsha-art|parsha-explorer|parasha|shnayim|bible-coins|biblical-timelines|graetz|sefaria-memory|my-brothers)$/, 'tanakh'],
   [/^\/(zmanim-widget|3d-print-tools\/leshem-yichud|calendars)(\/|$)/, 'practice'],
-  [/^\/(mega|mega-siddur|siddur|mega-mishnah|mega-maimonides|rambam-sun|yad|omer|zmanim|zmanim-watchface|bracha|kosher-scanner|kashrus-publications|cheese|retzuot|dalet-knot|tefillin-trials|tefillin-trials\/lite|tefillin-trials\/knots|tefillin-violation-tickets|tefillin-violation-tickets\/codebook|jewish-learning-hub|moreh|coffee)$/, 'practice'],
+  [/^\/(mega|mega-siddur|siddur|mega-mishnah|mega-maimonides|mega-maimonides\/quiz|rambam-sun|yad|omer|zmanim|zmanim-watchface|bracha|kosher-scanner|kashrus-publications|cheese|retzuot|dalet-knot|tefillin-trials|tefillin-trials\/lite|tefillin-trials\/knots|tefillin-violation-tickets|tefillin-violation-tickets\/codebook|jewish-learning-hub|moreh|coffee)$/, 'practice'],
   [/^\/(israel|kolnoa|balashon|aptonyms|raanana)(\/|$)/, 'israel'],
   [/^\/(kosher-cafes|imported-foods|tourism-library|oleh-car|kids-in-wartime|lost-in-translation|trees|produce)$/, 'israel'],
   [/^\/(air-quality|arxiv-feed|chess-puzzle|chicago-pulse|crypto-vibes|github-trending|hn-live|iss-now|live-sports|on-this-day|quake-watch|radio-world|sky-above|solar-watch|wiki-pulse|world-pulse|weather|weather-avatar)$/, 'pulse'],
@@ -88,7 +88,7 @@ const RULES: [RegExp, string][] = [
 // Flagships and hubs burn brighter.
 const BRIGHT: Record<string, 2 | 3> = {
   '/daf': 3, '/mega': 3, '/mega-bible': 3, '/mega-talmud': 2, '/mega-siddur': 2, '/mega-mishnah': 2,
-  '/rambam-sun': 2, '/mega-maimonides': 2, '/yad': 2, '/transcriptions': 3, '/search': 2, '/scp': 2, '/sourcesheets': 2,
+  '/rambam-sun': 2, '/mega-maimonides': 2, '/mega-maimonides/quiz': 2, '/yad': 2, '/transcriptions': 3, '/search': 2, '/scp': 2, '/sourcesheets': 2,
   '/rav-asher-weiss': 2, '/parasha': 3, '/painted-torah': 2, '/929': 2, '/genealogies': 2,
   '/produce': 2, '/israel': 3, '/israel/aliyah-ai': 2, '/raanana/street': 3, '/kolnoa': 2, '/world-pulse': 3, '/zmanim': 3, '/siddur': 2, '/art': 2, '/3d': 3,
   '/jewish-home-of-the-future': 3, '/micrography': 2, '/shas-art': 2, '/about': 3, '/projects': 2, '/newsletter': 3, '/writings': 2,
@@ -152,6 +152,7 @@ const KEYWORDS: Record<string, string> = {
   '/jewish-home-of-the-future': 'Jewish home of the future inventions patents design Blender 3D house Judaica Or illuminated electronic mezuzah light guide battery case אור מזוזה Nitzotz smart socket outlet Sabbath mode touch screen sensor ניצוץ שקע חכם שבת Shomer refrigerator magnetic sensor slider שומר מקרר חיישן מגנט שבת Kavua induction cooking adapter קבוע כיריים אינדוקציה מתאם Kesher tefillin strap magnetic fastener קשר תפילין אוחז רצועת תפילין Sahar Shabbat lamp shutter bulb סהר מנורת שבת Hadar lulav etrog esrog Sukkot four species Shabbat שבת סוכות לולב אתרוג פטנטים',
   '/rambam-sun': 'rambam maimonides mishneh torah yesodei hatorah sun earth moon ptolemy astronomy 170 volume diameter שמש רמב״ם',
   '/mega-maimonides': 'rambam mishneh torah',
+  '/mega-maimonides/quiz': 'daily rambam quiz game wordle rambam yomi maimonides mishneh torah streak share gemini רמב״ם יומי חידון',
   '/yad': 'rambam maimonides mishneh torah yad hachazakah mighty hand jev typesafe halakha data art',
   '/mega-talmud': 'gemara bavli shas daf yomi',
   '/mega-bible': 'tanach tanakh chumash torah neviim ketuvim',
