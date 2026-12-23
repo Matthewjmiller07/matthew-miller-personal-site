@@ -5,7 +5,7 @@ export function setupInspector(items, on, visit) {
   const body = el('.cab-body'), info = el('#info'), detail = el('#detail');
   const input = el('input'), filter = el('select'), results = [...el('.results').children];
   const stage = el('#object-stage'), orbit = el('#orbit'), status = el('#loading');
-  let limit = 12, active, viewer, request = 0, savedScroll = 0;
+  let limit = 12, active, viewer, request = 0, savedScroll = 0, modelReady = false;
   function filterList() {
     const query = input.value.toLowerCase().trim();
     let count = 0;
@@ -20,6 +20,7 @@ export function setupInspector(items, on, visit) {
   }
   function clear() {
     request++;
+    modelReady = false;
     viewer?.clear();
     info.replaceChildren();
   }
@@ -45,7 +46,7 @@ export function setupInspector(items, on, visit) {
     image.hidden = false;
     stage.hidden = true;
     detail.classList.add('photos');
-    el('.spin').hidden = false;
+    el('.spin').hidden = !modelReady;
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
     body.scrollTop = 0;
   }
@@ -100,10 +101,13 @@ export function setupInspector(items, on, visit) {
       scene.userData.hadar = id === 'hadar';
       scene.userData.context = Boolean(item.contextModel);
       viewer.mount(scene);
+      modelReady = true;
+      if(detail.classList.contains('photos')) el('.spin').hidden = false;
       status.hidden=true;
       el('.actions').hidden=false;
     } catch(error) {
       if(token!==request)return;
+      modelReady = false;
       console.warn('3D inspection unavailable',error);
       photo(0);
       el('.spin').hidden=true;
@@ -126,7 +130,7 @@ export function setupInspector(items, on, visit) {
     const b=e.target.closest('button');
     if(!b)return;
     if(b.matches('.visit')){dialog.close();visit(active.room,active.id)}
-    else if(b.matches('.spin'))spin();
+    else if(b.matches('.spin')&&modelReady)spin();
     else if(b.matches('.thumbs button'))photo([...b.parentElement.children].indexOf(b));
   });
   on(el('#reset'),'click',()=>{viewer.reset();labelControl(false)});
