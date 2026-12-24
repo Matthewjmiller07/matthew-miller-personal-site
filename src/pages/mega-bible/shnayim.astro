@@ -1,0 +1,734 @@
+---
+// Shnayim mikra mode of the Mega Bible: the week's parsha twice in Hebrew and once in Targum, a few
+// verses at a time. Aliyot and the weekly schedule come from src/data/shnayim.json
+// (scripts/shnayim/build-data.mjs); texts are fetched from Sefaria by chapter; insights are the
+// Mega Bible's own notes (Supabase literary_bible) plus words that occur once in Tanakh.
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  title="Shnayim Mikra — Mega Bible"
+  description="Shnayim mikra v'echad targum, a few verses at a time: this week's parsha twice in Hebrew and once in Onkelos, with Rashi if you want him, and a running count of what's left."
+  noTransitions
+>
+  <link slot="head" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@500;600&family=David+Libre:wght@400;700&family=Noto+Rashi+Hebrew:wght@400;600&family=Noto+Sans+Hebrew:wght@400;600&display=swap" />
+
+  <div class="sm" id="sm" data-theme="night">
+    <header class="sm-head">
+      <div class="sm-row sm-top">
+        <a class="sm-back" href="/mega-bible" aria-label="Back to the Mega Bible"><span aria-hidden="true">←</span> <span class="sm-wide">Mega Bible</span></a>
+        <select id="smParsha" class="sm-parsha" aria-label="Parsha"></select>
+        <div class="sm-tools">
+          <button type="button" id="smShare" class="sm-btn">Share</button>
+          <button type="button" id="smAa" class="sm-btn" aria-label="Font and display settings">Aa</button>
+        </div>
+      </div>
+      <div class="sm-row sm-aliya">
+        <button type="button" id="smPrevA" class="sm-arrow" aria-label="Previous aliyah">‹</button>
+        <div class="sm-aliya-name" aria-live="polite">
+          <strong id="smAliya"></strong>
+          <span id="smRange"></span>
+        </div>
+        <button type="button" id="smNextA" class="sm-arrow" aria-label="Next aliyah">›</button>
+      </div>
+      <div class="sm-segs" id="smSegs" role="group" aria-label="Aliyot"></div>
+      <div class="sm-row sm-counts">
+        <span id="smCountA"></span>
+        <span id="smCountP"></span>
+      </div>
+    </header>
+
+    <main class="sm-scroll" id="smScroll" tabindex="-1">
+      <div class="sm-wrap">
+        <div class="sm-opts">
+          <div class="sm-group" role="group" aria-label="Verses at a time" id="smN">
+            <span class="sm-label">Verses</span>
+            <button type="button" data-n="1">1</button><button type="button" data-n="3">3</button><button type="button" data-n="5">5</button><button type="button" data-n="10">10</button><button type="button" data-n="0">Aliyah</button>
+          </div>
+          <div class="sm-group" role="group" aria-label="Show" id="smLayers">
+            <span class="sm-label">Show</span>
+            <button type="button" data-k="targum">Targum</button><button type="button" data-k="rashi">Rashi</button><button type="button" data-k="en">English</button><button type="button" data-k="insights">Insights</button>
+          </div>
+        </div>
+        <div id="smText"></div>
+        <p class="sm-pace" id="smPace"></p>
+      </div>
+    </main>
+
+    <footer class="sm-foot">
+      <button type="button" id="smBack" class="sm-btn">Back</button>
+      <button type="button" id="smDone" class="sm-done"></button>
+    </footer>
+
+    <dialog id="smSettings" class="sm-dlg" aria-labelledby="smSetH">
+      <div class="sm-dlg-head"><h2 id="smSetH">Display</h2><button type="button" class="sm-x" data-close aria-label="Close">×</button></div>
+      <p class="sm-sample" id="smSample" dir="rtl" lang="he">וַיְחִ֤י יַעֲקֹב֙ בְּאֶ֣רֶץ מִצְרַ֔יִם</p>
+      <div class="sm-field">
+        <label for="smSize">Size</label>
+        <div class="sm-size"><button type="button" class="sm-btn" id="smSmaller" aria-label="Smaller text">A−</button><input id="smSize" type="range" min="16" max="56" step="2" /><button type="button" class="sm-btn" id="smBigger" aria-label="Bigger text">A+</button></div>
+      </div>
+      <div class="sm-field"><span class="sm-flabel">Font</span><div class="sm-fonts" id="smFonts" role="group" aria-label="Font"></div></div>
+      <div class="sm-field"><label for="smSecond">Second reading</label>
+        <select id="smSecond"><option value="full">Print the verse again</option><option value="plain">Again, without vowels or trop</option><option value="none">Don't print it, I'll repeat it</option></select></div>
+      <div class="sm-field"><label for="smRashiFont">Rashi in</label>
+        <select id="smRashiFont"><option value="same">Regular letters</option><option value="rashi">Rashi script</option></select></div>
+      <div class="sm-field"><label for="smTheme">Background</label>
+        <select id="smTheme"><option value="night">Night</option><option value="parchment">Parchment</option></select></div>
+      <div class="sm-field"><label for="smPlace">Weekly reading</label>
+        <select id="smPlace"><option value="il">Israel</option><option value="dia">Diaspora</option></select></div>
+      <button type="button" class="sm-link" id="smReset">Clear my progress in this parsha</button>
+    </dialog>
+
+    <dialog id="smShareDlg" class="sm-dlg" aria-labelledby="smShH">
+      <div class="sm-dlg-head"><h2 id="smShH">Share</h2><button type="button" class="sm-x" data-close aria-label="Close">×</button></div>
+      <div class="sm-group sm-what" id="smWhat" role="group" aria-label="What to share"></div>
+      <pre class="sm-preview" id="smPreview" dir="auto"></pre>
+      <div class="sm-share-btns">
+        <a class="sm-btn" id="smWa" target="_blank" rel="noopener">WhatsApp</a>
+        <button type="button" class="sm-btn" id="smCopy">Copy text</button>
+        <button type="button" class="sm-btn" id="smCopyLink">Copy link</button>
+        <button type="button" class="sm-btn" id="smImg">Image</button>
+        <button type="button" class="sm-btn" id="smNative" hidden>More…</button>
+      </div>
+      <p class="sm-said" id="smSaid" role="status"></p>
+    </dialog>
+  </div>
+</Layout>
+
+<style is:global>
+body:has(.sm) { overflow:hidden !important; }
+.sm {
+  --bg:#0c0b09; --surface:#141210; --surface2:#1f1c16; --line:rgba(201,162,87,.18); --line2:rgba(201,162,87,.42);
+  --text:#f0e2c4; --text2:#cdbb95; --muted:#a39270; --gold:#d3ad63; --on-gold:#14110b; --teal:#8fcab8; --mark:rgba(211,173,99,.2);
+  --heb:'Frank Ruhl Libre','Noto Serif Hebrew',serif; --size:28px;
+  --display:'Cormorant Garamond',Georgia,serif; --ui:Inter,system-ui,sans-serif;
+  position:fixed; inset:0; z-index:60; display:flex; flex-direction:column; background:var(--bg); color:var(--text); font-family:var(--ui); font-size:15px;
+}
+.sm[data-theme="parchment"] {
+  --bg:#f8f1e1; --surface:#f1e7d0; --surface2:#e8dbbe; --line:rgba(110,78,20,.2); --line2:rgba(110,78,20,.45);
+  --text:#271e10; --text2:#4d3f28; --muted:#6f5d3c; --gold:#7d5810; --on-gold:#fffaf0; --teal:#1d6253; --mark:rgba(176,125,30,.2);
+}
+.sm button, .sm select { font:inherit; color:inherit; cursor:pointer; }
+.sm :focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+#sm .sm-scroll:focus { outline:none; }
+#sm .sm-head { flex:none; background:var(--surface); border-bottom:1px solid var(--line2); padding:.45rem max(.8rem,calc((100vw - 46rem)/2)) .5rem; }
+#sm .sm-row { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+#sm .sm-back { color:var(--muted); text-decoration:none; padding:.5rem .3rem .5rem 0; white-space:nowrap; flex:1; }
+#sm .sm-back:hover { color:var(--gold); }
+#sm .sm-parsha { background:transparent; border:0; font-family:var(--display) !important; font-size:1.35rem !important; font-weight:600; text-align:center; text-align-last:center; min-width:0; max-width:52vw; padding:.2rem; color:var(--gold) !important; }
+/* global.css colours text by tag under .dark; take it back so both themes hold */
+#sm { color:var(--text); }
+#sm :is(p, h2, div, span, label, summary, small, article, details, bdi, button, select) { color:inherit; }
+#sm .sm-parsha option, #sm .sm-field option { background:var(--surface); color:var(--text); }
+#sm .sm-tools { display:flex; gap:.4rem; flex:1; justify-content:flex-end; }
+#sm .sm-btn { background:var(--surface2); border:1px solid var(--line); border-radius:8px; min-height:40px; padding:.35rem .75rem; text-decoration:none; color:var(--text) !important; display:inline-flex; align-items:center; justify-content:center; }
+#sm .sm-btn:hover { border-color:var(--gold); }
+#sm .sm-btn:disabled, #sm .sm-arrow:disabled { opacity:.3; cursor:default; }
+#sm .sm-aliya { margin:.15rem 0 .4rem; }
+#sm .sm-arrow { width:52px; height:44px; border:1px solid var(--line2); border-radius:10px; background:var(--surface2); font-size:1.7rem !important; line-height:1; padding-bottom:.2rem; color:var(--gold) !important; }
+#sm .sm-arrow:not(:disabled):hover { background:var(--gold); color:var(--on-gold) !important; }
+#sm .sm-aliya-name { text-align:center; line-height:1.3; }
+#sm .sm-aliya-name strong { display:block; font-weight:600; font-size:1.05rem; }
+#sm .sm-aliya-name span { color:var(--muted); font-size:.85rem; }
+#sm .sm-segs { display:flex; gap:4px; }
+#sm .sm-segs button { flex:1 1 0; min-width:14px; border:0; background:none; padding:7px 0; }
+#sm .sm-segs i { display:block; height:7px; border-radius:4px; background:var(--surface2); box-shadow:inset 0 0 0 1px var(--line); overflow:hidden; }
+#sm .sm-segs i b { display:block; height:100%; background:var(--gold); transition:width .25s; }
+#sm .sm-segs button[aria-current="true"] i { box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--gold); }
+#sm .sm-counts { font-size:.85rem; color:var(--text2); font-variant-numeric:tabular-nums; }
+#sm .sm-counts b { color:var(--gold); font-weight:600; }
+#sm .sm-scroll { flex:1; overflow-y:auto; overscroll-behavior:contain; }
+#sm .sm-wrap { max-width:46rem; margin:0 auto; padding:.9rem 1rem 2.5rem; }
+#sm .sm-opts { display:flex; flex-wrap:wrap; gap:.55rem 1.4rem; margin-bottom:.6rem; }
+#sm .sm-group { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; }
+#sm .sm-label { color:var(--muted); font-size:.82rem; min-width:3.1rem; }
+#sm .sm-group button { border:1px solid var(--line); background:transparent; border-radius:99px; min-height:36px; min-width:38px; padding:.2rem .7rem; font-size:.88rem !important; color:var(--text2); }
+#sm .sm-group button[aria-pressed="true"] { background:var(--gold); border-color:var(--gold); color:var(--on-gold); font-weight:600; }
+#sm .sm-v { padding:1.1rem 0 1.2rem; border-bottom:1px solid var(--line); }
+#sm .sm-v:last-child { border-bottom:0; }
+#sm .sm-vhead { display:flex; justify-content:space-between; align-items:center; margin-bottom:.2rem; }
+#sm .sm-vhead button { border:0; background:none; color:var(--muted); font-size:.86rem !important; min-height:36px; padding:.2rem .3rem; }
+#sm .sm-vhead button:hover { color:var(--gold); }
+#sm .sm-tick { font-variant-numeric:tabular-nums; }
+#sm .sm-v.is-done .sm-tick { color:var(--gold); }
+#sm .sm-he { font-family:var(--heb); font-size:var(--size); line-height:1.75; margin:0; text-align:right; }
+#sm .sm-he.second { color:var(--text2); margin-top:.3rem; }
+#sm .sm-he mark { background:none; color:inherit; border-bottom:2px dotted var(--gold); }
+#sm .sm-targum { font-family:var(--heb); font-size:calc(var(--size)*.84); line-height:1.75; color:var(--teal); margin:.45rem 0 0; text-align:right; }
+#sm .sm-en { font-family:var(--display); font-size:calc(.72rem + var(--size)*.3); line-height:1.5; color:var(--text2); margin:.55rem 0 0; }
+#sm .sm-rashi { margin:.8rem 0 0; padding:.6rem .9rem; background:var(--surface); border-radius:10px; font-family:var(--heb); font-size:calc(var(--size)*.68); line-height:1.75; text-align:right; color:var(--text2); }
+#sm .sm-rashi p { margin:0 0 .4rem; } #sm .sm-rashi p:last-child { margin:0; }
+#sm .sm-rashi b { color:var(--text); }
+#sm .sm-rashi small { display:block; font-family:var(--ui); font-size:.8rem; color:var(--muted); }
+#sm .sm-rashi .en { font-family:var(--display); font-size:1.08rem; line-height:1.45; text-align:left; direction:ltr; }
+#sm[data-rashi="rashi"] .sm-rashi p:not(.en) { font-family:'Noto Rashi Hebrew',var(--heb); }
+#sm .sm-ins { margin:.8rem 0 0; padding:.55rem .8rem; background:var(--mark); border-radius:10px; font-size:.93rem; line-height:1.5; }
+#sm .sm-ins summary { cursor:pointer; list-style:none; } #sm .sm-ins summary::-webkit-details-marker { display:none; }
+#sm .sm-ins strong { color:var(--gold); font-weight:600; }
+#sm .sm-ins bdi { font-family:var(--heb); font-size:1.12em; }
+#sm .sm-ins p { margin:.45rem 0 0; white-space:pre-line; }
+#sm .sm-ins .src { color:var(--muted); font-size:.84rem; }
+#sm .sm-ins .acts { display:flex; gap:1rem; }
+#sm .sm-ins .acts > * { border:0; background:none; padding:.3rem 0; color:var(--gold); text-decoration:underline; font-size:.88rem !important; }
+#sm .sm-pace { color:var(--muted); font-size:.88rem; text-align:center; margin:1rem 0 0; }
+#sm .sm-note { background:var(--surface); border:1px solid var(--line2); border-radius:10px; padding:.7rem .9rem; margin:.6rem 0; }
+#sm .sm-end { text-align:center; padding:2.4rem 0; }
+#sm .sm-end h2 { font-family:var(--heb); font-size:2.6rem; color:var(--gold); margin:0 0 .4rem; font-weight:700; }
+#sm .sm-end p { margin:.3rem 0 1.1rem; color:var(--text2); }
+#sm .sm-foot { flex:none; display:flex; gap:.6rem; padding:.6rem max(.8rem,calc((100vw - 46rem)/2)) calc(.6rem + env(safe-area-inset-bottom)); background:var(--surface); border-top:1px solid var(--line2); }
+#sm .sm-done { flex:1; min-height:50px; border:0; border-radius:10px; background:var(--gold); color:var(--on-gold) !important; font-weight:600 !important; font-size:1.02rem !important; }
+#sm .sm-done:hover { filter:brightness(1.08); }
+#sm .sm-dlg { width:min(27rem,calc(100vw - 1.6rem)); max-height:88vh; overflow:auto; margin:auto; background:var(--surface); color:var(--text); border:1px solid var(--line2); border-radius:14px; padding:1rem 1.1rem 1.2rem; }
+#sm .sm-dlg::backdrop { background:rgba(0,0,0,.6); }
+#sm .sm-dlg-head { display:flex; justify-content:space-between; align-items:center; }
+#sm .sm-dlg h2 { margin:0; font-family:var(--display); font-size:1.5rem; font-weight:600; }
+#sm .sm-x { border:0; background:none; font-size:1.6rem !important; width:44px; height:44px; margin-right:-.6rem; }
+#sm .sm-sample { font-family:var(--heb); font-size:var(--size); line-height:1.7; text-align:center; margin:.2rem 0 .8rem; overflow-wrap:anywhere; }
+#sm .sm-field { display:grid; grid-template-columns:6.6rem minmax(0,1fr); gap:.6rem; align-items:center; margin:.6rem 0; font-size:.92rem; }
+#sm .sm-field label, #sm .sm-flabel { color:var(--muted); }
+#sm .sm-field select { background:var(--surface2); border:1px solid var(--line); border-radius:8px; min-height:42px; padding:.3rem .5rem; width:100%; }
+#sm .sm-size { display:flex; gap:.5rem; align-items:center; } #sm .sm-size input { flex:1 1 0; width:0; min-width:0; accent-color:var(--gold); }
+#sm .sm-fonts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem; }
+#sm .sm-fonts button { border:1px solid var(--line); border-radius:8px; background:var(--surface2); padding:.35rem; line-height:1.25; }
+#sm .sm-fonts button span { display:block; font-size:1.25rem; } #sm .sm-fonts button small { font-family:var(--ui); color:var(--muted); font-size:.76rem; }
+#sm .sm-fonts button[aria-pressed="true"] { border-color:var(--gold); box-shadow:inset 0 0 0 1px var(--gold); }
+#sm .sm-link { border:0; background:none; color:var(--muted) !important; text-decoration:underline; padding:.6rem 0; font-size:.88rem !important; }
+#sm .sm-what { margin:.3rem 0 .7rem; }
+#sm .sm-preview { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--bg); border-radius:10px; padding:.8rem; font-family:var(--heb); font-size:1.05rem; line-height:1.55; max-height:38vh; overflow:auto; margin:0 0 .8rem; }
+#sm .sm-share-btns { display:flex; flex-wrap:wrap; gap:.45rem; } #sm .sm-share-btns > * { flex:1 1 auto; }
+#sm .sm-said { min-height:1.3rem; margin:.6rem 0 0; color:var(--gold); font-size:.88rem; }
+@media (max-width:560px) { #sm .sm-group button { padding:.2rem .55rem; } #sm .sm-label { min-width:2.7rem; } #sm .sm-wide { display:none; } #sm .sm-back { font-size:1.3rem; } }
+@media (prefers-reduced-motion:reduce) { .sm-segs i b { transition:none; } }
+</style>
+
+<script>
+import DATA from '../../data/shnayim.json';
+
+type Row = Record<string, any>;
+type Insight = { words: string; label: string; text: string; src: string; url: string };
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const root = $('sm');
+const ORD = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh'];
+const ORD_HE = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שביעי'];
+const FONTS: Record<string, [string, string]> = {
+  frank: ['Frank Ruhl', "'Frank Ruhl Libre','Noto Serif Hebrew',serif"],
+  noto: ['Noto Serif', "'Noto Serif Hebrew',serif"],
+  david: ['David', "'David Libre','Noto Serif Hebrew',serif"],
+  sans: ['Noto Sans', "'Noto Sans Hebrew',sans-serif"],
+};
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+// ── Saved state ────────────────────────────────────────────────────────────
+function read(key: string): any { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } }
+function save(key: string, v: any) { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode */ } }
+
+const inIsrael = /Jerusalem|Tel_Aviv/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+const prefs = {
+  n: 3, targum: true, rashi: false, en: false, insights: true, second: 'full', font: 'frank', size: 28,
+  rashiFont: 'same', theme: 'night', place: inIsrael ? 'il' : 'dia', ...(read('snm-prefs') || {}),
+};
+if (!FONTS[prefs.font]) prefs.font = 'frank';
+const savePrefs = () => save('snm-prefs', prefs);
+
+// ── The Torah as one run of verses: 0 … 5845 ───────────────────────────────
+const bookStart: number[] = [];
+const refs: [number, number, number][] = [];
+const flat = new Map<string, number>();
+DATA.chapters.forEach((chs, b) => {
+  bookStart.push(refs.length);
+  chs.forEach((len, c) => { for (let v = 1; v <= len; v++) { flat.set(`${b}:${c + 1}:${v}`, refs.length); refs.push([b, c + 1, v]); } });
+});
+const PARSHIYOT = DATA.parshiyot.map((p) => {
+  const aliyot = p.aliyot.map(([a, z]) => [flat.get(`${p.book}:${a}`)!, flat.get(`${p.book}:${z}`)!] as [number, number]);
+  return { ...p, aliyot, from: aliyot[0][0], to: aliyot[6][1] };
+});
+const cv = (i: number) => `${refs[i][1]}:${refs[i][2]}`;
+function range(a: number, z: number) {
+  if (a === z) return cv(a);
+  return refs[a][1] === refs[z][1] ? `${cv(a)}–${refs[z][2]}` : `${cv(a)}–${cv(z)}`;
+}
+const fullRef = (a: number, z: number) => `${DATA.books[refs[a][0]]} ${range(a, z)}`;
+
+// Read verses: flat index → day it was read. A year on, the same parsha starts fresh.
+const DAY = 864e5, today = Math.floor(Date.now() / DAY);
+const done: Record<string, number> = {};
+for (const [k, d] of Object.entries((read('snm-read') || {}) as Record<string, number>)) if (today - d < 200) done[k] = d;
+const isDone = (i: number) => done[i] !== undefined;
+function countDone(a: number, z: number) { let n = 0; for (let i = a; i <= z; i++) if (isDone(i)) n++; return n; }
+function mark(a: number, z: number, on = true) {
+  for (let i = a; i <= z; i++) { if (on) done[i] = today; else delete done[i]; }
+  save('snm-read', done);
+}
+
+// ── This week's parsha ─────────────────────────────────────────────────────
+function weekIndex() {
+  const [y, m, d] = DATA.start.split('-').map(Number);
+  const now = new Date();
+  const days = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(y, m - 1, d)) / DAY);
+  return Math.max(0, Math.ceil(days / 7));
+}
+function thisWeek(): number {
+  const list = (DATA.schedule as Record<string, number[]>)[prefs.place];
+  for (let i = weekIndex(), held = false; i < list.length; i++, held = true) {
+    if (list[i] >= 0) return held && list[i] === 0 ? 53 : list[i]; // the week before Bereshit is V'Zot HaBerachah
+  }
+  return 0;
+}
+
+// ── Position ───────────────────────────────────────────────────────────────
+let P = 0, A = 0, at = 0, ended = false;
+const parsha = () => PARSHIYOT[P];
+const aliya = () => parsha().aliyot[A];
+const chunkEnd = () => (prefs.n ? Math.min(at + prefs.n - 1, aliya()[1]) : aliya()[1]);
+function firstUnread([a, z]: [number, number]) {
+  if (!prefs.n) return a;
+  for (let i = a; i <= z; i++) if (!isDone(i)) return i;
+  return a;
+}
+function openParsha(p: number) {
+  P = p;
+  const open = parsha().aliyot.findIndex(([a, z]) => countDone(a, z) < z - a + 1);
+  A = open < 0 ? 0 : open;
+  at = firstUnread(aliya());
+}
+function goAliya(i: number) { if (i < 0 || i > 6) return; ended = false; A = i; at = firstUnread(aliya()); show(true); }
+
+function linkFor(kind: string, v?: number) {
+  const q = new URLSearchParams({ parsha: parsha().name });
+  if (kind !== 'progress') q.set('aliya', String(A + 1));
+  if (v !== undefined) q.set('v', cv(v));
+  if (kind === 'verses') q.set('n', String(prefs.n));
+  if (kind !== 'progress' && prefs.rashi) q.set('rashi', '1');
+  return `${location.origin}/mega-bible/shnayim?${q.toString().replace(/%3A/g, ':')}`;
+}
+
+// ── Texts (Sefaria, one request per chapter, kept in the browser's cache) ──
+const strip = (html: string, keepBold = false) => {
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  t.content.querySelectorAll('sup, i.footnote, .mam-spi-pe, .mam-spi-samekh').forEach((x) => x.remove());
+  t.content.querySelectorAll('br').forEach((x) => x.replaceWith(' '));
+  if (keepBold) t.content.querySelectorAll('b, strong').forEach((x) => { x.prepend('\u0001'); x.append('\u0002'); });
+  return (t.content.textContent || '').replace(/[\u2009\u200a]/g, '').replace(/\s+/g, ' ').trim();
+};
+const bold = (s: string) => esc(s).replace(/\u0001/g, '<b>').replace(/\u0002/g, '</b>');
+const chapters = new Map<string, Promise<{ he: any[]; en: any[] }>>();
+async function getJson(url: string) {
+  let cache: Cache | null = null;
+  try { cache = await caches.open('snm-texts'); const hit = await cache.match(url); if (hit) return await hit.json(); } catch { cache = null; }
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(String(r.status));
+  const copy = r.clone(), j = await r.json();
+  if (j.error) throw new Error(j.error);
+  cache?.put(url, copy).catch(() => {});
+  return j;
+}
+function chapter(kind: '' | 'Onkelos_' | 'Rashi_on_', b: number, c: number) {
+  const key = `${kind}${DATA.books[b]}.${c}`;
+  if (!chapters.has(key)) {
+    const p = getJson(`https://www.sefaria.org/api/texts/${key}?context=0&pad=0&commentary=0`)
+      .then((j) => ({ he: [].concat(j.he || []), en: [].concat(j.text || []) }));
+    p.catch(() => chapters.delete(key));
+    chapters.set(key, p);
+  }
+  return chapters.get(key)!;
+}
+let backup: Promise<string[][]> | null = null; // the site's own copy of the Torah, if Sefaria can't be reached
+const localTorah = () => (backup ??= fetch('/data/tanakh-verses-torah.json').then((r) => r.json()).then((j) => j.verses));
+
+type Verse = { i: number; he: string; en: string; targum: string | null; rashi: { he: string[]; en: string[] } | null };
+async function verse(i: number): Promise<Verse> {
+  const [b, c, v] = refs[i];
+  const [t, o, r] = await Promise.all([
+    chapter('', b, c).then((x) => ({ he: strip(x.he[v - 1] || ''), en: strip(x.en[v - 1] || '') }))
+      .catch(() => localTorah().then((all) => ({ he: all[i][3], en: all[i][4] }))),
+    prefs.targum ? chapter('Onkelos_', b, c).then((x) => strip(x.he[v - 1] || '')).catch(() => null) : '',
+    prefs.rashi ? chapter('Rashi_on_', b, c).then((x) => {
+      const list = (s: any) => ([] as string[]).concat(s || []).map((y) => strip(y, true)).filter(Boolean);
+      return { he: list(x.he[v - 1]), en: list(x.en[v - 1]) };
+    }).catch(() => null) : { he: [], en: [] },
+  ]);
+  return { i, ...t, targum: o, rashi: r };
+}
+
+// ── Insights ───────────────────────────────────────────────────────────────
+const SB = import.meta.env.PUBLIC_SUPABASE_URL, KEY = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
+const DEVICES: Record<string, string> = {
+  hendiadys: 'Two words joined by “and” that mean one thing.', synecdoche: 'A part named for the whole, or the whole for a part.',
+  merism: 'Two extremes that stand for everything between them.', wordplay: 'The words echo each other in sound.',
+  'waw-explicativum': 'Here the vav means “that is,” not “and.”', metaphor: 'A figure of speech, not meant literally.',
+  euphemism: 'A gentler expression in place of a blunt one.', metonymy: 'A thing named by something closely tied to it.',
+  sarcasm: 'Said with an edge: the words mean the reverse.', melitza: 'An elevated, poetic turn of phrase.',
+};
+const rowsFor = new Map<number, Promise<Row[]>>();
+function bookRows(b: number) {
+  if (!rowsFor.has(b)) rowsFor.set(b, !SB || !KEY ? Promise.resolve([]) : fetch(
+    `${SB}/rest/v1/literary_bible?select=chapter,verse,device,words,sources,urls,notes,my_comments,book_paper,book_notes&order=id&book=eq.${DATA.books[b]}`,
+    { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } }).then((r) => (r.ok ? r.json() : [])).catch(() => []));
+  return rowsFor.get(b)!;
+}
+let hapaxP: Promise<Record<string, [string, string][]>> | null = null;
+const hapax = () => (hapaxP ??= fetch('/data/shnayim-hapax.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
+const plainHtml = (s: string) => strip(s.replace(/<br\s*\/?>/gi, '\u0003').replace(/\n/g, '\u0003')).replace(/\s*\u0003\s*/g, '\n').trim();
+const PER_ALIYA = 4;
+/** At most four per aliyah and one per verse: written notes first, then named devices, then one-time words. */
+async function insightsFor([a, z]: [number, number]): Promise<Map<number, Insight>> {
+  const b = refs[a][0];
+  const [rows, hx] = await Promise.all([bookRows(b), hapax()]);
+  const found: { i: number; rank: number; ins: Insight }[] = [];
+  for (const r of rows) {
+    const i = flat.get(`${b}:${r.chapter}:${r.verse}`);
+    if (i === undefined || i < a || i > z) continue;
+    const device = (r.device || '').trim();
+    if (device === 'hapax') continue; // told more simply below
+    const text = plainHtml(r.my_comments || r.notes || r.book_notes || '');
+    if (/^(correction|connect to|todo)\b/i.test(text) || (!text && !DEVICES[device])) continue;
+    const label = !device || device === 'commentary' ? 'Note' : device[0].toUpperCase() + device.slice(1);
+    const url = String(r.urls || '').split(/[;,]\s*(?=http)|\s+/)[0];
+    found.push({ i, rank: text ? 0 : 1, ins: {
+      words: strip(r.words || ''), label, text: text || DEVICES[device],
+      src: plainHtml(r.sources || r.book_paper || '').replace(/https?:\S+/g, '').trim(), url: /^https?:\/\//.test(url) ? url : '' } });
+  }
+  for (let i = a; i <= z; i++) for (const [w, gloss] of hx[refs[i].join(':')] || []) {
+    found.push({ i, rank: 2, ins: { words: w, label: 'Only here', text: `This word appears once in all of Tanakh. Strong’s dictionary: “${gloss}.”`, src: '', url: '' } });
+  }
+  const out = new Map<number, Insight>();
+  for (const f of found.sort((x, y) => x.rank - y.rank || x.i - y.i)) if (out.size < PER_ALIYA && !out.has(f.i)) out.set(f.i, f.ins);
+  return out;
+}
+
+// ── Hebrew helpers ─────────────────────────────────────────────────────────
+const noTrop = (s: string) => s.replace(/[\u0591-\u05AF\u05BD\u05C0\u034F]/g, '').replace(/\s+/g, ' ').trim();
+const noVowels = (s: string) => s.replace(/[\u0591-\u05BD\u05BF-\u05C2\u05C4\u05C5\u05C7\u034F]/g, '').replace(/\s+/g, ' ').trim();
+const bare = (s: string) => noVowels(s).replace(/[^א-ת]/g, '').replace(/[וי]/g, '');
+/** The verse with the insight's words underlined, if they can be found in it. */
+function withMark(text: string, words: string) {
+  const parts = text.split(/([\s־]+)/), keys = parts.map(bare);
+  const want = words.split(/[\s־]+/).map(bare).filter(Boolean);
+  const idx = parts.map((_, k) => k).filter((k) => keys[k]);
+  for (let s = 0; want.length && s + want.length <= idx.length; s++) {
+    if (!want.every((w, k) => keys[idx[s + k]] === w)) continue;
+    const [f, l] = [idx[s], idx[s + want.length - 1]];
+    return `${esc(parts.slice(0, f).join(''))}<mark>${esc(parts.slice(f, l + 1).join(''))}</mark>${esc(parts.slice(l + 1).join(''))}`;
+  }
+  return esc(text);
+}
+
+// ── Drawing ────────────────────────────────────────────────────────────────
+function insightHtml(x: Insight, i: number) {
+  const [b, c, v] = refs[i];
+  const long = x.text.length > 150;
+  const lead = long ? `${x.text.slice(0, 130).replace(/\s+\S*$/, '')}…` : x.text;
+  const rest = `${x.src ? `<p class="src">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.src)}</a>` : esc(x.src)}</p>` : ''}
+    <div class="acts"><button type="button" data-share-ins="${i}">Share this</button><a href="/mega-bible?book=${DATA.books[b]}&chapter=${c}&verse=${v}">Open in the Mega Bible</a></div>`;
+  return `<details class="sm-ins"><summary><strong>${esc(x.label)}</strong>${x.words ? ` · <bdi lang="he">${esc(noTrop(x.words))}</bdi>` : ''} · <span dir="auto">${esc(lead)}</span></summary>${long ? `<p dir="auto">${esc(x.text)}</p>` : ''}${rest}</details>`;
+}
+function verseHtml(d: Verse, x?: Insight) {
+  const h = [`<div class="sm-vhead"><button type="button" class="sm-tick" data-tick="${d.i}" aria-pressed="${isDone(d.i)}">${isDone(d.i) ? '✓ ' : ''}${cv(d.i)}</button><button type="button" data-share-v="${d.i}" aria-label="Share ${cv(d.i)}">Share</button></div>`];
+  h.push(`<p class="sm-he" dir="rtl" lang="he">${x ? withMark(d.he, x.words) : esc(d.he)}</p>`);
+  if (prefs.second !== 'none') h.push(`<p class="sm-he second" dir="rtl" lang="he">${esc(prefs.second === 'plain' ? noVowels(d.he) : d.he)}</p>`);
+  if (prefs.targum) h.push(d.targum === null ? '<p class="sm-note">The Targum didn’t load. <button type="button" class="sm-link" data-retry>Try again</button></p>' : `<p class="sm-targum" dir="rtl" lang="arc">${esc(d.targum)}</p>`);
+  if (prefs.en) h.push(`<p class="sm-en" lang="en">${esc(d.en)}</p>`);
+  if (prefs.rashi) {
+    if (!d.rashi) h.push('<p class="sm-note">Rashi didn’t load. <button type="button" class="sm-link" data-retry>Try again</button></p>');
+    else if (d.rashi.he.length) h.push(`<div class="sm-rashi" dir="rtl" lang="he"><small>רש״י</small>${d.rashi.he.map((r, k) => `<p>${bold(r)}</p>${prefs.en && d.rashi!.en[k] ? `<p class="en" lang="en">${bold(d.rashi!.en[k])}</p>` : ''}`).join('')}</div>`);
+  }
+  if (x) h.push(insightHtml(x, d.i));
+  return h.join('');
+}
+
+function drawChrome() {
+  const p = parsha(), [a, z] = aliya();
+  $<HTMLSelectElement>('smParsha').value = String(P);
+  $('smAliya').textContent = `${ORD[A]} aliyah · ${ORD_HE[A]}`;
+  $('smRange').textContent = fullRef(a, z);
+  $<HTMLButtonElement>('smPrevA').disabled = A === 0;
+  $<HTMLButtonElement>('smNextA').disabled = A === 6;
+  $('smSegs').innerHTML = p.aliyot.map(([s, e], i) => {
+    const n = countDone(s, e), of = e - s + 1;
+    return `<button type="button" data-a="${i}" style="flex-grow:${of}" aria-current="${i === A}" aria-label="${ORD[i]} aliyah, ${n} of ${plural(of, 'verse')} read"><i><b style="width:${(100 * n) / of}%"></b></i></button>`;
+  }).join('');
+  const line = (s: number, e: number) => {
+    const n = countDone(s, e), left = e - s + 1 - n;
+    return left ? `${n}/${e - s + 1} · <b>${left} left</b>` : '<b>done ✓</b>';
+  };
+  $('smCountA').innerHTML = `Aliyah ${line(a, z)}`;
+  $('smCountP').innerHTML = `Parsha ${line(p.from, p.to)}`;
+  const end = chunkEnd(), last = end === aliya()[1];
+  $('smDone').textContent = ended ? 'Read it again' : `Done with ${range(at, end)}${last ? (A < 6 ? ' · next aliyah' : ' · finish') : ' · next'}`;
+  $<HTMLButtonElement>('smBack').disabled = !ended && at === p.from;
+  const left = p.to - p.from + 1 - countDone(p.from, p.to);
+  const days = 7 - new Date().getDay(); // today through Shabbat
+  $('smPace').textContent = left && P === thisWeek() ? (days > 1 ? `${plural(Math.ceil(left / days), 'verse')} a day finishes by Shabbat.` : '') : '';
+  document.querySelectorAll<HTMLElement>('#smN button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.n) === prefs.n)));
+  document.querySelectorAll<HTMLElement>('#smLayers button').forEach((b) => b.setAttribute('aria-pressed', String(!!(prefs as any)[b.dataset.k!])));
+}
+
+let run = 0, shown: Verse[] = [], shownIns = new Map<number, Insight>();
+async function show(top = false) {
+  const me = ++run;
+  drawChrome();
+  const box = $('smText');
+  if (ended) {
+    const p = parsha();
+    box.innerHTML = `<div class="sm-end"><h2 lang="he" dir="rtl">יישר כח!</h2><p>${esc(p.name)} is finished: all ${plural(p.to - p.from + 1, 'verse')}, twice and once.</p><button type="button" class="sm-btn" data-share-progress>Share it</button></div>`;
+    $('smScroll').scrollTop = 0;
+    return;
+  }
+  history.replaceState(null, '', linkFor('at', at).replace(location.origin, ''));
+  const [s, e] = [at, chunkEnd()];
+  const slow = setTimeout(() => { if (me === run) box.innerHTML = '<p class="sm-pace">Loading…</p>'; }, shown.length ? 250 : 0);
+  try {
+    const list = await Promise.all(Array.from({ length: e - s + 1 }, (_, k) => verse(s + k)));
+    clearTimeout(slow);
+    if (me !== run) return;
+    shown = list; shownIns = new Map();
+    const draw = () => { box.innerHTML = list.map((d) => `<article class="sm-v${isDone(d.i) ? ' is-done' : ''}">${verseHtml(d, shownIns.get(d.i))}</article>`).join(''); };
+    draw();
+    if (top) $('smScroll').scrollTop = 0;
+    if (prefs.insights) {
+      const found = await insightsFor(aliya()); // never holds up the text
+      if (me !== run) return;
+      shownIns = found;
+      if (list.some((d) => found.has(d.i))) draw();
+    }
+    // Have the next verses ready before they're asked for.
+    if (e < parsha().to) verse(Math.min(e + Math.max(prefs.n, 10), parsha().to)).catch(() => {});
+  } catch {
+    clearTimeout(slow);
+    if (me === run) { shown = []; box.innerHTML = '<p class="sm-note">The text didn’t load. Check your connection. <button type="button" class="sm-link" data-retry>Try again</button></p>'; }
+  }
+}
+
+function applyLook() {
+  root.dataset.theme = prefs.theme;
+  root.dataset.rashi = prefs.rashiFont;
+  root.style.setProperty('--size', `${prefs.size}px`);
+  root.style.setProperty('--heb', FONTS[prefs.font][1]);
+  $<HTMLInputElement>('smSize').value = String(prefs.size);
+  document.querySelectorAll<HTMLElement>('#smFonts button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === prefs.font)));
+}
+
+// ── Moving through the parsha ──────────────────────────────────────────────
+function finishChunk() {
+  if (ended) { ended = false; A = 0; at = parsha().from; show(true); return; }
+  const p = parsha(), end = chunkEnd(), left = () => p.to - p.from + 1 - countDone(p.from, p.to);
+  const before = left();
+  mark(at, end);
+  if (!left() && (before || end === p.to)) ended = true;
+  else if (end < aliya()[1]) at = end + 1;
+  else {
+    // The next aliyah with something left; when re-reading a finished parsha, simply the next one.
+    const later = p.aliyot.findIndex(([s, e], i) => i > A && (!left() || countDone(s, e) < e - s + 1));
+    if (later > 0) { A = later; at = firstUnread(aliya()); } else openParsha(P);
+  }
+  show(true);
+}
+function goBack() {
+  if (ended) { ended = false; show(true); return; }
+  if (at > aliya()[0]) at = prefs.n ? Math.max(aliya()[0], at - prefs.n) : aliya()[0];
+  else if (A > 0) { A--; const [s, e] = aliya(); at = prefs.n ? Math.max(s, e - prefs.n + 1) : s; }
+  show(true);
+}
+
+// ── Sharing ────────────────────────────────────────────────────────────────
+type Share = { label: string; text: string; link: string; title: string; he: string; sub: string };
+let shares: Record<string, Share> = {}, pick = '';
+function progressSquares() {
+  return parsha().aliyot.map(([s, e]) => { const n = countDone(s, e); return n === e - s + 1 ? '🟩' : n ? '🟨' : '⬜'; }).join('');
+}
+function openShare(what?: 'verse' | 'insight' | 'progress', i?: number) {
+  const p = parsha(), [a, z] = aliya();
+  shares = {};
+  const d = i === undefined ? undefined : shown.find((v) => v.i === i);
+  if (d && what === 'insight' && shownIns.has(d.i)) {
+    const x = shownIns.get(d.i)!;
+    shares.insight = { label: 'Insight', title: `${fullRef(d.i, d.i)} · ${x.label}`, he: noTrop(x.words), sub: x.text,
+      text: `${fullRef(d.i, d.i)}\n${noTrop(x.words)}\n\n${x.text}${x.src ? `\n(${x.src})` : ''}`, link: linkFor('at', d.i) };
+  }
+  if (d) shares.verse = { label: 'Verse', title: fullRef(d.i, d.i), he: noTrop(d.he), sub: d.en, text: `${fullRef(d.i, d.i)}\n${noTrop(d.he)}\n\n${d.en}`, link: linkFor('at', d.i) };
+  if (!d && shown.length && !ended) {
+    const [s, e] = [shown[0].i, shown[shown.length - 1].i];
+    if (s !== a || e !== z) shares.verses = { label: s === e ? 'This verse' : 'These verses', title: fullRef(s, e), he: shown.map((v) => noTrop(v.he)).join(' '), sub: '',
+      text: `${fullRef(s, e)}\n${shown.map((v) => noTrop(v.he)).join('\n')}`, link: linkFor('verses', s) };
+  }
+  if (!ended) shares.aliya = { label: 'Aliyah', title: 'Shnayim mikra', he: `${p.he} · ${ORD_HE[A]}`, sub: `${p.name}, ${ORD[A].toLowerCase()} aliyah: ${fullRef(a, z)}, ${plural(z - a + 1, 'verse')}.`,
+    text: `Shnayim mikra: ${p.name}, ${ORD[A].toLowerCase()} aliyah\n${fullRef(a, z)}, ${plural(z - a + 1, 'verse')}`, link: linkFor('aliya') };
+  const of = p.to - p.from + 1, n = countDone(p.from, p.to);
+  const prog = n === of ? `Finished: all ${of} verses` : `${n} of ${of} verses, ${of - n} left`;
+  shares.progress = { label: 'My progress', title: 'Shnayim mikra', he: p.he, sub: `${p.name}. ${prog}.`, text: `Shnayim mikra: ${p.name}\n${progressSquares()}\n${prog}`, link: linkFor('progress') };
+  choose(what && shares[what] ? what : Object.keys(shares)[0]);
+  const dlg = $<HTMLDialogElement>('smShareDlg');
+  if (!dlg.open) dlg.showModal();
+}
+function choose(k: string) {
+  pick = k;
+  $('smWhat').innerHTML = Object.entries(shares).map(([id, s]) => `<button type="button" data-w="${id}" aria-pressed="${id === k}">${s.label}</button>`).join('');
+  const full = `${shares[k].text}\n\n${shares[k].link}`;
+  $('smPreview').textContent = full;
+  $<HTMLAnchorElement>('smWa').href = `https://wa.me/?text=${encodeURIComponent(full)}`;
+  $('smSaid').textContent = '';
+}
+async function copy(t: string, said: string) {
+  try { await navigator.clipboard.writeText(t); $('smSaid').textContent = said; }
+  catch { $('smSaid').textContent = 'Your browser blocked copying. Select the text above instead.'; }
+}
+function wrapLines(g: CanvasRenderingContext2D, text: string, width: number) {
+  const lines: string[] = [];
+  for (const para of text.split('\n')) {
+    let line = '';
+    for (const w of para.split(' ')) { const t = line ? `${line} ${w}` : w; if (line && g.measureText(t).width > width) { lines.push(line); line = w; } else line = t; }
+    lines.push(line);
+  }
+  return lines;
+}
+async function shareImage(s: Share): Promise<Blob> {
+  const W = 1080, H = 1080, M = 90, cs = getComputedStyle(root), col = (v: string) => cs.getPropertyValue(v).trim();
+  const heb = FONTS[prefs.font][1];
+  await Promise.all([document.fonts.load(`60px ${heb}`, 'שלום'), document.fonts.load("600 40px 'Cormorant Garamond'")]).catch(() => {});
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d')!;
+  g.fillStyle = col('--bg'); g.fillRect(0, 0, W, H);
+  g.textAlign = 'center';
+  g.fillStyle = col('--gold'); g.font = "600 46px 'Cormorant Garamond',Georgia,serif"; g.fillText(s.title, W / 2, 118);
+  const isProg = pick === 'progress', room = H - 330 - (isProg ? 90 : 0);
+  // Largest type that fits; past the smallest, the English is trimmed.
+  let size = 84, he: string[] = [], en: string[] = [], enSize = 0;
+  for (; ; size -= 4) {
+    g.direction = 'rtl'; g.font = `${size}px ${heb}`; he = s.he ? wrapLines(g, s.he, W - 2 * M) : [];
+    enSize = Math.max(28, Math.round(size * 0.56));
+    g.direction = 'ltr'; g.font = `${enSize}px 'Cormorant Garamond',Georgia,serif`; en = s.sub ? wrapLines(g, s.sub, W - 2 * M) : [];
+    if (he.length * size * 1.45 + en.length * enSize * 1.3 + 40 <= room || size <= 28) break;
+  }
+  while (en.length > 1 && he.length * size * 1.45 + en.length * enSize * 1.3 + 40 > room) { en.pop(); en[en.length - 1] = en[en.length - 1].replace(/[\s,.;:…]+$/, '') + '…'; }
+  while (he.length > 1 && he.length * size * 1.45 + 40 > room + 40) { he.pop(); he[he.length - 1] += '…'; }
+  let y = 180 + (room - (he.length * size * 1.45 + en.length * enSize * 1.3 + 40)) / 2;
+  g.direction = 'rtl'; g.fillStyle = col('--text'); g.font = `${size}px ${heb}`;
+  for (const l of he) { y += size * 1.45; g.fillText(l, W / 2, y - size * 0.35); }
+  y += 40; g.direction = 'ltr'; g.fillStyle = col('--text2'); g.font = `${enSize}px 'Cormorant Garamond',Georgia,serif`;
+  for (const l of en) { y += enSize * 1.3; g.fillText(l, W / 2, y - enSize * 0.3); }
+  if (isProg) {
+    const gap = 10, al = parsha().aliyot, tot = parsha().to - parsha().from + 1, bw = W - 2 * M - gap * 6;
+    let x = M;
+    for (const [a, z] of al) {
+      const w = (bw * (z - a + 1)) / tot;
+      g.fillStyle = col('--surface2'); g.fillRect(x, H - 215, w, 34);
+      g.fillStyle = col('--gold'); g.fillRect(x, H - 215, (w * countDone(a, z)) / (z - a + 1), 34);
+      x += w + gap;
+    }
+  }
+  g.fillStyle = col('--muted'); g.font = '26px Inter,system-ui,sans-serif'; g.fillText('theothermatthewmiller.com/mega-bible/shnayim', W / 2, H - 70);
+  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('image'))), 'image/png'));
+}
+
+// ── Wiring ─────────────────────────────────────────────────────────────────
+$('smParsha').innerHTML = DATA.books.map((b, k) => `<optgroup label="${b}">${PARSHIYOT.map((p, i) => ({ p, i })).filter(({ p }) => p.book === k)
+  .sort((x, y) => x.p.from - y.p.from || x.i - y.i).map(({ p, i }) => `<option value="${i}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('');
+$('smFonts').innerHTML = Object.entries(FONTS).map(([k, [n, f]]) => `<button type="button" data-f="${k}"><span style="font-family:${esc(f)}" lang="he">בְּרֵאשִׁ֖ית</span><small>${n}</small></button>`).join('');
+
+$('smParsha').addEventListener('change', (e) => { ended = false; openParsha(Number((e.target as HTMLSelectElement).value)); show(true); });
+$('smPrevA').addEventListener('click', () => goAliya(A - 1));
+$('smNextA').addEventListener('click', () => goAliya(A + 1));
+$('smSegs').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (b) goAliya(Number(b.dataset.a)); });
+$('smN').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-n]'); if (!b) return;
+  prefs.n = Number(b.dataset.n); savePrefs();
+  if (!prefs.n) at = aliya()[0];
+  show();
+});
+$('smLayers').addEventListener('click', (e) => {
+  const k = (e.target as HTMLElement).closest<HTMLElement>('[data-k]')?.dataset.k; if (!k) return;
+  (prefs as any)[k] = !(prefs as any)[k]; savePrefs(); show();
+});
+$('smDone').addEventListener('click', finishChunk);
+$('smBack').addEventListener('click', goBack);
+$('smText').addEventListener('click', (e) => {
+  const t = (e.target as HTMLElement).closest<HTMLElement>('button'); if (!t) return;
+  const d = t.dataset;
+  if (d.tick) {
+    const i = Number(d.tick), on = !isDone(i);
+    mark(i, i, on);
+    t.textContent = `${on ? '✓ ' : ''}${cv(i)}`; t.setAttribute('aria-pressed', String(on));
+    t.closest('.sm-v')!.classList.toggle('is-done', on);
+    drawChrome();
+  } else if (d.shareV) openShare('verse', Number(d.shareV));
+  else if (d.shareIns) openShare('insight', Number(d.shareIns));
+  else if ('shareProgress' in d) openShare('progress');
+  else if ('retry' in d) show();
+});
+
+$('smAa').addEventListener('click', () => $<HTMLDialogElement>('smSettings').showModal());
+$('smShare').addEventListener('click', () => openShare());
+document.querySelectorAll<HTMLDialogElement>('.sm-dlg').forEach((d) => d.addEventListener('click', (e) => {
+  if (e.target === d || (e.target as HTMLElement).closest('[data-close]')) d.close();
+}));
+const setSize = (n: number) => { prefs.size = Math.max(16, Math.min(56, n)); savePrefs(); applyLook(); };
+$('smSize').addEventListener('input', (e) => setSize(Number((e.target as HTMLInputElement).value)));
+$('smSmaller').addEventListener('click', () => setSize(prefs.size - 2));
+$('smBigger').addEventListener('click', () => setSize(prefs.size + 2));
+$('smFonts').addEventListener('click', (e) => { const f = (e.target as HTMLElement).closest<HTMLElement>('[data-f]')?.dataset.f; if (f) { prefs.font = f; savePrefs(); applyLook(); } });
+for (const [id, k] of [['smSecond', 'second'], ['smRashiFont', 'rashiFont'], ['smTheme', 'theme'], ['smPlace', 'place']] as const) {
+  const el = $<HTMLSelectElement>(id);
+  el.value = (prefs as any)[k];
+  el.addEventListener('change', () => {
+    const week = thisWeek();
+    (prefs as any)[k] = el.value; savePrefs(); applyLook();
+    if (k === 'place' && P === week && thisWeek() !== week) openParsha(thisWeek());
+    show();
+  });
+}
+$('smReset').addEventListener('click', () => {
+  const p = parsha();
+  if (!confirm(`Clear the verses you've marked in ${p.name}?`)) return;
+  mark(p.from, p.to, false); ended = false; openParsha(P); show(true);
+  $<HTMLDialogElement>('smSettings').close();
+});
+
+$('smWhat').addEventListener('click', (e) => { const w = (e.target as HTMLElement).closest<HTMLElement>('[data-w]')?.dataset.w; if (w) choose(w); });
+$('smCopy').addEventListener('click', () => copy($('smPreview').textContent || '', 'Text copied.'));
+$('smCopyLink').addEventListener('click', () => copy(shares[pick].link, 'Link copied.'));
+$('smImg').addEventListener('click', async () => {
+  const s = shares[pick];
+  try {
+    const blob = await shareImage(s);
+    const file = new File([blob], `shnayim-mikra-${parsha().name.toLowerCase().replace(/[^a-z]+/g, '-')}.png`, { type: 'image/png' });
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: s.link });
+    else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      $('smSaid').textContent = 'Image saved.';
+    }
+  } catch (err) { if ((err as Error).name !== 'AbortError') $('smSaid').textContent = 'The image didn’t work. Try copying the text.'; }
+});
+if (navigator.share) {
+  $('smNative').hidden = false;
+  $('smNative').addEventListener('click', () => navigator.share({ text: shares[pick].text, url: shares[pick].link }).catch(() => {}));
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('.sm-dlg[open]') || (e.target as HTMLElement).closest('select, input')) return;
+  if (e.key === 'ArrowRight') goAliya(A + 1);
+  else if (e.key === 'ArrowLeft') goAliya(A - 1);
+  else if (e.key === 'Enter' && !(e.target as HTMLElement).closest('button, a, summary')) finishChunk();
+});
+
+// ── Start: from the link, else this week's parsha at the first unread verse ─
+const q = new URLSearchParams(location.search);
+const key = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
+const asked = q.get('parsha') ? PARSHIYOT.findIndex((p) => key(p.name) === key(q.get('parsha')!)) : -1;
+if (q.has('n') && [0, 1, 3, 5, 10].includes(Number(q.get('n')))) prefs.n = Number(q.get('n'));
+if (q.get('rashi') === '1') prefs.rashi = true;
+openParsha(asked >= 0 ? asked : thisWeek());
+if (asked >= 0) {
+  const n = Number(q.get('aliya'));
+  if (n >= 1 && n <= 7) { A = n - 1; at = firstUnread(aliya()); }
+  const v = flat.get(`${parsha().book}:${q.get('v')}`);
+  if (v !== undefined && v >= parsha().from && v <= parsha().to) {
+    A = parsha().aliyot.findIndex(([a, z]) => v >= a && v <= z);
+    at = prefs.n ? v : aliya()[0];
+  }
+}
+applyLook();
+show();
+</script>

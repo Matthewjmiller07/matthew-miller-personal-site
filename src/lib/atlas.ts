@@ -71,7 +71,7 @@ const RULES: [RegExp, string][] = [
   [/^\/(rav-asher-weiss|rav-asher-weiss-booklets|jewish-studies|jj|search|source-sheet-creator|language|memory|stiff-necked-people|am-hasefer|language-of-blessing|torahschedule|studyschedules|books|rav-nachman|phds-on-the-parsha|uriel-simon|yom-tov-sheini|thanksgiving)$/, 'voices'],
   [/^\/vayigash$/, 'tanakh'],
   [/^\/(929|parasha-sheet)(\/|$)|^\/3d\/(parsha|plagues)$/, 'tanakh'],
-  [/^\/(mega-bible|mega-bible\/ki|literary-bible|painted-torah|genealogies|kings-names|kohelet|megamap|bible-maps|psalm-emotions|haftarah-explorer|parsha-art|parsha-explorer|parasha|shnayim|bible-coins|biblical-timelines|graetz|sefaria-memory|my-brothers)$/, 'tanakh'],
+  [/^\/(mega-bible|mega-bible\/ki|mega-bible\/shnayim|literary-bible|painted-torah|genealogies|kings-names|kohelet|megamap|bible-maps|psalm-emotions|haftarah-explorer|parsha-art|parsha-explorer|parasha|shnayim|bible-coins|biblical-timelines|graetz|sefaria-memory|my-brothers)$/, 'tanakh'],
   [/^\/(zmanim-widget|3d-print-tools\/leshem-yichud|calendars)(\/|$)/, 'practice'],
   [/^\/(mega|mega-siddur|siddur|mega-mishnah|mega-maimonides|mega-maimonides\/quiz|rambam-sun|yad|omer|zmanim|zmanim-watchface|bracha|kosher-scanner|kashrus-publications|cheese|retzuot|dalet-knot|tefillin-trials|tefillin-trials\/lite|tefillin-trials\/knots|tefillin-violation-tickets|tefillin-violation-tickets\/codebook|jewish-learning-hub|moreh|coffee)$/, 'practice'],
   [/^\/(israel|kolnoa|balashon|aptonyms|raanana)(\/|$)/, 'israel'],
@@ -87,7 +87,7 @@ const RULES: [RegExp, string][] = [
 
 // Flagships and hubs burn brighter.
 const BRIGHT: Record<string, 2 | 3> = {
-  '/daf': 3, '/mega': 3, '/mega-bible': 3, '/mega-talmud': 2, '/mega-siddur': 2, '/mega-mishnah': 2,
+  '/daf': 3, '/mega': 3, '/mega-bible': 3, '/mega-bible/shnayim': 2, '/mega-talmud': 2, '/mega-siddur': 2, '/mega-mishnah': 2,
   '/rambam-sun': 2, '/mega-maimonides': 2, '/mega-maimonides/quiz': 2, '/yad': 2, '/transcriptions': 3, '/search': 2, '/scp': 2, '/sourcesheets': 2,
   '/rav-asher-weiss': 2, '/parasha': 3, '/painted-torah': 2, '/929': 2, '/genealogies': 2,
   '/produce': 2, '/israel': 3, '/israel/aliyah-ai': 2, '/raanana/street': 3, '/kolnoa': 2, '/world-pulse': 3, '/zmanim': 3, '/siddur': 2, '/art': 2, '/3d': 3,
@@ -118,7 +118,8 @@ const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
   '/transcriptions/rav-hershel-schachter': { title: 'Rav Hershel Schachter', desc: 'Rav Hershel Schachter’s shiurim, transcribed and searchable.' },
   '/transcriptions': { desc: 'Shiur archives transcribed end to end: search any word, click to hear it said.' },
   '/studyschedules': { desc: 'Ready-made Torah study schedules.' },
-  '/shnayim': { title: 'Shnayim Mikra', desc: 'Torah with Targum Onkelos, one aliyah at a time.' },
+  '/shnayim': { title: 'Shnayim Mikra (classic)', desc: 'Torah with Targum Onkelos, one aliyah at a time.' },
+  '/mega-bible/shnayim': { title: 'Shnayim Mikra', desc: 'The weekly parsha twice in Hebrew and once in Targum, a few verses at a time, counting down what’s left.' },
   '/ai-matthew': { desc: 'A slideshow of AI-made portraits.' },
   '/business-card-designer': { desc: 'Design a business card in the browser.' },
   '/israel/aliyah-ai': { title: 'AI for Aliyah', desc: 'Using AI assistants to get through aliyah: documents, offices, Hebrew letters, phone calls, payslips and school WhatsApp, with walkthroughs and prompts.' },
@@ -160,6 +161,7 @@ const KEYWORDS: Record<string, string> = {
   '/mega-mishnah': 'mishna mishnayot',
   '/mega-siddur': 'tefillah davening prayer',
   '/siddur': 'tefillah davening prayer',
+  '/mega-bible/shnayim': 'shnayim mikra echad targum onkelos rashi parsha parasha weekly aliyah aliya',
   '/shnayim': 'shnayim mikra parsha onkelos',
   '/zmanim': 'times shabbat candle lighting sunset',
   '/kohelet': 'ecclesiastes',
