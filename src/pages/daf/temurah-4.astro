@@ -1,0 +1,407 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/temurah-4.json';
+const seen = new Set();
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary' && !seen.has(l.work) && seen.add(l.work)).slice(0, 5);
+const sefaria = (r) => `https://www.sefaria.org/${encodeURIComponent(r.replace(/ /g, '_'))}`;
+---
+
+<Layout
+  title="One Against Two: Daf Yomi Game for Temurah 4"
+  description="Temurah 4: build the lash machine gate by gate as Abaye keeps objecting, so that a remedy cancels the lashes but one remedy can't outweigh two prohibitions, sort out two baskets of untithed produce, and run Rabbi Yehuda's and Rabbi Ya'akov's machines on the leftover Paschal offering."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700;900&display=swap" />
+
+  <style is:global>
+    .oa { --night:#16120f; --hide:#241c16; --rule:#4a3a2c; --ink:#efe5d3; --dim:#b3a691; --brass:#d9a441; --leaf:#93c48f; --rust:#e0735d; --strap:#8a5a35; background: radial-gradient(ellipse at top, #2e241b 0%, var(--night) 60%); min-height: 100vh; }
+    .oa .frank { font-family: 'Frank Ruhl Libre', serif; }
+    .oa .he { font-family: 'Frank Ruhl Libre', serif; direction: rtl; unicode-bidi: isolate; }
+    .oa .c-ink { color: var(--ink) !important; } .oa .c-dim { color: var(--dim) !important; } .oa .c-gold { color: var(--brass) !important; }
+    .oa a.ref { color: var(--brass) !important; text-decoration: underline; text-underline-offset: 3px; }
+    .oa section { padding: 2.75rem 0; border-top: 1px dashed var(--rule); }
+    .oa .btn { border: 1px solid var(--rule); border-radius: .4rem; padding: .55rem .85rem; line-height: 1.45; color: var(--ink) !important; background: var(--hide); text-align: start; cursor: pointer; }
+    .oa .btn:hover:not(:disabled) { border-color: var(--brass); }
+    .oa .btn:disabled { cursor: default; opacity: .6; }
+    .oa .btn.go { background: var(--brass); border-color: var(--brass); color: var(--night) !important; font-weight: 700; }
+    .oa .btn.ok { border-color: var(--leaf); opacity: 1; background: rgba(147,196,143,.12); } .oa .btn.bad { border-color: var(--rust); opacity: 1; }
+    .oa button:focus-visible, .oa a:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
+    .oa .say { margin-top: 1rem; line-height: 1.7; color: var(--ink) !important; }
+    .oa .say b.y { color: var(--leaf) !important; } .oa .say b.n { color: var(--rust) !important; }
+    .oa .story { border-left: 3px solid var(--strap); padding: .3rem 0 .3rem 1rem; margin-top: 1rem; }
+
+    /* the machine */
+    .oa .rig { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-top: 1.2rem; }
+    @media (min-width: 720px) { .oa .rig { grid-template-columns: 15rem 1fr; } }
+    .oa .tray { display: grid; gap: .5rem; align-content: start; }
+    .oa .tray h3, .oa .chute h3 { font-size: .72rem; text-transform: uppercase; letter-spacing: .12em; color: var(--dim) !important; }
+    .oa .gcard { border: 1px dashed var(--brass); border-radius: .5rem; padding: .5rem .65rem; background: var(--night); cursor: pointer; text-align: start; color: var(--ink) !important; line-height: 1.3; }
+    .oa .gcard small { display: block; color: var(--dim) !important; font-size: .75rem; margin-top: .15rem; }
+    .oa .chute { position: relative; border: 2px solid var(--rule); border-radius: .8rem; padding: .8rem .8rem 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 2px, transparent 2px 26px), var(--hide); overflow: hidden; }
+    .oa .slots { display: grid; gap: .55rem; margin-top: .5rem; }
+    .oa .slot { position: relative; display: flex; align-items: center; gap: .5rem; border: 2px solid var(--strap); border-radius: .5rem; padding: .5rem .6rem; background: linear-gradient(180deg, #3a2b1e, #2a1f16); min-height: 3.2rem; transition: box-shadow .3s, border-color .3s; }
+    .oa .slot .lbl { flex: 1; color: var(--ink) !important; line-height: 1.3; font-size: .95rem; }
+    .oa .slot .lbl small { display: block; color: var(--dim) !important; font-size: .74rem; }
+    .oa .slot .v { font-size: .7rem; font-weight: 700; padding: .15rem .4rem; border-radius: .3rem; white-space: nowrap; }
+    .oa .v.free { background: rgba(147,196,143,.2); color: var(--leaf) !important; } .oa .v.lash { background: rgba(224,115,93,.2); color: var(--rust) !important; }
+    .oa .slot .mini { border: 1px solid var(--rule); background: var(--night); color: var(--ink) !important; border-radius: .3rem; width: 1.9rem; height: 1.9rem; cursor: pointer; }
+    .oa .slot.floor { border-style: dashed; opacity: .9; }
+    .oa .slot.hit { border-color: var(--brass); box-shadow: 0 0 16px rgba(217,164,65,.55); }
+    .oa .slot.empty { justify-content: center; border-style: dotted; background: transparent; }
+    .oa .slot.empty span { color: var(--dim) !important; font-size: .8rem; }
+    .oa .bins { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .9rem -.8rem 0; padding: .7rem .8rem .8rem; background: var(--night); border-top: 2px solid var(--rule); }
+    .oa .bin { min-height: 4.2rem; border-radius: .5rem; padding: .45rem; }
+    .oa .bin.free { border: 2px solid rgba(147,196,143,.5); } .oa .bin.lash { border: 2px solid rgba(224,115,93,.5); }
+    .oa .bin p { font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; }
+    .oa .bin.free p { color: var(--leaf) !important; } .oa .bin.lash p { color: var(--rust) !important; }
+    .oa .chip { display: inline-block; margin: .25rem .2rem 0 0; padding: .2rem .5rem; border-radius: 1rem; background: var(--hide); border: 1px solid var(--rule); font-size: .8rem; color: var(--ink) !important; }
+    .oa .chip.ok { border-color: var(--leaf); } .oa .chip.bad { border-color: var(--rust); }
+    .oa .token { position: absolute; left: 50%; top: -3rem; transform: translateX(-50%); z-index: 5; background: var(--ink); color: var(--night) !important; border-radius: 1.2rem; padding: .3rem .8rem; font-weight: 700; font-size: .85rem; box-shadow: 0 4px 0 #8b7d63; white-space: nowrap; transition: top .45s ease-in, left .45s ease-out, opacity .3s; pointer-events: none; }
+    .oa .queue { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+    .oa .queue span { background: #efe5d3; color: #16120f !important; border-radius: 1rem; padding: .2rem .65rem; font-size: .8rem; font-weight: 700; }
+
+    /* baskets */
+    .oa .baskets { display: flex; justify-content: center; gap: 2.5rem; margin: 1.2rem 0 .4rem; }
+    .oa .basket { width: 8rem; text-align: center; }
+    .oa .basket svg { width: 100%; height: auto; }
+    .oa .basket .stamp { opacity: 0; transition: opacity .4s, transform .4s; transform: scale(1.6) rotate(-14deg); transform-origin: center; }
+    .oa .basket.done .stamp { opacity: 1; transform: scale(1) rotate(-14deg); }
+    .oa .decl { background: #f1e6cf; border-radius: .4rem; padding: .8rem 1rem; box-shadow: 0 5px 0 #7d6a4c; margin: .8rem 0 1rem; }
+    .oa .decl * { color: #2a2018 !important; }
+
+    /* week strip */
+    .oa .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; margin-top: .8rem; }
+    .oa .day { border: 1px solid var(--rule); border-radius: .4rem; padding: .4rem .1rem; text-align: center; background: var(--hide); cursor: pointer; color: var(--ink) !important; font-size: .8rem; line-height: 1.25; }
+    .oa .day b { display: block; font-size: 1rem; }
+    .oa .day.shab { background: #33291f; }
+    .oa .day.ok { border-color: var(--leaf); background: rgba(147,196,143,.15); } .oa .day.bad { border-color: var(--rust); }
+    @media (prefers-reduced-motion: reduce) { .oa *, .oa *::before { transition: none !important; animation: none !important; } }
+  </style>
+
+  <main class="oa">
+    <div class="max-w-3xl mx-auto px-4 py-10">
+      <p class="c-dim"><a class="ref" href="/daf/">Daf Yomi Arcade</a>, <span class="he">תמורה ד׳</span></p>
+      <h1 class="frank text-5xl md:text-6xl font-black mt-4 c-ink">One Against Two</h1>
+      <p class="he text-2xl md:text-3xl mt-4 c-gold">וְלָא אָתֵי חַד עֲשֵׂה וְעָקַר תְּרֵי לָאוֵי</p>
+      <p class="c-dim mt-1">“One positive mitzva does not come and uproot two prohibitions” (<a class="ref" href="https://www.sefaria.org/Temurah.4b.6" target="_blank" rel="noopener">Temurah 4b:6</a>).</p>
+      <p class="c-ink mt-5 leading-relaxed">Some prohibitions come with a way to fix them: break the rule, and the Torah gives you a positive mitzva that sets it right. For those there are no lashes. That sounds simple until Abaye starts bringing cases. On this page you build the machine that decides who is flogged, one gate at a time, and every time Abaye objects you have to patch it.</p>
+      <p class="mt-4 c-dim">Score: <span id="score" class="c-gold font-bold">0</span> of <span id="max">0</span></p>
+
+      <section aria-labelledby="s1">
+        <h2 id="s1" class="frank text-3xl font-bold c-ink">The lash machine</h2>
+        <p class="c-ink mt-2 leading-relaxed">Each case drops down the chute. The first gate that matches it sends it to its bin; a case that no gate catches lands on the floor rule: <em>a prohibition earns forty lashes</em>. Tap a gate card to install it, use ▲ ▼ to set the order, then drop the cases. A case has to land in the right bin <em>for the right reason</em>.</p>
+        <div id="stagehead" class="story" aria-live="polite"></div>
+        <div class="rig">
+          <div class="tray"><h3>Gate cards</h3><div id="pool" class="tray"></div></div>
+          <div class="chute" id="chute">
+            <h3>The chute</h3>
+            <div class="queue" id="queue" aria-label="Cases waiting to drop"></div>
+            <div class="slots" id="slots"></div>
+            <div class="bins">
+              <div class="bin free"><p>No lashes</p><div id="binfree"></div></div>
+              <div class="bin lash"><p>Forty lashes</p><div id="binlash"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2 mt-4">
+          <button id="drop" class="btn go">Drop the cases</button>
+          <button id="reveal" class="btn" hidden>Show the Gemara’s machine</button>
+          <button id="next" class="btn go" hidden>Next</button>
+        </div>
+        <div id="mfb" class="say" aria-live="polite"></div>
+        <div id="after1"></div>
+      </section>
+
+      <section aria-labelledby="s2">
+        <h2 id="s2" class="frank text-3xl font-bold c-ink">Two baskets</h2>
+        <p class="c-ink mt-2 leading-relaxed">Who says a person is flogged for taking teruma before first fruits? Rabbi Elazar and Rabbi Yosei son of Rabbi Ḥanina disagree, and we don’t know who holds what (<a class="ref" href="https://www.sefaria.org/Temurah.4a.4" target="_blank" rel="noopener">4a:4</a>). The Gemara finds the answer in a mishna about two baskets of untithed produce (Demai 7:6). Rule each declaration first: which basket is tithed by his words?</p>
+        <div class="baskets" aria-hidden="true">
+          <div class="basket" id="bA"><svg viewBox="0 0 120 110"><ellipse cx="60" cy="34" rx="46" ry="12" fill="#c98b3c"/><circle cx="45" cy="28" r="9" fill="#9b3d4a"/><circle cx="62" cy="25" r="9" fill="#7a3b6a"/><circle cx="76" cy="30" r="8" fill="#b65a2a"/><path d="M14 34 L26 98 Q60 108 94 98 L106 34 Z" fill="#8a5a35" stroke="#5c3a20" stroke-width="2"/><path d="M20 52 H100 M23 70 H97 M26 86 H94" stroke="#5c3a20" stroke-width="2"/><g class="stamp"><rect x="28" y="52" width="64" height="26" rx="4" fill="none" stroke="#93c48f" stroke-width="4"/><text x="60" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#93c48f">TITHED</text></g></svg><p class="frank font-bold c-ink">Basket A</p></div>
+          <div class="basket" id="bB"><svg viewBox="0 0 120 110"><ellipse cx="60" cy="34" rx="46" ry="12" fill="#c98b3c"/><circle cx="48" cy="27" r="9" fill="#d8a23a"/><circle cx="66" cy="28" r="9" fill="#a8b83f"/><path d="M14 34 L26 98 Q60 108 94 98 L106 34 Z" fill="#8a5a35" stroke="#5c3a20" stroke-width="2"/><path d="M20 52 H100 M23 70 H97 M26 86 H94" stroke="#5c3a20" stroke-width="2"/><g class="stamp"><rect x="28" y="52" width="64" height="26" rx="4" fill="none" stroke="#93c48f" stroke-width="4"/><text x="60" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#93c48f">TITHED</text></g></svg><p class="frank font-bold c-ink">Basket B</p></div>
+        </div>
+        <div class="decl" aria-live="polite"><p class="text-xs uppercase tracking-widest font-bold" id="dnum"></p><p class="frank font-bold text-xl mt-1" id="dsay"></p></div>
+        <div id="dq" class="grid grid-cols-2 gap-2"></div>
+        <div id="dfb" class="say" aria-live="polite"></div>
+        <button id="dnext" class="btn go mt-4" hidden>Next declaration</button>
+        <div id="after2"></div>
+      </section>
+
+      <section aria-labelledby="s3">
+        <h2 id="s3" class="frank text-3xl font-bold c-ink">Leftovers until morning</h2>
+        <p class="c-ink mt-2 leading-relaxed">“You shall let nothing of it remain until the morning, and what remains of it until the morning you shall burn with fire” (Exodus 12:10). Leaving the Paschal meat over isn’t flogged. Rabbi Yehuda and Rabbi Ya’akov agree on that, but not on why (<a class="ref" href="https://www.sefaria.org/Temurah.4b.9" target="_blank" rel="noopener">4b:9–10</a>). Build each one’s machine.</p>
+        <div id="sagehead" class="story" aria-live="polite"></div>
+        <div class="rig">
+          <div class="tray"><h3>Gate cards</h3><div id="pool2" class="tray"></div></div>
+          <div class="chute" id="chute2">
+            <h3>The chute</h3>
+            <div class="queue" id="queue2"></div>
+            <div class="slots" id="slots2"></div>
+            <div class="bins">
+              <div class="bin free"><p>No lashes</p><div id="binfree2"></div></div>
+              <div class="bin lash"><p>Forty lashes</p><div id="binlash2"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2 mt-4">
+          <button id="drop2" class="btn go">Drop the cases</button>
+          <button id="reveal2" class="btn" hidden>Show this Sage’s machine</button>
+          <button id="next2" class="btn go" hidden>Next</button>
+        </div>
+        <div id="mfb2" class="say" aria-live="polite"></div>
+        <div id="after3"></div>
+      </section>
+
+      <section aria-labelledby="s4">
+        <h2 id="s4" class="frank text-3xl font-bold c-ink">Learn the real daf</h2>
+        <p class="c-ink mt-2 leading-relaxed">Read it in <a class="ref" href="https://www.sefaria.org/Temurah.4a" target="_blank" rel="noopener">Temurah 4a</a> and <a class="ref" href="https://www.sefaria.org/Temurah.4b" target="_blank" rel="noopener">4b</a>. The two baskets are <a class="ref" href="https://www.sefaria.org/Mishnah_Demai.7.6" target="_blank" rel="noopener">Mishna Demai 7:6</a>, the burning of the Paschal leftovers is <a class="ref" href="https://www.sefaria.org/Pesachim.83a" target="_blank" rel="noopener">Pesaḥim 83a</a>, and the rapist who may never divorce is <a class="ref" href="https://www.sefaria.org/Deuteronomy.22.29" target="_blank" rel="noopener">Deuteronomy 22:29</a>.</p>
+        <ul class="mt-3 leading-loose">
+          {top.map((l) => <li><a class="ref" href={sefaria(l.refs[0].ref)} target="_blank" rel="noopener">{l.work} on this page</a></li>)}
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script is:inline>
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    let score = 0, max = 0;
+    const upd = () => { $('score').textContent = score; $('max').textContent = max; };
+    const sref = (s) => `<a class="ref" href="https://www.sefaria.org/Temurah.${s.replace(':', '.')}" target="_blank" rel="noopener">${s}</a>`;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
+
+    function mcq(host, items, done) {
+      max += items.length; upd();
+      const base = host.id + '-q';
+      host.insertAdjacentHTML('beforeend', items.map((x, k) => `<div class="mt-6"><p class="c-ink leading-relaxed font-bold">${x.q}</p><div class="grid gap-2 mt-3">${x.o.map((o, j) => `<button class="btn" data-b="${base}" data-k="${k}" data-j="${j}">${o}</button>`).join('')}</div><div id="${base}${k}" class="say" style="margin-top:.6rem" aria-live="polite"></div></div>`).join(''));
+      let left = items.length;
+      host.querySelectorAll(`button[data-b="${base}"]`).forEach((b) => b.onclick = () => {
+        const k = +b.dataset.k, x = items[k], good = +b.dataset.j === x.a;
+        b.parentElement.querySelectorAll('button').forEach((y) => { y.disabled = true; if (+y.dataset.j === x.a) y.classList.add('ok'); });
+        if (good) { score++; upd(); } else b.classList.add('bad');
+        $(base + k).innerHTML = `<b class="${good ? 'y' : 'n'}">${good ? 'Right.' : 'Not quite.'}</b> ${x.n} (${sref(x.r)})`;
+        if (--left === 0 && done) done();
+      });
+    }
+
+    /* ---------- gates and cases ---------- */
+    const G = {
+      fix:    { n: 'Fixable by a positive mitzva', he: 'לָאו הַנִּיתָּק לַעֲשֵׂה', v: 'free', t: (c) => c.fix },
+      speech: { n: 'Done with speech, not hands', he: 'בְּדִיבּוּר בְּעָלְמָא', v: 'free', t: (c) => c.speech },
+      over:   { n: 'Two prohibitions, one remedy', he: 'תְּרֵי לָאוֵי וְחַד עֲשֵׂה', v: 'lash', t: (c) => c.over },
+      priest: { n: 'A priest: extra holiness', he: 'רַבִּי רַחֲמָנָא קְדוּשָּׁה יַתִּירָא', v: 'lash', t: (c) => c.priest },
+      nodeed: { n: 'No deed at all', he: 'לָאו שֶׁאֵין בּוֹ מַעֲשֶׂה', v: 'free', t: (c) => c.nodeed },
+    };
+    const C = {
+      teruma: { s: 'Teruma before first fruits', fix: true, speech: true },
+      temurah: { s: 'Swapping an offering', fix: true, speech: true, over: true },
+      isr: { s: 'Israelite rapist who divorced', fix: true },
+      koh: { s: 'Priest rapist who divorced', fix: true, priest: true },
+      notar: { s: 'Paschal meat left to morning', fix: true, nodeed: true },
+      bare: { s: 'A no-deed sin with no remedy', nodeed: true },
+    };
+    const vName = { free: 'no lashes', lash: 'forty lashes' };
+
+    function machine(ids, stages, onAllDone) {
+      const P = { pool: $(ids.pool), slots: $(ids.slots), queue: $(ids.queue), bf: $(ids.bf), bl: $(ids.bl), drop: $(ids.drop), reveal: $(ids.reveal), next: $(ids.next), fb: $(ids.fb), head: $(ids.head), chute: $(ids.chute) };
+      let si = 0, installed = [], tries = 0, busy = false;
+      const st = () => stages[si];
+      function render() {
+        const S = st();
+        P.pool.innerHTML = S.pool.filter((g) => !installed.includes(g)).map((g) => `<button class="gcard" data-g="${g}"><b>${G[g].n}</b><small><span class="he">${G[g].he}</span> → ${vName[G[g].v]}</small></button>`).join('') || '<span class="c-dim">All gates installed.</span>';
+        P.pool.querySelectorAll('.gcard').forEach((b) => b.onclick = () => { if (busy) return; installed.push(b.dataset.g); clearBins(); render(); });
+        let h = installed.map((g, i) => `<div class="slot" data-i="${i}"><span class="lbl">${G[g].n}<small class="he">${G[g].he}</small></span><span class="v ${G[g].v}">${vName[G[g].v]}</span><button class="mini" data-a="up" data-i="${i}" aria-label="Move ${G[g].n} up">▲</button><button class="mini" data-a="dn" data-i="${i}" aria-label="Move ${G[g].n} down">▼</button><button class="mini" data-a="x" data-i="${i}" aria-label="Remove ${G[g].n}">✕</button></div>`).join('');
+        if (!installed.length) h += `<div class="slot empty"><span>No gates yet: tap a card</span></div>`;
+        h += `<div class="slot floor" data-i="floor"><span class="lbl">Floor rule: a broken prohibition<small>“the forty lashes”</small></span><span class="v lash">forty lashes</span></div>`;
+        P.slots.innerHTML = h;
+        P.slots.querySelectorAll('.mini').forEach((b) => b.onclick = () => {
+          if (busy) return;
+          const i = +b.dataset.i, a = b.dataset.a;
+          if (a === 'x') installed.splice(i, 1);
+          else { const j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= installed.length) return; [installed[i], installed[j]] = [installed[j], installed[i]]; }
+          clearBins(); render();
+          const nb = P.slots.querySelector(`.mini[data-a="${a}"][data-i="${a === 'up' ? Math.max(0, i - 1) : Math.min(installed.length - 1, i + 1)}"]`); if (nb) nb.focus();
+        });
+        P.queue.innerHTML = S.cases.map((c) => `<span>${C[c].s}</span>`).join('');
+      }
+      function clearBins() { P.bf.innerHTML = ''; P.bl.innerHTML = ''; }
+      function judge(c, gates) {
+        for (const g of gates) if (G[g].t(C[c])) return { v: G[g].v, g };
+        return { v: 'lash', g: 'floor' };
+      }
+      function startStage() {
+        const S = st(); installed = S.start ? [...S.start] : []; tries = 0;
+        P.head.innerHTML = S.intro; P.fb.innerHTML = ''; P.next.hidden = true; P.reveal.hidden = true; P.drop.hidden = false; P.drop.disabled = false;
+        clearBins(); render();
+      }
+      async function run() {
+        if (busy) return; busy = true; P.drop.disabled = true; clearBins();
+        const S = st(), res = [];
+        const slotEls = [...P.slots.querySelectorAll('.slot:not(.empty)')];
+        const cbox = P.chute.getBoundingClientRect();
+        for (const c of S.cases) {
+          const r = judge(c, installed), exp = S.expect[c], good = r.v === exp.v && r.g === exp.g;
+          res.push({ c, r, exp, good });
+          const tok = document.createElement('div'); tok.className = 'token'; tok.textContent = C[c].s; P.chute.appendChild(tok); void tok.offsetWidth;
+          const stopAt = r.g === 'floor' ? slotEls.length - 1 : installed.indexOf(r.g);
+          for (let i = 0; i <= stopAt; i++) {
+            const el = slotEls[i], b = el.getBoundingClientRect();
+            await wait(30);
+            tok.style.top = (b.top - cbox.top + b.height / 2 - 14) + 'px';
+            await wait(420);
+            if (i === stopAt) { el.classList.add('hit'); await wait(260); el.classList.remove('hit'); }
+          }
+          tok.style.left = r.v === 'free' ? '20%' : '80%';
+          tok.style.top = (P.chute.clientHeight - 40) + 'px';
+          await wait(450);
+          tok.remove();
+          (r.v === 'free' ? P.bf : P.bl).insertAdjacentHTML('beforeend', `<span class="chip ${good ? 'ok' : 'bad'}">${good ? '✓' : '✗'} ${C[c].s}</span>`);
+        }
+        busy = false;
+        const got = res.filter((x) => x.good).length;
+        if (tries === 0) { max += res.length; score += got; upd(); }
+        tries++;
+        const lines = res.map((x) => {
+          if (x.good) return `<li><b class="y">✓ ${C[x.c].s}:</b> ${S.why[x.c]}</li>`;
+          const wrongBin = x.r.v !== x.exp.v;
+          const reason = x.r.g === 'floor' ? 'the floor rule' : `“${G[x.r.g].n}”`;
+          return `<li><b class="n">✗ ${C[x.c].s}:</b> ${wrongBin ? `it landed in ${vName[x.r.v]}, but the daf says ${vName[x.exp.v]}.` : `right bin, wrong reason: it was caught by ${reason}.`} ${S.hint[x.c] || ''}</li>`;
+        }).join('');
+        P.fb.innerHTML = `<p><b class="${got === res.length ? 'y' : 'n'}">${got} of ${res.length} right${tries > 1 ? ' (only the first drop is scored)' : ''}.</b></p><ul class="mt-2 grid gap-2">${lines}</ul>`;
+        if (got === res.length) win();
+        else { P.drop.disabled = false; P.drop.textContent = 'Drop again'; if (tries >= 2) P.reveal.hidden = false; }
+      }
+      function win() {
+        P.drop.hidden = true; P.reveal.hidden = true;
+        P.fb.insertAdjacentHTML('beforeend', st().done || '');
+        if (si + 1 < stages.length) { P.next.hidden = false; P.next.textContent = st().nextLabel || 'Next'; }
+        else if (onAllDone) onAllDone();
+      }
+      P.drop.onclick = run;
+      P.reveal.onclick = () => { installed = [...st().answer]; clearBins(); render(); P.reveal.hidden = true; P.fb.insertAdjacentHTML('beforeend', '<p class="mt-2 c-gold">That’s the Gemara’s order. Drop the cases to see it work.</p>'); };
+      P.next.onclick = () => { const keep = installed; si++; startStage(); if (st().carry) { installed = keep.filter((g) => st().pool.includes(g)); render(); } P.head.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); };
+      startStage();
+    }
+
+    /* ---------- 1. Rabbi Avin, Rav Dimi and Abaye ---------- */
+    const why1 = {
+      teruma: `“Out of all your tithes you shall set apart” (Num 18:29): he can still give the first fruits after the teruma, so the prohibition is fixable (${sref('4b:3')}).`,
+      temurah: `“He shall not exchange it” and “nor substitute it” are two prohibitions; “both shall be holy” is one remedy, and one positive mitzva can’t uproot two prohibitions (${sref('4b:6')}).`,
+      isr: `He remarries her, “and she shall be his wife,” and is not flogged (${sref('4b:7')}).`,
+      koh: `A priest may not marry a divorcée, so he is flogged and does not remarry. The Torah gave priests extra holiness, so their sins weigh more (${sref('4b:8')}).`,
+    };
+    const hint1 = {
+      teruma: 'Taking teruma is done with words, but the Gemara says that counts as a deed, just as a swap’s words do (4b:2). Rabbi Avin’s reason is the remedy.',
+      temurah: 'The mishna gives a swapper forty lashes (2a). What does his verse have that the teruma case doesn’t? Count the prohibitions; that gate has to sit above the remedy gate.',
+      isr: 'An Israelite may remarry his divorcée, so the positive mitzva fixes it.',
+      koh: 'The priest’s case has the same one prohibition and one remedy, yet he’s flogged. His gate has to catch him before the remedy gate does.',
+    };
+    machine({ pool: 'pool', slots: 'slots', queue: 'queue', bf: 'binfree', bl: 'binlash', drop: 'drop', reveal: 'reveal', next: 'next', fb: 'mfb', head: 'stagehead', chute: 'chute' }, [
+      { intro: `<p class="c-ink leading-relaxed"><b class="c-gold">Round 1. Rabbi Avin.</b> Why isn’t someone who takes teruma before first fruits flogged? Rabbi Avin: because the violation can be put right by a positive mitzva (${sref('4b:3')}). Build a machine that exempts him for that reason.</p>`,
+        pool: ['fix', 'speech'], cases: ['teruma'], answer: ['fix'],
+        expect: { teruma: { v: 'free', g: 'fix' } }, why: why1, hint: hint1,
+        done: `<p class="mt-3 c-gold">Rav Dimi sits and teaches exactly this. Then Abaye speaks up (${sref('4b:4')}).</p>`, nextLabel: 'Abaye objects' },
+      { intro: `<p class="c-ink leading-relaxed"><b class="c-gold">Round 2. Abaye:</b> “Is it true that nobody is flogged for a prohibition fixed by a positive mitzva? What about the swapper? ‘Both it and its substitute shall be holy’ fixes his sin, and the mishna still gives him forty lashes!” (${sref('4b:5')}). Drop both cases through your machine, then patch it.</p>`,
+        pool: ['fix', 'speech', 'over'], cases: ['teruma', 'temurah'], answer: ['over', 'fix'], carry: true,
+        expect: { teruma: { v: 'free', g: 'fix' }, temurah: { v: 'lash', g: 'over' } }, why: why1, hint: hint1,
+        done: `<p class="mt-3 c-gold">Rav Dimi’s answer holds. But the Gemara has another case with one prohibition and one remedy that is still flogged (${sref('4b:7')}).</p>`, nextLabel: 'The Gemara objects again' },
+      { intro: `<p class="c-ink leading-relaxed"><b class="c-gold">Round 3. The rapist.</b> “He may not send her away all his days” is one prohibition; “she shall be his wife” is one remedy. A baraita: if he divorced her and is an Israelite, he remarries her and isn’t flogged. If he is a priest, he is flogged and does not remarry (${sref('4b:7')}). Make all four cases come out right.</p>`,
+        pool: ['fix', 'speech', 'over', 'priest'], cases: ['teruma', 'temurah', 'isr', 'koh'], answer: ['priest', 'over', 'fix'], carry: true,
+        expect: { teruma: { v: 'free', g: 'fix' }, temurah: { v: 'lash', g: 'over' }, isr: { v: 'free', g: 'fix' }, koh: { v: 'lash', g: 'priest' } }, why: why1, hint: hint1,
+        done: `<p class="mt-3 c-gold">Your machine now matches the Gemara: priests are a separate story, and outside the priesthood a fixable prohibition isn’t flogged unless it has more prohibitions than remedies (${sref('4b:8')}).</p>` },
+    ], () => {
+      mcq($('after1'), [
+        { q: 'Back up to the top of the page. Cursing another person by God’s Name needs two verses before there can be lashes. What are they?',
+          o: ['“You shall not curse the deaf” (Lev 19:14) is the warning; “the Lord will make your plagues <em>vehifla</em>” (Deut 28:59) is the punishment', '“You shall fear the Lord your God” (Deut 6:13) is the warning; Deut 28:59 is the punishment', 'Deut 28:59 alone does both'], a: 0, r: '4a:1',
+          n: 'One verse prohibits, the other makes the sinner liable. That pair only works for cursing <em>another</em>, which is why Deut 28:59 can’t be about saying the Name in vain.' },
+        { q: 'Why can’t “You shall fear the Lord your God, and Him you shall serve” be the warning for saying God’s Name in vain?',
+          o: ['It’s a positive mitzva, and a warning has to be a prohibition', 'It is about the Temple service, not speech', 'It was already used for something else'], a: 0, r: '4a:2',
+          n: 'A warning has to forbid, not command. “Fear the Lord” is phrased as a positive mitzva.' },
+      ]);
+    });
+
+    /* ---------- 2. The two baskets ---------- */
+    const D = [
+      { say: '“The tithe of this basket (A) is in that basket (B).”', a: 'A', n: 'Basket A is tithed by his words. Basket B becomes tithed too once he actually separates enough from it for both.', r: '4a:5' },
+      { say: '“The tithe of A is in B, and the tithe of B is in A.”', a: 'A', n: 'A is tithed by the first half of his sentence. By the time he says the second half, A is no longer untithed, and tithe can only be taken from untithed produce, so B stays untithed.', r: '4a:6' },
+      { say: '“Their tithes are each in the other.”', a: 'both', n: 'He made both designations at once, so each basket is tithed by the other.', r: '4a:6' },
+    ];
+    const OPT = [['A', 'Only A'], ['B', 'Only B'], ['both', 'Both'], ['none', 'Neither']];
+    let di = 0; max += D.length; upd();
+    function showDecl() {
+      const x = D[di];
+      $('bA').classList.remove('done'); $('bB').classList.remove('done');
+      $('dnum').textContent = `Declaration ${di + 1} of ${D.length}`; $('dsay').textContent = x.say;
+      $('dfb').innerHTML = ''; $('dnext').hidden = true;
+      $('dq').innerHTML = OPT.map(([k, l]) => `<button class="btn" data-k="${k}">${l} is tithed</button>`).join('');
+      $('dq').querySelectorAll('button').forEach((b) => b.onclick = () => {
+        const good = b.dataset.k === x.a;
+        $('dq').querySelectorAll('button').forEach((y) => { y.disabled = true; if (y.dataset.k === x.a) y.classList.add('ok'); });
+        if (good) { score++; upd(); } else b.classList.add('bad');
+        if (x.a === 'A' || x.a === 'both') $('bA').classList.add('done');
+        if (x.a === 'both') $('bB').classList.add('done');
+        $('dfb').innerHTML = `<b class="${good ? 'y' : 'n'}">${good ? 'Right.' : 'Not quite.'}</b> ${x.n} (${sref(x.r)})`;
+        if (di + 1 < D.length) $('dnext').hidden = false; else afterBaskets();
+      });
+    }
+    $('dnext').onclick = () => { di++; showDecl(); };
+    showDecl();
+    function afterBaskets() {
+      mcq($('after2'), [
+        { q: 'On the first declaration, Rabbi Elazar says the man is flogged. Why?',
+          o: ['He set aside the second tithe of one basket before the first tithe of the other, and tithes must go in order', 'He tithed from one basket for another', 'He spoke a tithe without separating anything'], a: 0, r: '4a:7',
+          n: 'Rabbi Elazar flogs for tithing out of order. If so, he would flog for teruma before first fruits too.' },
+        { q: 'So Rabbi Elazar is the one who flogs. But Rabbi Yosei son of Rabbi Ḥanina said “<em>also</em> one who takes teruma before first fruits.” Yesterday’s page read that as an addition to the list of no-deed sins that <em>are</em> flogged. How does today’s page read it?',
+          o: ['As an addition to Rabbi Yoḥanan’s rule that no-deed sins are <em>not</em> flogged: he too is exempt', 'As a mistake by the reporter', 'As referring only to first fruits brought to the Temple'], a: 0, r: '4b:1',
+          n: 'Rabbi Yosei son of Rabbi Ḥanina was adding a case to the exemption, so he holds there are no lashes, and his two statements don’t conflict.' },
+      ]);
+    }
+
+    /* ---------- 3. Rabbi Yehuda and Rabbi Ya'akov ---------- */
+    const why3Y = {
+      notar: `The verse puts a positive mitzva, “burn it,” right after the prohibition, to teach that there are no lashes (${sref('4b:9')}).`,
+      bare: `Rabbi Yehuda exempts this case because it’s fixable, not because there’s no deed, so the Gemara infers that he flogs a no-deed sin that has no remedy (${sref('4b:10')}).`,
+    };
+    const why3J = {
+      notar: `“Not for that reason, but because it is a prohibition with no deed” (${sref('4b:10')}).`,
+      bare: `Rabbi Ya’akov never flogs a prohibition broken without a deed (${sref('4b:10')}).`,
+    };
+    const hint3 = {
+      notar: 'Both Sages exempt it, but each for his own reason. Which gate is this Sage’s reason?',
+      bare: 'No remedy here, so the only question is whether this Sage exempts a sin without a deed.',
+    };
+    machine({ pool: 'pool2', slots: 'slots2', queue: 'queue2', bf: 'binfree2', bl: 'binlash2', drop: 'drop2', reveal: 'reveal2', next: 'next2', fb: 'mfb2', head: 'sagehead', chute: 'chute2' }, [
+      { intro: `<p class="c-ink leading-relaxed"><b class="c-gold">Rabbi Yehuda’s machine.</b> “The verse put a positive mitzva after the prohibition, to say that he is not flogged” (${sref('4b:9')}). The second case is a hypothetical: a prohibition broken without any deed and with no remedy.</p>`,
+        pool: ['fix', 'nodeed'], cases: ['notar', 'bare'], answer: ['fix'],
+        expect: { notar: { v: 'free', g: 'fix' }, bare: { v: 'lash', g: 'floor' } }, why: why3Y, hint: hint3, nextLabel: 'Now Rabbi Ya’akov' },
+      { intro: `<p class="c-ink leading-relaxed"><b class="c-gold">Rabbi Ya’akov’s machine.</b> “He is not exempt for that reason, but because it is a prohibition with no deed, and no one is flogged for a prohibition with no deed” (${sref('4b:10')}).</p>`,
+        pool: ['fix', 'nodeed'], cases: ['notar', 'bare'], answer: ['nodeed'],
+        expect: { notar: { v: 'free', g: 'nodeed' }, bare: { v: 'free', g: 'nodeed' } }, why: why3J, hint: hint3 },
+    ], secondMorning);
+
+    function secondMorning() {
+      const host = $('after3');
+      host.innerHTML = `<p class="c-ink mt-6 leading-relaxed">If Rabbi Ya’akov doesn’t need “burn it” to cancel the lashes, what is the clause for? The bones with marrow, the sinews and the leftover meat are burned on the 16th of Nisan; burning doesn’t override Shabbat or a festival, and Ḥizkiyya learns that from “morning” written twice (${sref('4b:12')}, ${sref('4b:13')}). Tap the day they are burned in each year.</p>
+        <div id="w1"></div><div id="w2"></div><div id="wfb" class="say" aria-live="polite"></div><div id="after4"></div>`;
+      const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const years = [{ el: 'w1', title: 'A year when the 16th is a Tuesday', d16: 2, ans: 16 }, { el: 'w2', title: 'A year when the 16th is Shabbat', d16: 6, ans: 17 }];
+      max += years.length; upd(); let left = years.length;
+      years.forEach((y) => {
+        const cells = [14, 15, 16, 17, 18, 19, 20].map((date) => { const wd = (y.d16 + date - 16 + 7) % 7; return `<button class="day ${wd === 6 ? 'shab' : ''}" data-d="${date}"><b>${date}</b>${names[wd]}${date === 15 ? '<br>Pesaḥ' : ''}</button>`; }).join('');
+        $(y.el).innerHTML = `<p class="c-dim mt-5 text-sm uppercase tracking-widest">${y.title}</p><div class="week">${cells}</div>`;
+        $(y.el).querySelectorAll('.day').forEach((b) => b.onclick = () => {
+          const good = +b.dataset.d === y.ans;
+          $(y.el).querySelectorAll('.day').forEach((z) => { z.disabled = true; if (+z.dataset.d === y.ans) z.classList.add('ok'); });
+          if (good) { score++; upd(); } else b.classList.add('bad');
+          $('wfb').insertAdjacentHTML('beforeend', `<p><b class="${good ? 'y' : 'n'}">${good ? 'Right.' : 'Not quite.'}</b> ${y.ans === 16 ? 'The 16th, the day after the first day of the festival.' : 'The 16th is Shabbat, so they wait for the 17th: the second “morning” gives the burning a second morning.'}</p>`);
+          if (--left === 0) mcq($('after4'), [
+            { q: 'Last line of the page. The Torah says “don’t do X,” and someone does it anyway. Does his act work?',
+              o: ['Abaye: it works, and he is flogged. Rava: it doesn’t work at all, and he’s flogged for defying the Torah', 'Abaye: it doesn’t work. Rava: it works', 'Both: it works, but there are no lashes'], a: 0, r: '4b:14',
+              n: 'Abaye argues that if the act didn’t work, there would be nothing to flog him for. Rava says the lashes are for breaking God’s word. Swapping is the test case: the mishna says the swap takes effect, and the argument carries onto the next page.' },
+          ], () => $('after4').insertAdjacentHTML('beforeend', `<p class="mt-5 c-gold">Final score: ${score} of ${max}.</p>`));
+        });
+      });
+    }
+  })();
+  </script>
+</Layout>
