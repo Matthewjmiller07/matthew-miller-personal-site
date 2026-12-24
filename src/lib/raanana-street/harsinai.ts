@@ -127,7 +127,7 @@ export function harSinai(): LaneOut {
     car(-6.6, 19, S / 2, 2, 0); car(-10.4, 18.4, S / 2, 0, 3); car(-13.6, 18.8, S / 2, 1, 1); car(-15, 4.6, 0, 1, 6);
     // the path on to 9א and 13: hedge on the right going in, sheeting on the left
     { const [m2, w2] = [metal(), 34]; const NS = N; NS.rub(-w2, -14.6, -1.05, .8, .5); NS.hdgs(-w2, -14.6, -1.05, .75, 1.1, .8); m2.col = lin('#dedcd4'); box(m2, 3.9, .2, 21.4, .05, 2, 26, 1); for (let i = 0; i < 44; i++) { const v = .62 + hash(i, 9) * .2; m2.col = [v, v, v * .96]; box(m2, 3.86, .25, 8.8 + i * .58, .05, 1.85, .16, 1); } } E.put('hoops', .4, 13.4, 0, .17); pole(-.6, 15.4, 3.6, .045); pole(3.7, 7.9, 3, .035); sign(3.64, 2.6, 7.9, .5, .78, S / 2 * 3, (g, w, h) => { g.fillStyle = '#e9efe9'; g.beginPath(); g.roundRect(0, 0, w, h, 18); g.fill(); g.fillStyle = '#1d5b47'; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 14); g.fill(); g.fillStyle = '#fff'; g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${h * .15}px Rubik, Arial`; ['הר סיני', '9א', '13'].forEach((l, i) => g.fillText(l, w / 2, h * (.22 + i * .26))); });
-    for (const [s, t, z] of [[6, 26, 1], [6.4, 34, .9], [-2.6, 47, 1.1]] as const) pl('ficus', s, t, z); pl('wash', 1.6, 56, 1); bin(1.6, 5.2, S / 2, '9', '#e6e8e2'); }
+    for (const [s, t, z] of [[6, 26, 1], [6.4, 34, .9], [-2.6, 47, 1.1]] as const) pl('ficus', s, t, z); pl('wash', 4.6, 56, 1); bin(1.6, 5.2, S / 2, '9', '#e6e8e2'); }
 
   // ================================================================ number 7, behind its long gate
   { const { upright, pl, pole, sign, hdgs, plate } = E, m = metal(), G = '#93887c', T = W + .1; upright(3.9, 5.1, T, .2, 1.75, '#a99c8a', .1, .045); upright(10.7, 20.4, T, .2, 1.75, '#a99c8a', .1, .045);

@@ -10,6 +10,7 @@ import { laneCorner, laneBlocked, laneKeepOut, lanes, type LaneOut } from './lan
 import { herzl, herzlBlocked, herzlKeepOut } from './herzl';
 import { harBlocked, harGone, harKeepOut, harSinai } from './harsinai';
 import { shivtei, shivteiBlocked, shivteiKeepOut } from './shivtei';
+import { flowerMedian, median, unlined, walks, walksBlocked, walksKeepOut } from './walks';
 
 type Street = [number, number, number, string, string, number[]];
 interface City { chunk: number; stamp: string; streets: Street[]; chunks: Record<string, any> }
@@ -18,7 +19,7 @@ interface Parked { x: number; z: number; a: number; kind: number; col: number; y
 interface Chunk { i: number; j: number; group: THREE.Group; detail: THREE.Group; plants: Plant[]; puts: Put[]; cars: Parked[]; solids: number[][] }
 const { hash } = T;
 /** Ground a hand-modelled place draws for itself. */
-const kept = (x: number, z: number) => laneKeepOut(x, z) || herzlKeepOut(x, z) || harKeepOut(x, z) || shivteiKeepOut(x, z);
+const kept = (x: number, z: number) => laneKeepOut(x, z) || herzlKeepOut(x, z) || harKeepOut(x, z) || shivteiKeepOut(x, z) || walksKeepOut(x, z);
 
 export class World {
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(62, 1, .15, 2600); renderer: THREE.WebGLRenderer;
@@ -108,13 +109,13 @@ export class World {
   }
 
   /** Places modelled by hand. Each is built the first time the walker comes near, and drawn only while they are. */
-  private places: { x: number; z: number; r: number; make: () => LaneOut; out?: LaneOut; g?: THREE.Group }[] = [{ x: -735, z: 360, r: 460, make: lanes }, { x: -300, z: 595, r: 430, make: herzl }, { x: -110, z: 105, r: 680, make: harSinai }, { x: -135, z: 25, r: 680, make: shivtei }];
+  private places: { x: number; z: number; r: number; make: () => LaneOut; out?: LaneOut; g?: THREE.Group }[] = [{ x: -735, z: 360, r: 460, make: lanes }, { x: -300, z: 595, r: 430, make: herzl }, { x: -110, z: 105, r: 680, make: harSinai }, { x: -135, z: 25, r: 680, make: shivtei }, { x: -430, z: 290, r: 720, make: walks }];
   /** What the hand-modelled places near here add to the plants, cars and furniture. */
   private hand(x: number, z: number) {
     return this.places.flatMap((p) => { const near = Math.hypot(x - p.x, z - p.z) < p.r; if (near && !p.out) this.raise(p); if (p.g) p.g.visible = near; return near ? [p.out!] : []; });
   }
   private raise(p: World['places'][number]) {
-    const L = p.out = p.make(), g = p.g = new THREE.Group(); for (const [S, cast] of [[L.B, false], [L.D, true]] as [Batches, boolean][]) for (const [k, b] of S.m) { if (!b.ix.length) continue; const m = new THREE.Mesh(b.geometry(), this.mats[k]); m.castShadow = cast && k !== 'paint'; m.receiveShadow = true; g.add(m); } g.add(...L.signs);
+    const L = p.out = p.make(), g = p.g = new THREE.Group(); for (const [S, cast] of [[L.B, false], [L.D, true]] as [Batches, boolean][]) for (const [k, b] of S.m) { if (!b.ix.length) continue; const m = new THREE.Mesh(b.geometry(), this.mats[k]); m.castShadow = cast && k !== 'paint'; m.receiveShadow = true; g.add(m); } if (L.signs.length) g.add(...L.signs);
     const f = this.furn.get('pylon')!; for (const [x, z, a] of L.poles ?? []) { const m = new THREE.Mesh(f.geometry, f.material); m.position.set(x, .15, z); m.rotation.y = a; m.castShadow = true; g.add(m); } this.scene.add(g); L.B = new Batches(); L.D = new Batches();
   }
 
@@ -128,7 +129,7 @@ export class World {
     const c = this.city.chunks[key], [i, j] = key.split(',').map(Number), S = this.city.chunk, B = new Batches(), D = new Batches(), plants: Plant[] = [], puts: Put[] = [], cars: Parked[] = [], signs: Sign[] = [], heat: Heater[] = [];
     const cx = (i + .5) * S, cz = (j + .5) * S; this.nearStreets = this.city.streets.filter((s) => { for (let k = 0; k < s[5].length; k += 2) if (Math.abs(s[5][k] / 10 - cx) < 190 && Math.abs(s[5][k + 1] / 10 - cz) < 190) return true; return false; });
     const solids = (c.b ?? []).filter((b: Bld) => b.t !== 7 && !b.m).map((b: Bld) => b.p[0]), walks: number[][][] = [...(c.w ?? []), ...(c.d ?? [])], hit = (x: number, z: number, m = 0) => solids.some((r: number[]) => inside(r, x, z) || (m > 0 && [[m, 0], [-m, 0], [0, m], [0, -m]].some(([a, b]) => inside(r, x + a, z + b)))), onRoad = (x: number, z: number) => (c.a ?? []).some((p: number[][]) => inPoly(p, x, z));
-    ground(B, D, c, (x, z) => hit(x, z) || kept(x, z) || laneCorner(x, z)); markings(D.get('paint'), c);
+    ground(B, D, c, (x, z) => hit(x, z) || kept(x, z) || laneCorner(x, z), i > -5 && i < 0 && j > -1 && j < 3); markings(D.get('paint'), { ...c, m: (c.m ?? []).filter(([, l]: [number, number[]]) => !unlined((l[0] + l[2]) / 20, (l[1] + l[3]) / 20)) });
     for (const b of c.b ?? []) if (!harGone(b.p[0])) building(B, D, b, signs, heat, this.roadDist);
     for (const h of heat) puts.push({ k: 'dud', x: h.x, y: h.y, z: h.z, a: h.a });
     const pl = (k: Species, x: number, z: number, s: number, y = .1) => plants.push({ k, x, y, z, s, r: hash(x, z, 9) });
@@ -143,6 +144,7 @@ export class World {
         for (let s = 0; s < L; s += 2) { run += 2; // Israel drives on the right, so the median is on a one-way carriageway's left.
           const X = x0 + ax * s, Z = z0 + az * s, lx = az, lz = -ax; let a = 0, b = 0; for (let e = 2; e < 14; e += .5) { const ins = inPoly(p, X + lx * e, Z + lz * e); if (ins && !a) a = e; if (ins) b = e; if (a && !ins) break; } if (!a || b - a < 1.6) continue;
           const m = (a + b) / 2, hx = X + lx * m, hz = Z + lz * m; if (this.claimed(hx, hz, st)) continue; const W = b - a;
+          if (flowerMedian(hx, hz)) { median(D, pl, (k2) => puts.push({ k: k2, x: hx, y: .19, z: hz, a: Math.atan2(-lz, lx) }), hx, hz, ax, az, W, run); continue; }
           if (W > 2.2) { hedge(D.get('hedge'), hx + lx * (W * .22), .19, hz + lz * (W * .22), ax, az, 2.05, .95, Math.min(1.5, W * .34)); }
           const step = run % 24; if (step === 6 || step === 16) pl(st[0] === 2 || W > 3 ? 'date' : 'jacaranda', hx - lx * W * .12, hz - lz * W * .12, .86 + hash(hx, hz) * .3, .15); if (run % 48 === 24) puts.push({ k: 'lampFlag', x: hx, y: .19, z: hz, a: Math.atan2(-lz, lx) });
         } } }
@@ -226,7 +228,7 @@ export class World {
     this.walkers = this.walkers.filter((w) => Math.hypot(w.x - x, w.z - z) < 90); const walks = [...this.chunks.values()].filter((c) => Math.abs((c.i + .5) * 200 - x) < 200 && Math.abs((c.j + .5) * 200 - z) < 200).flatMap((c) => [...(this.city.chunks[`${c.i},${c.j}`].w ?? []), ...(this.city.chunks[`${c.i},${c.j}`].d ?? [])]); for (let t = 0; t < 160 && this.walkers.length < (this.low ? 10 : 26); t++) { const a = Math.random() * 6.28, d = 8 + Math.random() * 70, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (!walks.some((p: number[][]) => inPoly(p, X, Z)) || this.blocked(X, Z)) continue; const s = this.nearestStreet(X, Z)!; this.walkers.push({ x: X, z: Z, a: s.a + (Math.random() < .5 ? Math.PI : 0), v: 1 + Math.random() * .5, h: .9 + Math.random() * .16 }); }
     const c = new THREE.Color(); this.walkers.forEach((w, i) => this.crowd.setColorAt(i, c.set(['#e8e4da', '#ffffff', '#9fb4c9', '#c9a27e', '#7f8f78', '#c4746a', '#5c6a86', '#e6cf8d'][i % 8]))); if (this.crowd.instanceColor) this.crowd.instanceColor.needsUpdate = true;
   }
-  blocked(x: number, z: number) { if (laneBlocked(x, z) || herzlBlocked(x, z) || harBlocked(x, z) || shivteiBlocked(x, z)) return true; for (const c of this.chunks.values()) { if (Math.abs((c.i + .5) * 200 - x) > 170 || Math.abs((c.j + .5) * 200 - z) > 170) continue; for (const r of c.solids) if (inside(r, x, z)) return true; } const u = (x - 29.16) * .967554 + (z - 315.937) * .252663, v = -(x - 29.16) * .252663 + (z - 315.937) * .967554; return (u > -.7 && u < 26.4 && v > -.2 && v < 44.2) || (u > 26 && u < 54.2 && v > 15.4 && v < 44) || (u > 37.4 && u < 54.2 && v > 10.5 && v < 36.2); }
+  blocked(x: number, z: number) { if (laneBlocked(x, z) || herzlBlocked(x, z) || harBlocked(x, z) || shivteiBlocked(x, z) || walksBlocked(x, z)) return true; for (const c of this.chunks.values()) { if (Math.abs((c.i + .5) * 200 - x) > 170 || Math.abs((c.j + .5) * 200 - z) > 170) continue; for (const r of c.solids) if (inside(r, x, z)) return true; } const u = (x - 29.16) * .967554 + (z - 315.937) * .252663, v = -(x - 29.16) * .252663 + (z - 315.937) * .967554; return (u > -.7 && u < 26.4 && v > -.2 && v < 44.2) || (u > 26 && u < 54.2 && v > 15.4 && v < 44) || (u > 37.4 && u < 54.2 && v > 10.5 && v < 36.2); }
   /** Ground height under the viewer, so the steps of Yad LaBanim can be climbed. */
   floor(x: number, z: number) { const u = (x - 29.16) * .967554 + (z - 315.937) * .252663, v = -(x - 29.16) * .252663 + (z - 315.937) * .967554; if (u > 27.6 && u < 41.2 && v > 1.4) return v < 5 ? .17 + (v - 1.4) / 3.6 * 1.15 : v < 11 ? 1.32 : v < 12.8 ? 1.32 + (v - 11) / 1.8 * .78 : 2.1; for (const c of this.chunks.values()) if (Math.floor(x / 200) === c.i && Math.floor(z / 200) === c.j) { const d = this.city.chunks[`${c.i},${c.j}`]; if ((d.a ?? []).some((p: number[][]) => inPoly(p, x, z))) return .03; } return .17; }
 
