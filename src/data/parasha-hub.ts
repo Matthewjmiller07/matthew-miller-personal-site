@@ -257,7 +257,7 @@ export const weeks: Week[] = season.weeks.map((w: any) => {
   links.push({ kind: 'mega', label: 'Mega Bible', href: `/mega-bible?book=${book}&chapter=${chapter}` });
 
   const shn = shnayimByKey[SHNAYIM_ALIAS[key(w.parsha)] ?? key(w.parsha)];
-  if (shn) links.push({ kind: 'shnayim', label: 'Shnayim Mikra', href: `/shnayim?parsha=${encodeURIComponent(shn)}` });
+  if (shn) links.push({ kind: 'shnayim', label: 'Shnayim Mikra', href: `/mega-bible/shnayim?parsha=${encodeURIComponent(shn)}` });
 
   const sefariaRef = w.ref.replace(/–/g, '-').replace(/ /g, '_');
   links.push({ kind: 'sefaria', label: 'Sefaria', href: `https://www.sefaria.org/${sefariaRef}` });
@@ -328,7 +328,7 @@ export const series = [
 // Tools that work on any parasha.
 export const tools = [
   { name: 'Mega Bible', href: '/mega-bible', text: 'The whole Tanakh in one reader: morphology, literary devices, haftarot by rite, translations, 929 audio.' },
-  { name: 'Shnayim Mikra', href: '/shnayim', text: 'The parasha twice in Hebrew and once in Targum Onkelos, one aliyah at a time.' },
+  { name: 'Shnayim Mikra', href: '/mega-bible/shnayim', text: 'The parasha twice in Hebrew and once in Targum Onkelos, a few verses at a time, with Rashi if you want him.' },
   { name: 'Parsha Explorer', href: '/parsha-explorer', text: 'Lemmas, parts of speech and word statistics for any parsha or aliyah.' },
   { name: 'Haftarah Explorer', href: '/haftarah-explorer', text: 'Every haftarah across rites: lengths, overlaps and texts.' },
   { name: 'Parsha Art', href: '/parsha-art', text: "This week's parsha from Sefaria's calendar, with its aliyot and an illustration of its iconic scene." },
