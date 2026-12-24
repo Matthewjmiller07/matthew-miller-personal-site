@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { World } from './world';
 import { inShvil } from './lane';
 import { VIEWS, type View } from './views';
+import { board, type Progress } from './progress';
 import { Finder, readLink, toLocal, toYaw, writeLink, type Found, type Spot } from './where';
 
 export async function start(root: HTMLElement) {
@@ -84,7 +85,10 @@ export async function start(root: HTMLElement) {
     if (a.address) { const f = finder.find(a.address); if (!f) { tell(`No street called “${a.address}” here. Try the search box.`); return false; } visit({ ...f, ...turn }); return true; }
     if (a.badAt) tell('That link has no readable location. It should look like ?at=32.1805,34.8628'); return false;
   };
-  addEventListener('hashchange', () => { const v = VIEWS.find((q) => `#${q.id}` === location.hash); if (root.isConnected && v && location.href !== shown) { tell(''); go(v); } });
+  const wantsProgress = location.hash === '#progress'; addEventListener('hashchange', () => { if (location.hash === '#progress' && root.isConnected) showProgress?.(); const v = VIEWS.find((q) => `#${q.id}` === location.hash); if (root.isConnected && v && location.href !== shown) { tell(''); go(v); } });
+
+  // ---- the progress board: which stretches have been rebuilt from photographs
+  const facts = root.querySelector('.progress-data')?.textContent, showProgress = facts ? board(root, world, JSON.parse(facts) as Progress, (d) => { stand({ x: d.at[0], z: d.at[1], yaw: d.at[2], pitch: d.at[3] }); tell(d.name, 5000); }, (x, z, name) => { const n = world.nearestStreet(x, z); if (n) { stand({ x: n.px, z: n.pz, yaw: Math.atan2(-(x - n.px), -(z - n.pz)) / rad, pitch: 4 }); tell(`${name}: not rebuilt from photos yet, so its front is a guess.`); } }) : null;
 
   // ---- minimap: north up, click to go there
   const map = $<HTMLCanvasElement>('.map'), g = map.getContext('2d')!, R = 230, dpr = Math.min(2, devicePixelRatio), MS = 168; map.width = map.height = MS * dpr;
@@ -112,5 +116,6 @@ export async function start(root: HTMLElement) {
     if (tick++ % 8 === 0) { drawMap(); const n = tick % 24 === 1 ? world.nearestStreet(cam.position.x, cam.position.z) : null; if (n) { const lane = inShvil(cam.position.x, cam.position.z); nameHe.textContent = lane ? 'משה דיין \u206614–24\u2069' : n.s[3]; nameEn.textContent = lane ? 'Moshe Dayan 14–24' : n.s[4]; nameEn.parentElement!.hidden = !n.s[3] && !n.s[4]; } }
   }
   const at = VIEWS.find((v) => `#${v.id}` === location.hash); if (!open(query)) go(at ?? VIEWS[0], query.has('compare')); while (world.stream(60) > 6) { say.textContent = 'Building the streets around you'; await new Promise((r) => setTimeout(r)); } fit(); cam.position.y = S.compare ? cam.position.y : eye(); requestAnimationFrame((t) => { prev = t; frame(t); root.classList.add('ready'); tell(toast.textContent ?? ''); });   // a message starts its clock once it can be read
+  if (wantsProgress) showProgress?.();
   (root as any).world = world;
 }
