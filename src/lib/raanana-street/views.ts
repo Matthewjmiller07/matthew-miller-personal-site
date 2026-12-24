@@ -12,6 +12,8 @@ export const VIEWS: View[] = [
   { id: 'box', name: 'The box office', he: 'הקופה', x: 62.7, z: 308.5, y: 1.4, yaw: 119, pitch: 3, fov: 54, photo: M('939804672395793', 'yad-side') },
   { id: 'shvil', name: 'Moshe Dayan 14–24, the lane', he: 'משה דיין 14–24', x: -740, z: 351.8, y: 1.5, yaw: -16.5, pitch: 1.5, fov: 54, photo: M('2800320063500340', 'shvil', 'October 2025') },
   { id: 'bilu', name: 'Bilu and Moshe Dayan', he: 'ביל"ו פינת משה דיין', x: -751.6, z: 363.2, y: 1.4, yaw: -107, pitch: -1, fov: 54, photo: M('1876936510107955', 'bilu', 'November 2026') },
+  { id: 'bilu-east', name: 'Bilu, towards Sokolov', he: 'ביל"ו לכיוון סוקולוב', x: -448.5, z: 442.8, y: 1.45, yaw: -96, pitch: 0, fov: 54, photo: M('1077441021303564', 'bilu-east', 'August 2026') },
+  { id: 'ahuza-palms', name: 'Ahuza, the palms by Moshe Dayan', he: 'אחוזה, הדקלים', x: -454.7, z: 127.8, y: 1.45, yaw: -98, pitch: 0, fov: 54, photo: M('1028528976282630', 'ahuza-palms', 'May 2026') },
   { id: 'terraces', name: 'Bilu 47 and 49', he: 'ביל"ו 47, 49', x: -742.9, z: 360.4, y: 1.9, yaw: 165, pitch: 4, fov: 54.2, photo: { ...M('542895438825287', 'terraces', 'March 2025'), ar: 1.5, crop: 1, by: 'trigSkarim on Mapillary' } },
   { id: 'dayan', name: 'Moshe Dayan', he: 'משה דיין', x: -698, z: 323.1, y: 1.5, yaw: 172, pitch: 2.4, fov: 56.9, photo: M('1215777794096147', 'dayan', 'February 2026') },
   { id: 'dayan-north', name: 'Moshe Dayan, north end', he: 'משה דיין צפון', x: -682, z: 270.8, y: 1.5, yaw: -21, pitch: .8, fov: 51.8, photo: M('1204251731934211', 'dayan-north', 'December 2026') },

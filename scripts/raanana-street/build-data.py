@@ -222,7 +222,12 @@ EYE = {1326288971: (VILLA, 6.6, 0, [96, 91, 80]),      # Bilu, south side: two c
        391535618: (VILLA, 6.3, 1, [93, 88, 74]),       # Herzl, behind the white garage door
        391086965: (FLATS, 11.6, 0, [94, 86, 70]),      # Bilu by Herzl: older flats on pillars, behind a hedge
        391538932: (VILLA, 3.3, 2, [97, 95, 90]), 391539105: (VILLA, 3.3, 2, [84, 80, 70]),      # Herzl 55 and the old house beside it: one storey
-       391539007: (VILLA, 6.4, 0, [96, 88, 72])}       # Herzl 66
+       391539007: (VILLA, 6.4, 0, [96, 88, 72]),       # Herzl 66
+       # the walks between Moshe Dayan, Herzl and Har Sinai
+       391087173: (FLATS, 9.2, 0, [96, 94, 88]), 391538957: (FLATS, 12.4, 0, [96, 96, 95]), 391539215: (VILLA, 6.8, 0, [93, 82, 58]),      # Bilu: white houses, and the yellow terrace the map had at seven storeys
+       391086905: (FLATS, 9.9, 0, [96, 95, 92]), 391087156: (VILLA, 3.8, 2, [90, 86, 78]), 391086995: (FLATS, 10.2, 0, [92, 84, 66]),      # Herzl near Ahuza: old flats on pillars; a cottage; three storeys, not eight
+       391086962: (FLATS, 10, 0, [95, 93, 88]), 391087094: (VILLA, 3.4, 2, [88, 84, 74]), 391086955: (VILLA, 3.4, 2, [80, 77, 68]),       # Herzl above Bilu: the old one-storey houses
+       391086892: (PUBLIC, 10.4, 0, None), 890935667: (VILLA, 3.6, 2, [97, 97, 95])}       # the school on Moshe Dayan; the white cottage on Ahuza
 stats = collections.Counter(); measured = 0
 for i, (b, q) in enumerate(bld):
     if b['id'] in HAND_BUILT or (q.area < 45 and HAND.contains(q.centroid)) or (b['tags'].get('name:en') == 'Yad Labanim'): continue   # modelled by hand

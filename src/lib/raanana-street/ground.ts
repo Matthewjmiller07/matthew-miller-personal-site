@@ -4,15 +4,15 @@ import { hash } from './textures';
 const WALK = .17;
 export interface Spot { x: number; z: number; a: number }
 /** Everything flat, plus kerbs, garden walls and hedges. Returns where plants and cars can go. */
-export function ground(B: Batches, D: Batches, c: any, avoid: (x: number, z: number) => boolean) {
+export function ground(B: Batches, D: Batches, c: any, avoid: (x: number, z: number) => boolean, brick = false) {
   for (const p of c.a ?? []) B.get('asphalt').poly(p, .03, 6);
   // Off the main road the pavements are a faded brick red.
-  const pav = B.get('pavers'), main = (c.r ?? []).some((r: any) => r[0] === 2); pav.col = main ? [1, 1, 1] : [.86, .69, .6]; for (const p of c.w ?? []) pav.poly(p, WALK, 2.4); pav.col = [1, 1, 1];
+  const pav = B.get('pavers'), main = !brick && (c.r ?? []).some((r: any) => r[0] === 2); pav.col = main ? [1, 1, 1] : [.7, .54, .46]; for (const p of c.w ?? []) pav.poly(p, WALK, 2.4); pav.col = [1, 1, 1];
   for (const p of c.l ?? []) B.get('brick').poly(p, .042, 2.4);
   for (const p of c.d ?? []) B.get('sett').poly(p, WALK, 1.6);
   for (const p of c.g ?? []) B.get('grass').poly(p, .1, 5);
   for (const p of c.f ?? []) B.get('grass').poly(p, .02, 9);
-  for (const [kind, p] of c.i ?? []) B.get(kind === 0 ? 'pavers' : 'grass').poly(p, .19, kind === 0 ? 2.4 : 4);
+  for (const [kind, p] of c.i ?? []) { const b = B.get(kind === 0 ? 'pavers' : 'grass'), was = b.col; if (kind) b.col = [.8, .72, .66]; b.poly(p, .19, kind === 0 ? 2.4 : 4); b.col = was; }
 
   const kb = B.get('kerb');
   for (const [paint, l] of c.k ?? []) {
