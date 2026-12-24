@@ -32,8 +32,9 @@ Religious Council's list of synagogues (mdrn.org.il/directory-synagogues, read 2
 5. Check: `npx tsc --noEmit` shows nothing new in these files; the page opens in Chromium on desktop and phone sizes with no errors,
    `?address=` for the place lands facing it, and `?address=20 Moshe Dayan`, `#shvil` and `#ahuza` still look right.
 6. Set the item to `done` (or `skipped`) with `date`, a one-line `did`, `at` (`[x, z, yaw, pitch]`: the best place to stand and look at it) and `r` (metres rebuilt around it).
-   Then, before merging, `node scripts/raanana-street/look/progress.cjs <id>` draws its before and after pictures. That is all the Progress board on the page needs:
-   it reads `queue.json` when the site is built (`/raanana/street/#progress`). Open it and check the new entry, on desktop and phone. `did` and `name` are public there. Add or update one bullet in `writing/desk/next-issue.md`; keep a single
+   **Every night, without fail:** before merging, `node scripts/raanana-street/look/progress.cjs <id>` draws its before and after pictures. That is all the Progress board on the page needs:
+   it reads `queue.json` when the site is built (`/raanana/street/#progress`). Open it and check the new entry, on desktop and phone. `did` and `name` are public there.
+   Put the board's link in the report too. Then add or update one bullet in `writing/desk/next-issue.md`; keep a single
    running bullet for the nightly work rather than one a night.
 7. Pull request, wait for the Netlify preview check to pass, squash-merge to `main`. No `[deploy]`: it goes live with the next midnight deploy.
    If a check fails and cannot be fixed that night, leave the pull request open and say so.

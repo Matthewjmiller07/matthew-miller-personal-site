@@ -42,6 +42,11 @@ const SEEN: Record<string, Record<number, Found>> = {
   'Har Sinai': { 7: { x: -122.6, z: 118.4, yaw: 171, pitch: 5, label: 'Har Sinai 7' }, 9: { x: -127.4, z: 116.6, yaw: 146, pitch: 9, label: 'Har Sinai 9' }, 11: { x: -124.6, z: 113.4, yaw: 73, pitch: 6, label: 'Har Sinai 11, Kiryat Cleveland' }, 13: { x: -106.6, z: 48.3, yaw: 74, pitch: 3, label: 'Har Sinai 13', note: 'Har Sinai 13 and 15 are down this lane, as the sign at its mouth says.' }, 15: { x: -106.6, z: 48.3, yaw: 74, pitch: 3, label: 'Har Sinai 15', note: 'Har Sinai 13 and 15 are down this lane, as the sign at its mouth says.' }, 17: { x: -109.8, z: 21.1, yaw: 101, pitch: 9, label: 'Har Sinai 17, Shivtei Yisrael' } },
   Ahuza: { 147: { x: 62.9, z: 314.2, yaw: 158, pitch: 11.5, label: 'Ahuza 147, Yad LaBanim' } },
 };
+/** Places people look for by name. Gan Mor is where Matthew says it is; no sign in the photographs names it. */
+const PLACES: [RegExp, Found][] = [
+  [/^(gan mor|גן מור)$/, { x: -112.6, z: 52.2, yaw: 150, pitch: 5, label: 'Gan Mor', note: 'Gan Mor is behind this fence, beside the lane to Har Sinai 13 and 15. Shivtei Yisrael is just past it.' }],
+  [/^(shivtei( yisrael| israel)?|(בית כנסת )?שבטי ישראל)$/, { ...SEEN['Har Sinai'][17], label: 'Shivtei Yisrael' }],
+];
 const TERRACES: Found = { x: -745.6, z: 369, yaw: 165.2, pitch: 4, label: 'Bilu 47 and 49', note: 'Bilu 47 and 49 share this lane.' };
 
 const len = (p: number[]) => { let L = 0; for (let i = 0; i + 3 < p.length; i += 2) L += Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]); return L; };
@@ -63,6 +68,7 @@ export class Finder {
   street(name: string): Found { const p = this.names.get(name)!, k = Math.max(0, Math.floor(p.length / 4) * 2 - 2), dx = p[k + 2] - p[k], dz = p[k + 3] - p[k + 1]; return { x: (p[k] + p[k + 2]) / 20, z: (p[k + 1] + p[k + 3]) / 20, yaw: Math.atan2(-dx, -dz) / R, pitch: 3, label: name }; }
   /** "20 Moshe Dayan", "משה דיין 20", "Ahuza" … or null if there is no such street. */
   find(q: string): Found | null {
+    const place = PLACES.find(([r]) => r.test(plain(q))); if (place) return place[1];
     const { street, number } = parseAddress(q), name = this.name(street) ?? this.name(q); if (!name) return null; const all = this.city.streets.filter((s) => s[4] === name || s[3] === name), en = all.find((s) => s[4])?.[4] ?? name;
     if (number === null) return this.street(name);
     if (en === 'Moshe Dayan' && number >= 14 && number <= 24 && number % 2 === 0) return LANE[number] ?? { ...LANE_MOUTH, label: `Moshe Dayan ${number}` };
