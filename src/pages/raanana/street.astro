@@ -3,6 +3,8 @@
 // Map data: public/raanana/street/city.json, built by scripts/raanana-street/build-data.py.
 import Layout from '../../layouts/Layout.astro';
 import { VIEWS } from '../../lib/raanana-street/views';
+import { progress } from '../../lib/raanana-street/progress-data';
+const P = progress(), total = P.done.length + P.todo.length, day = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 ---
 
 <Layout
@@ -36,11 +38,23 @@ import { VIEWS } from '../../lib/raanana-street/views';
       <div class="tools">
         <button type="button" class="compare">Compare with a photo</button>
         <button type="button" class="share">Copy link</button>
+        <button type="button" class="progress-open" aria-haspopup="dialog">Progress <b>{P.done.length}/{total}</b></button>
         <label class="sun"><span class="clock">12:36</span><input class="hour" type="range" min="6" max="19" step="0.1" value="12.6" aria-label="Time of day" /></label>
       </div>
       <a class="credit" target="_blank" rel="noopener"></a>
     </div>
     <p class="hint">Drag to look. Click the ground or use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, <kbd>Shift</kbd> to run.</p>
+
+    <dialog class="progress" aria-labelledby="progress-title">
+      <header><div><h2 id="progress-title">Rebuilt from photos: {P.done.length} of {total} places</h2><p>One stretch a night, checked against street photographs. Everywhere else the streets and outlines are real and the fronts are guesses.</p></div><button type="button" class="progress-close" aria-label="Close">✕</button></header>
+      <canvas aria-label="Map of Ra'anana. Blue: rebuilt from photos. White: still to do. Orange: where you are."></canvas>
+      <p class="key"><span class="k-done">Rebuilt</span><span class="k-todo">Still to do</span><span class="k-you">You are here</span><span class="progress-tip" role="status">Tap a dot to go there</span></p>
+      <ol>{P.done.map((d) => <li>
+        {d.pics && <div class="pair"><figure><img src={`/raanana/street/progress/${d.id}-before.webp`} alt={`${d.name} before it was rebuilt`} width="960" height="600" loading="lazy" /><figcaption>Before</figcaption></figure><figure><img src={`/raanana/street/progress/${d.id}-after.webp`} alt={`${d.name} rebuilt from photos`} width="960" height="600" loading="lazy" /><figcaption>After</figcaption></figure></div>}
+        <div class="row"><h3 dir="auto">{d.name}</h3><time datetime={d.date}>{day(d.date)}</time><button type="button" data-done={d.id}>Go there</button></div><p>{d.did}</p>
+      </li>)}</ol>
+    </dialog>
+    <script type="application/json" class="progress-data" is:inline set:html={JSON.stringify(P).replace(/</g, '\\u003c')} />
   </section>
 
   <section class="notes">
@@ -108,6 +122,16 @@ import { VIEWS } from '../../lib/raanana-street/views';
   .notes { max-width: 760px; margin: 0 auto; padding: 48px 20px 72px; line-height: 1.6; }
   .notes h2 { font-size: 1.6rem; margin: 0 0 14px; } .notes dl { margin: 22px 0; } .notes dl div { margin-bottom: 18px; } .notes dt { font-weight: 700; } .notes dd { margin: 2px 0 0; } .notes .src { font-size: .92rem; } .notes a { text-decoration: underline; }
 
+  .progress { width: min(860px, calc(100vw - 24px)); max-height: min(88svh, 900px); margin: auto; padding: 0; border: 0; border-radius: 8px; background: #faf8f2; color: #1b2430; overflow: auto; overscroll-behavior: contain; user-select: text; -webkit-user-select: text; }
+  .progress::backdrop { background: rgba(16, 26, 40, .6); }
+  .progress header { position: sticky; top: 0; z-index: 1; display: flex; gap: 16px; justify-content: space-between; align-items: flex-start; padding: 16px 18px 12px; background: #faf8f2; }
+  .progress h2 { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.25; color: inherit; } .street .progress header p { margin-top: 4px; font-size: 14px; line-height: 1.45; color: #4a5361; }
+  .progress canvas { display: block; width: 100%; }
+  .progress button { flex: none; height: 38px; padding: 0 13px; border: 1px solid #c8c2b2; border-radius: 5px; background: #fff; color: #1b2430; font: 500 14px Rubik, Arial, sans-serif; cursor: pointer; } .progress button:hover { border-color: #1c56b4; } .progress button:focus-visible { outline: 3px solid #1c56b4; outline-offset: 2px; } .progress .progress-close { width: 44px; height: 44px; padding: 0; font-size: 17px; }
+  .street .progress .key { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 10px 18px; font-size: 13px; } .key span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: #1c4f9f; } .key .k-todo::before { background: #fff; box-shadow: inset 0 0 0 1.5px #8b8471; } .key .k-you::before { background: #d98a1f; } .key .progress-tip { margin-left: auto; min-height: 1.3em; } .key .progress-tip::before { display: none; }
+  .progress ol { list-style: none; margin: 0; padding: 0 18px 20px; } .progress li { padding: 18px 0; border-top: 1px solid #ddd7c8; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; } .pair figure { position: relative; margin: 0; } .pair img { display: block; width: 100%; height: auto; border-radius: 4px; background: #c4d9ec; } .pair figcaption { position: absolute; left: 6px; top: 6px; padding: 2px 8px; border-radius: 3px; background: rgba(20, 26, 34, .78); color: #fff; font-size: 12px; }
+  .progress .row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; } .progress h3 { margin: 0; font-size: 17px; font-weight: 700; color: inherit; } .progress time { font-size: 13px; color: #4a5361; margin-right: auto; } .street .progress li > p { margin-top: 6px; font-size: 14.5px; line-height: 1.5; max-width: 68ch; }
   @media (pointer: coarse) { .stick { display: block; } .hint { display: none; } .bar button { height: 44px; } }
   @media (max-width: 760px) {
     .map { width: 112px; height: 112px; bottom: 170px; } .stick { bottom: 172px; } .find input { width: 164px; padding: 0 10px; } .views { flex-basis: 100%; } .tools { flex: 1; flex-wrap: wrap; justify-content: space-between; gap: 8px; } .bar .compare, .bar .share { padding: 0 10px; } .hour { width: 72px; } .clock { min-width: 34px; } .hint { display: none; } .street-he { font-size: 18px; } .sign { min-width: 74px; padding: 5px 11px 6px; max-width: 45vw; }

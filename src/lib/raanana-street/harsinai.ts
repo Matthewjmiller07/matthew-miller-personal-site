@@ -12,8 +12,8 @@ export const EAST: Axes = { o: [-128.3, 117], d: [.9604, .2786] }, NORTH2: Axes 
 const far = (x: number, z: number) => x < -170 || x > -30 || z < 30 || z > 180;
 /** The ground this file draws. EAST's t is NORTH2's -s, so one frame is enough. */
 export const harKeepOut = (x: number, z: number) => { if (far(x, z)) return false; const [s, t] = st(EAST, x, z); return (s > -30 && s < 15 && t > -66 && t < 9) || (s > 3 && s < 82 && t > -9.5 && t < 10.5) || (s > -9 && s < 21 && t > 0 && t < 34) || (s > 5 && s < 34 && t < 0 && t > -36); };
-/** Buildings the map has only as outlines, and this file draws from the photographs: 11 itself, 9, 7, and the flats on the corner. */
-const GONE = [[-144, 106], [-153, 152], [-122, 142], [-108, 158], [-85, 162], [-90, 78], [-77, 111]];
+/** Buildings the map has only as outlines, and this file draws from the photographs: 11 itself, 9, 7, the flats on the corner, Shivtei Yisrael and the flats beside it. */
+const GONE = [[-144, 106], [-153, 152], [-122, 142], [-108, 158], [-85, 162], [-90, 78], [-77, 111], [-143, 25], [-131, 7]];
 export const harGone = (ring: number[]) => { let x = 0, z = 0; for (let i = 0; i < ring.length; i += 2) { x += ring[i]; z += ring[i + 1]; } x /= ring.length * 5; z /= ring.length * 5; return GONE.some(([a, b]) => Math.hypot(x - a, z - b) < 3); };
 export const harBlocked = (x: number, z: number) => { if (far(x, z)) return false; const [s, t] = st(EAST, x, z);
   if (t < 1.6 && t > -65 && s < -6.4 && s > -30) return true;                       // 11 and the gan, behind their walls
@@ -21,11 +21,10 @@ export const harBlocked = (x: number, z: number) => { if (far(x, z)) return fals
   if (t > 6.7 && t < 34 && s > 4 && s < 20.5) return true;                          // number 7
   return (t > 6.8 && t < 12 && ((s > 23 && s < 43) || (s > 47.5 && s < 64))) || (t > 6.8 && s > 64 && s < 81 && t < 24) || (t > 7.3 && t < 8.8 && s < -8 && s > -27) || (s < -.4 && s > -1.8 && t > 13); };
 
-export function harSinai(): LaneOut {
-  const out = blank(), { B, D } = out, street = streetFor(out), metal = () => D.get('metal'), K = 4, W = 6.9, BRICK: V3 = [.76, .74, .74], S = Math.PI;
-  const E = street(EAST, K), N = street(NORTH2, K);
-
-  // ---------------------------------------------------------------- tools for buildings, all in EAST's frame
+type Street = ReturnType<ReturnType<typeof streetFor>>;
+/** Tools for buildings drawn from photographs, in a street's own frame. */
+export const buildFor = (out: LaneOut, E: Street) => {
+  const { B, D } = out, metal = () => D.get('metal'), S = Math.PI;
   const { P, box } = E;
   /** An upright prism over any outline in (s, t). */
   const prism = (b: Batch, o: [number, number][], y0: number, y1: number, tex = 4, cap = true) => {
@@ -44,6 +43,14 @@ export function harSinai(): LaneOut {
   const louvre = (f: Face, at: number, m: number, y: number, w: number, h: number, col: string, off = .05) => { const k = metal(); k.col = lin(col); for (let q = 0; q < h; q += .17) on(k, f, at, m, y + q, w, .1, .05, off); };
   const mass = (tex: string, col: string, s0: number, s1: number, t0: number, t1: number, y0: number, y1: number) => { const b = B.get(tex); b.col = lin(col); box(b, (s0 + s1) / 2, y0, (t0 + t1) / 2, s1 - s0, y1 - y0, t1 - t0, 4); };
   const pier = (s: number, t: number, h: number, col = '#e9e4d8', w = .45) => { const b = D.get('stucco'); b.col = lin(col); box(b, s, .1, t, w, h, w, 4); };
+  return { prism, round, on, win, ac, louvre, mass, pier };
+};
+
+export function harSinai(): LaneOut {
+  const out = blank(), { B, D } = out, street = streetFor(out), metal = () => D.get('metal'), K = 4, W = 6.9, BRICK: V3 = [.76, .74, .74], S = Math.PI;
+  const E = street(EAST, K), N = street(NORTH2, K);
+
+  const { P, box } = E, { prism, round, on, win, ac, louvre, mass, pier } = buildFor(out, E);
 
   // ================================================================ the ground
   { const { flat } = E;

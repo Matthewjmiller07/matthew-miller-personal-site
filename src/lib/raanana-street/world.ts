@@ -9,6 +9,7 @@ import { lettering, yad, yadPoint } from './yad';
 import { laneCorner, laneBlocked, laneKeepOut, lanes, type LaneOut } from './lane';
 import { herzl, herzlBlocked, herzlKeepOut } from './herzl';
 import { harBlocked, harGone, harKeepOut, harSinai } from './harsinai';
+import { shivtei, shivteiBlocked, shivteiKeepOut } from './shivtei';
 
 type Street = [number, number, number, string, string, number[]];
 interface City { chunk: number; stamp: string; streets: Street[]; chunks: Record<string, any> }
@@ -17,7 +18,7 @@ interface Parked { x: number; z: number; a: number; kind: number; col: number; y
 interface Chunk { i: number; j: number; group: THREE.Group; detail: THREE.Group; plants: Plant[]; puts: Put[]; cars: Parked[]; solids: number[][] }
 const { hash } = T;
 /** Ground a hand-modelled place draws for itself. */
-const kept = (x: number, z: number) => laneKeepOut(x, z) || herzlKeepOut(x, z) || harKeepOut(x, z);
+const kept = (x: number, z: number) => laneKeepOut(x, z) || herzlKeepOut(x, z) || harKeepOut(x, z) || shivteiKeepOut(x, z);
 
 export class World {
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(62, 1, .15, 2600); renderer: THREE.WebGLRenderer;
@@ -107,7 +108,7 @@ export class World {
   }
 
   /** Places modelled by hand. Each is built the first time the walker comes near, and drawn only while they are. */
-  private places: { x: number; z: number; r: number; make: () => LaneOut; out?: LaneOut; g?: THREE.Group }[] = [{ x: -735, z: 360, r: 460, make: lanes }, { x: -300, z: 595, r: 430, make: herzl }, { x: -110, z: 105, r: 680, make: harSinai }];
+  private places: { x: number; z: number; r: number; make: () => LaneOut; out?: LaneOut; g?: THREE.Group }[] = [{ x: -735, z: 360, r: 460, make: lanes }, { x: -300, z: 595, r: 430, make: herzl }, { x: -110, z: 105, r: 680, make: harSinai }, { x: -135, z: 25, r: 680, make: shivtei }];
   /** What the hand-modelled places near here add to the plants, cars and furniture. */
   private hand(x: number, z: number) {
     return this.places.flatMap((p) => { const near = Math.hypot(x - p.x, z - p.z) < p.r; if (near && !p.out) this.raise(p); if (p.g) p.g.visible = near; return near ? [p.out!] : []; });
@@ -225,7 +226,7 @@ export class World {
     this.walkers = this.walkers.filter((w) => Math.hypot(w.x - x, w.z - z) < 90); const walks = [...this.chunks.values()].filter((c) => Math.abs((c.i + .5) * 200 - x) < 200 && Math.abs((c.j + .5) * 200 - z) < 200).flatMap((c) => [...(this.city.chunks[`${c.i},${c.j}`].w ?? []), ...(this.city.chunks[`${c.i},${c.j}`].d ?? [])]); for (let t = 0; t < 160 && this.walkers.length < (this.low ? 10 : 26); t++) { const a = Math.random() * 6.28, d = 8 + Math.random() * 70, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (!walks.some((p: number[][]) => inPoly(p, X, Z)) || this.blocked(X, Z)) continue; const s = this.nearestStreet(X, Z)!; this.walkers.push({ x: X, z: Z, a: s.a + (Math.random() < .5 ? Math.PI : 0), v: 1 + Math.random() * .5, h: .9 + Math.random() * .16 }); }
     const c = new THREE.Color(); this.walkers.forEach((w, i) => this.crowd.setColorAt(i, c.set(['#e8e4da', '#ffffff', '#9fb4c9', '#c9a27e', '#7f8f78', '#c4746a', '#5c6a86', '#e6cf8d'][i % 8]))); if (this.crowd.instanceColor) this.crowd.instanceColor.needsUpdate = true;
   }
-  blocked(x: number, z: number) { if (laneBlocked(x, z) || herzlBlocked(x, z) || harBlocked(x, z)) return true; for (const c of this.chunks.values()) { if (Math.abs((c.i + .5) * 200 - x) > 170 || Math.abs((c.j + .5) * 200 - z) > 170) continue; for (const r of c.solids) if (inside(r, x, z)) return true; } const u = (x - 29.16) * .967554 + (z - 315.937) * .252663, v = -(x - 29.16) * .252663 + (z - 315.937) * .967554; return (u > -.7 && u < 26.4 && v > -.2 && v < 44.2) || (u > 26 && u < 54.2 && v > 15.4 && v < 44) || (u > 37.4 && u < 54.2 && v > 10.5 && v < 36.2); }
+  blocked(x: number, z: number) { if (laneBlocked(x, z) || herzlBlocked(x, z) || harBlocked(x, z) || shivteiBlocked(x, z)) return true; for (const c of this.chunks.values()) { if (Math.abs((c.i + .5) * 200 - x) > 170 || Math.abs((c.j + .5) * 200 - z) > 170) continue; for (const r of c.solids) if (inside(r, x, z)) return true; } const u = (x - 29.16) * .967554 + (z - 315.937) * .252663, v = -(x - 29.16) * .252663 + (z - 315.937) * .967554; return (u > -.7 && u < 26.4 && v > -.2 && v < 44.2) || (u > 26 && u < 54.2 && v > 15.4 && v < 44) || (u > 37.4 && u < 54.2 && v > 10.5 && v < 36.2); }
   /** Ground height under the viewer, so the steps of Yad LaBanim can be climbed. */
   floor(x: number, z: number) { const u = (x - 29.16) * .967554 + (z - 315.937) * .252663, v = -(x - 29.16) * .252663 + (z - 315.937) * .967554; if (u > 27.6 && u < 41.2 && v > 1.4) return v < 5 ? .17 + (v - 1.4) / 3.6 * 1.15 : v < 11 ? 1.32 : v < 12.8 ? 1.32 + (v - 11) / 1.8 * .78 : 2.1; for (const c of this.chunks.values()) if (Math.floor(x / 200) === c.i && Math.floor(z / 200) === c.j) { const d = this.city.chunks[`${c.i},${c.j}`]; if ((d.a ?? []).some((p: number[][]) => inPoly(p, x, z))) return .03; } return .17; }
 

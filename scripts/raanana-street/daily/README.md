@@ -11,7 +11,8 @@ Religious Council's list of synagogues (mdrn.org.il/directory-synagogues, read 2
    add 400 m squares of the city as new items, densest first, skipping squares already well covered.
 2. Look before changing anything: `look/photos.py near x z 80`, `get`, `crop`, and read the newest photos from several directions. The stretch
    is what a person sees standing there: the place itself, its neighbours, walls, gates, planting, paving, signs, parking.
-   Work out which house is which from numbers you can read. Check the council's position against the photos; the list has a few that are off.
+   Work out which house is which from numbers you can read. For a synagogue or a shop, find its own name on the building before you call it done, and
+   follow side lanes: 360-degree photos often go down them when the car photos do not. Check the council's position against the photos; the list has a few that are off.
 3. Render the same spots with `look/shots.cjs` and list what is wrong, worst first. Fix those. Then compare again, photo beside render, until
    the place is recognisable to someone who lives there.
 4. Where the fix goes:
@@ -30,7 +31,9 @@ Religious Council's list of synagogues (mdrn.org.il/directory-synagogues, read 2
      to places people know; not every night needs one.
 5. Check: `npx tsc --noEmit` shows nothing new in these files; the page opens in Chromium on desktop and phone sizes with no errors,
    `?address=` for the place lands facing it, and `?address=20 Moshe Dayan`, `#shvil` and `#ahuza` still look right.
-6. Set the item to `done` (or `skipped`) with `date` and a one-line `did`. Add or update one bullet in `writing/desk/next-issue.md`; keep a single
+6. Set the item to `done` (or `skipped`) with `date`, a one-line `did`, `at` (`[x, z, yaw, pitch]`: the best place to stand and look at it) and `r` (metres rebuilt around it).
+   Then, before merging, `node scripts/raanana-street/look/progress.cjs <id>` draws its before and after pictures. That is all the Progress board on the page needs:
+   it reads `queue.json` when the site is built (`/raanana/street/#progress`). Open it and check the new entry, on desktop and phone. `did` and `name` are public there. Add or update one bullet in `writing/desk/next-issue.md`; keep a single
    running bullet for the nightly work rather than one a night.
 7. Pull request, wait for the Netlify preview check to pass, squash-merge to `main`. No `[deploy]`: it goes live with the next midnight deploy.
    If a check fails and cannot be fixed that night, leave the pull request open and say so.
@@ -47,6 +50,7 @@ Religious Council's list of synagogues (mdrn.org.il/directory-synagogues, read 2
 ## Tools
 
     look/photos.py near|get|crop      street photos (the environment's proxy adds the Mapillary key)
+    look/progress.cjs id              before and after pictures for the Progress board
     look/shots.cjs out name:x,y,z,yaw,pitch     the model from any spot; --compare viewId puts it under its photo
 
 Coordinates are metres from 32.1836 N 34.8706 E, x east, z south. Yaw 0 is north and positive turns left, so yaw is minus the compass heading.
