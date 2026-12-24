@@ -40,12 +40,14 @@ const SEEN: Record<string, Record<number, Found>> = {
   Bilu: { 15: { x: -390.6, z: 456.7, yaw: -166, pitch: 3, label: 'Bilu 15, Bilu school' }, 48: { x: -728.8, z: 369.4, yaw: -8, pitch: 4, label: 'Bilu 48' }, 50: { x: -757.5, z: 361, yaw: -17, pitch: 4, label: 'Bilu 50' } },
   Herzl: { 55: { x: -280, z: 703.7, yaw: -76, pitch: 3, label: 'Herzl 55' }, 66: { x: -276.7, z: 705.6, yaw: 106, pitch: 4, label: 'Herzl 66' } },
   'Har Sinai': { 6: { x: -108.4, z: 61.4, yaw: -114, pitch: 5, label: 'Har Sinai 6' }, 7: { x: -122.6, z: 118.4, yaw: 171, pitch: 5, label: 'Har Sinai 7' }, 9: { x: -127.4, z: 116.6, yaw: 146, pitch: 9, label: 'Har Sinai 9' }, 11: { x: -124.6, z: 113.4, yaw: 73, pitch: 6, label: 'Har Sinai 11, Kiryat Cleveland' }, 13: { x: -106.6, z: 48.3, yaw: 74, pitch: 3, label: 'Har Sinai 13', note: 'Har Sinai 13 and 15 are down this lane, as the sign at its mouth says.' }, 15: { x: -106.6, z: 48.3, yaw: 74, pitch: 3, label: 'Har Sinai 15', note: 'Har Sinai 13 and 15 are down this lane, as the sign at its mouth says.' }, 17: { x: -109.8, z: 21.1, yaw: 101, pitch: 9, label: 'Har Sinai 17, Shivtei Yisrael' } },
+  'Ibn Gabirol': { 20: { x: -180.7, z: -898.8, yaw: -101, pitch: 8, label: 'Ibn Gvirol 20, Birkat Yitzchak' } },
   Ahuza: { 147: { x: 62.9, z: 314.2, yaw: 158, pitch: 11.5, label: 'Ahuza 147, Yad LaBanim' } },
 };
 /** Places people look for by name. Gan Mor is where Matthew says it is; no sign in the photographs names it. */
 const PLACES: [RegExp, Found][] = [
   [/^(gan mor|גן מור)$/, { x: -112.6, z: 52.2, yaw: 150, pitch: 5, label: 'Gan Mor', note: 'Gan Mor is behind this fence, beside the lane to Har Sinai 13 and 15. Shivtei Yisrael is just past it.' }],
   [/^(shivtei( yisrael| israel)?|(בית כנסת )?שבטי ישראל)$/, { ...SEEN['Har Sinai'][17], label: 'Shivtei Yisrael' }],
+  [/^(birkat (yitzchak|yitzhak|itzhak)|(בית כנסת |מוסדות )?ברכת יצחק)$/, { ...SEEN['Ibn Gabirol'][20], label: 'Birkat Yitzchak' }],
 ];
 const TERRACES: Found = { x: -745.6, z: 369, yaw: 165.2, pitch: 4, label: 'Bilu 47 and 49', note: 'Bilu 47 and 49 share this lane.' };
 
@@ -63,7 +65,7 @@ export class Finder {
     for (const [n, ps] of same) { let best = -1; for (const a of ps) { let sum = a.L * .01; for (const b of ps) if (Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) < 10000) sum += b.L; if (sum > best) { best = sum; this.names.set(n, a.p); } } }
     this.keys = [...this.names.keys()].map((n) => [plain(n).replace(FILLER, ' ').replace(/\s+/g, ' ').trim() || plain(n), n]);
   }
-  name(q: string): string | null { const k = plain(q); if (!k) return null; return (this.keys.find(([a]) => a === k) ?? this.keys.find(([a]) => a.startsWith(k)) ?? (k.length > 2 ? this.keys.find(([a]) => a.includes(k)) : undefined))?.[1] ?? null; }
+  name(q: string): string | null { const k = plain(q).replace(/\b(ibn )?g[ae]?virol\b/, 'ibn gabirol'); if (!k) return null; return (this.keys.find(([a]) => a === k) ?? this.keys.find(([a]) => a.startsWith(k)) ?? (k.length > 2 ? this.keys.find(([a]) => a.includes(k)) : undefined))?.[1] ?? null; }
   /** Standing in the road, looking along it. */
   street(name: string): Found { const p = this.names.get(name)!, k = Math.max(0, Math.floor(p.length / 4) * 2 - 2), dx = p[k + 2] - p[k], dz = p[k + 3] - p[k + 1]; return { x: (p[k] + p[k + 2]) / 20, z: (p[k + 1] + p[k + 3]) / 20, yaw: Math.atan2(-dx, -dz) / R, pitch: 3, label: name }; }
   /** "20 Moshe Dayan", "משה דיין 20", "Ahuza" … or null if there is no such street. */
