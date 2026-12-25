@@ -1,0 +1,279 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/temurah-5.json';
+const seen = new Set();
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary' && !seen.has(l.work) && seen.add(l.work)).slice(0, 5);
+const sefaria = (r) => `https://www.sefaria.org/${encodeURIComponent(r.replace(/ /g, '_'))}`;
+---
+
+<Layout
+  title="Nobody Sinks: Daf Yomi Game for Temurah 5"
+  description="Temurah 5: Abaye says a forbidden act still takes effect, Rava says it doesn't. Call which boat each objection holes, patch it with the right verse, and find the other side's use for the spare words."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700;900&display=swap" />
+
+  <style is:global>
+    .tb { --sea:#07181f; --deep:#0c2630; --rule:#24505c; --ink:#e9f1ee; --dim:#93b4b6; --foam:#7fd6cf; --wood:#b9813f; --ok:#9bd48a; --no:#f08a72; background: linear-gradient(180deg, #0f2c3a 0%, var(--sea) 45%); min-height: 100vh; }
+    .tb, .tb h1, .tb h2, .tb h3, .tb p, .tb li, .tb span, .tb div, .tb button { color: var(--ink) !important; }
+    .tb .dim, .tb .dim span { color: var(--dim) !important; }
+    .tb .foam { color: var(--foam) !important; }
+    .tb a { color: var(--foam) !important; text-decoration: underline; text-underline-offset: 3px; }
+    .tb .frank { font-family: 'Frank Ruhl Libre', serif; }
+    .tb .he { font-family: 'Frank Ruhl Libre', serif; direction: rtl; unicode-bidi: isolate; }
+    .tb .sea { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: 1.25rem; }
+    .tb .boat { border: 1px solid var(--rule); border-radius: 1rem; background: var(--deep); padding: .6rem; text-align: center; cursor: pointer; transition: border-color .2s; }
+    .tb .boat:disabled { cursor: default; }
+    .tb .boat:hover:not(:disabled) { border-color: var(--foam); }
+    .tb .boat.hit { border-color: var(--no); box-shadow: 0 0 18px rgba(240,138,114,.4); }
+    .tb .boat svg { width: 100%; height: auto; display: block; }
+    .tb .boat .hull { animation: tbBob 4s ease-in-out infinite; }
+    .tb .boat:nth-child(2) .hull { animation-delay: -2s; }
+    .tb .boat.hit svg { animation: tbShake .5s; }
+    @keyframes tbBob { 50% { transform: translateY(3px); } }
+    @keyframes tbShake { 25% { transform: translateX(-5px) rotate(-2deg); } 75% { transform: translateX(5px) rotate(2deg); } }
+    @media (prefers-reduced-motion: reduce) { .tb * { animation: none !important; transition: none !important; } }
+    .tb .card { border: 1px solid var(--rule); border-radius: 1rem; background: rgba(12,38,48,.85); padding: 1.1rem; margin-top: 1rem; line-height: 1.7; }
+    .tb .planks { display: grid; gap: .55rem; margin-top: .8rem; }
+    .tb .plank { display: block; width: 100%; text-align: start; border: 1px solid var(--wood); border-radius: .35rem; padding: .6rem .8rem; background: repeating-linear-gradient(180deg, rgba(185,129,63,.16) 0 7px, rgba(185,129,63,.08) 7px 9px); cursor: pointer; line-height: 1.5; }
+    .tb .plank:hover:not(:disabled) { background: rgba(185,129,63,.32); }
+    .tb .plank:disabled { cursor: default; opacity: .55; }
+    .tb .plank.ok { border: 2px solid var(--ok); opacity: 1; }
+    .tb .plank.bad { border: 2px dashed var(--no); }
+    .tb .btn { border: 1px solid var(--foam); border-radius: 2rem; padding: .55rem 1.2rem; margin-top: 1rem; font-weight: 700; cursor: pointer; }
+    .tb button:focus-visible, .tb a:focus-visible { outline: 3px solid var(--foam); outline-offset: 3px; }
+    .tb .say { margin-top: .9rem; }
+    .tb .say .y { color: var(--ok) !important; font-weight: 700; } .tb .say .n { color: var(--no) !important; font-weight: 700; }
+    .tb ol.log li { padding: .5rem 0; border-bottom: 1px dashed var(--rule); line-height: 1.6; }
+  </style>
+
+  <main class="tb px-4 pt-24 pb-16">
+    <div class="max-w-2xl mx-auto">
+      <p class="foam text-sm tracking-widest uppercase"><a href="/daf">Daf Yomi games</a> · Temurah 5 · <span class="he">תמורה ה׳</span></p>
+      <h1 class="frank text-4xl sm:text-5xl font-black mt-2">Nobody Sinks</h1>
+      <p class="mt-3 leading-relaxed">Someone does what the Torah forbids. <b>Abaye</b> says the act still takes effect. <b>Rava</b> says it accomplishes nothing, and the person is flogged for trying. Today's daf fires ruling after ruling at both of them. Every one holes a boat, and every time a verse patches it.</p>
+      <p class="dim mt-2 text-sm leading-relaxed">For each shot: tap the boat it hits, nail on the right verse, then say what the other side does with those words.</p>
+
+      <div class="sea">
+        {[['abaye', 'Abaye', 'עבד מהני', 'It takes effect'], ['rava', 'Rava', 'לא מהני', 'It does nothing']].map(([id, name, he, en]) => (
+          <button type="button" class="boat" data-boat={id} disabled>
+            <svg viewBox="0 0 160 110" aria-hidden="true">
+              <g class="hull">
+                <path d="M80 12 V70" stroke="#b9813f" stroke-width="3" />
+                <path d="M83 16 L124 60 L83 60 Z" fill="#e9f1ee" opacity=".85" />
+                <path d="M77 24 L46 60 L77 60 Z" fill="#7fd6cf" opacity=".7" />
+                <path d="M18 68 H142 L122 96 H40 Z" fill="#6d4524" stroke="#b9813f" stroke-width="2" />
+                <g data-patches></g>
+              </g>
+              <path d="M0 94 Q20 86 40 94 T80 94 T120 94 T160 94 V110 H0 Z" fill="#14495a" opacity=".9" />
+            </svg>
+            <span class="frank text-xl font-bold">{name}</span><br />
+            <span class="he foam">{he}</span><span class="dim text-sm"> · {en}</span>
+          </button>
+        ))}
+      </div>
+
+      <div class="card" id="tb-stage" aria-live="polite">
+        <p>Ten rulings, one of them told two ways: eleven shots.</p>
+        <button type="button" class="btn" id="tb-start">Cast off</button>
+      </div>
+
+      <h2 class="frank text-2xl font-bold mt-10">Ship's log</h2>
+      <ol class="log mt-2 text-sm list-decimal pl-5" id="tb-log"><li class="dim">No patches yet.</li></ol>
+
+      <section class="mt-12">
+        <h2 class="frank text-2xl font-bold">Learn the real daf</h2>
+        <p class="mt-2 leading-relaxed">Read <a href="https://www.sefaria.org/Temurah.5a" target="_blank" rel="noopener">Temurah 5a</a> and <a href="https://www.sefaria.org/Temurah.5b" target="_blank" rel="noopener">5b</a> on Sefaria. The page ends in mid-objection and carries on at <a href="https://www.sefaria.org/Temurah.6a" target="_blank" rel="noopener">6a</a>.</p>
+        <ul class="mt-3 space-y-1">
+          {top.map((l) => (<li><a href={sefaria(l.refs[0].ref)} target="_blank" rel="noopener">{l.work}</a></li>))}
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script is:inline>
+  (function () {
+    function init() {
+      var stage = document.getElementById('tb-stage');
+      if (!stage || stage.dataset.ready) return;
+      stage.dataset.ready = '1';
+      var log = document.getElementById('tb-log');
+      var boats = Array.prototype.slice.call(document.querySelectorAll('.tb [data-boat]'));
+      var NAME = { abaye: 'Abaye', rava: 'Rava' };
+
+      // hit = whose view the ruling seems to refute. plank = [Hebrew, English]. use = [right, wrong, wrong].
+      var SHOTS = [
+        { title: 'The divorce he must undo', ref: '5a:1–3', hit: 'rava',
+          facts: 'A man who violated a woman, and so must marry her and may not divorce her, divorces her anyway. A baraita: if he is an Israelite, he takes her back and is <b>not flogged</b>.',
+          why: 'If trying the forbidden thing earns lashes, he should be flogged for the divorce.',
+          plank: ['כׇּל יָמָיו', '“All his days” (Deuteronomy 22:29)'],
+          patch: 'All his days he stands under the duty to take her back. Once he does, it turns out he did not send her away “all his days”, so there are no lashes.',
+          use: ['Without it, taking her back would be his choice. The words make it an obligation.', 'They exempt a priest from lashes.', 'They let him divorce her again once a year has passed.'] },
+        { title: 'The same baraita, second telling', ref: '5a:4–6', hit: 'abaye',
+          facts: 'Another version quotes the baraita in full: an Israelite <b>takes her back</b> and is not flogged; a priest, who may not marry a divorcée, is flogged and does not take her back.',
+          why: 'Now the worry runs the other way. The Israelite must take her back, which looks as if his forbidden divorce never worked.',
+          plank: ['כׇּל יָמָיו', '“All his days” (Deuteronomy 22:29)'],
+          patch: 'This case is special: all his days he stands under the duty to take her back. Only here is the divorce not left standing.',
+          use: ['Without them he would be flogged and still take her back. The words make it a prohibition repaired by a positive mitzva, which carries no lashes.', 'They teach that a priest may take her back after all.', 'They teach that the first marriage never took place.'] },
+        { title: 'Bad produce for good', ref: '5a:7–10', hit: 'rava',
+          facts: 'Someone separates teruma from poor produce to cover fine produce, which is forbidden. The mishna (Terumot 2:4): <b>his teruma is teruma</b>.',
+          why: 'The forbidden separation worked.',
+          plank: ['וְלֹא תִשְׂאוּ עָלָיו חֵטְא', '“You shall bear no sin by reason of it” (Numbers 18:32)'],
+          patch: 'Rabbi Ile’a: if nothing had become holy, what sin could there be to bear? So here the Torah says it is a sin and it still works.',
+          use: ['Without it, I would think the best produce is only the ideal way, and falling short does not make you a sinner.', 'It teaches that the priest must refuse poor produce.', 'It teaches that the owner must separate a second time from good produce.'] },
+        { title: 'Wrong species', ref: '5a:11–15', hit: 'abaye',
+          facts: 'Someone separates teruma from one species to exempt another. The mishna (Terumot 2:4): <b>his teruma is not teruma</b>.',
+          why: 'The forbidden separation did not work.',
+          plank: ['רֵאשִׁיתָם', '“The first part of them” (Numbers 18:12)'],
+          patch: 'A first part for this kind and a first part for that kind. Only because the Torah spells it out does the act fail. Rabbi Ile’a says the same.',
+          use: ['Oil and wine each get the word “best”; wine and grain share only one. These words extend the rule to them too.', 'They teach that the first fruits come before teruma.', 'They teach that teruma must be at least a fiftieth.'] },
+        { title: 'The devoted field', ref: '5a:16–5b:1', hit: 'abaye',
+          facts: 'Property devoted to the priests may not be sold or redeemed. The mishna (Arakhin 28b): <b>it is not redeemed</b>; it goes to the priest.',
+          why: 'A forbidden redemption does nothing.',
+          plank: ['קֹדֶשׁ קָדָשִׁים הוּא', '“It is most holy” (Leviticus 27:28)'],
+          patch: '“It is”: it shall stay as it is. No redemption can change it.',
+          use: ['“It” excludes the firstborn from the ban on sale: a blemished firstborn may be sold, unlike the animal tithe.', 'It teaches that devoted land returns at the Jubilee to its owner.', 'It teaches that devoted animals may be offered on the altar.'] },
+        { title: 'Temurah itself', ref: '5b:2–4', hit: 'rava',
+          facts: 'The Torah says not to substitute for a consecrated animal. Yet the mishna (2a): if you do, <b>the substitution takes effect</b>, and you get forty lashes.',
+          why: 'The tractate’s own subject is a forbidden act that works.',
+          plank: ['הוּא וּתְמוּרָתוֹ יִהְיֶה קֹּדֶשׁ', '“Both it and its substitute shall be holy” (Leviticus 27:10)'],
+          patch: 'The verse says outright that the act takes effect here.',
+          use: ['Without it, I would think holiness jumps: the first animal leaves and the new one takes its place. It teaches that the first stays holy.', 'It teaches that the substitute is offered and the first is redeemed.', 'It teaches that only the owner can be flogged.'] },
+        { title: 'The firstborn', ref: '5b:5–11', hit: 'abaye',
+          facts: 'Blemished offerings can be redeemed. The mishna (21a) excepts the firstborn and the animal tithe: a firstborn <b>cannot be redeemed</b>.',
+          why: 'The forbidden redemption does nothing.',
+          plank: ['קֹדֶשׁ הֵם', '“They are holy” (Numbers 18:17)'],
+          patch: '“They”: they shall always be as they are, whatever anyone tries.',
+          use: ['If the blood of a firstborn or tithe gets mixed with other offerings’ blood, it still goes on the altar.', 'A firstborn’s substitute is not sacrificed.', 'A firstborn may be eaten only by the High Priest.'],
+          note: '“No sacrificing the substitute” was the Gemara’s first suggestion for Rava. It drops it: Rava learns that, as Abaye does, from “it is the Lord’s” (Leviticus 27:26). Abaye gets the mixed blood from Yom Kippur’s bull and goat (Leviticus 16:18), following Rabbi Yoshiya; Rava follows Rabbi Yonatan, who says those bloods were not mixed.' },
+        { title: 'The animal tithe', ref: '5b:12–13', hit: 'abaye',
+          facts: '“It shall not be redeemed” (Leviticus 27:33). And the mishna (21a): the animal tithe <b>cannot be redeemed</b>.',
+          why: 'Again a forbidden redemption does nothing.',
+          plank: ['עֲבָרָה עֲבָרָה', 'The shared word “pass” linking tithe and firstborn (Leviticus 27:32, Exodus 13:12)'],
+          patch: 'A verbal analogy: the tithe learns from the firstborn that it cannot be redeemed. In general, transgressions still work.' },
+        { title: 'Teruma jumps the queue', ref: '5b:14–18', hit: 'rava',
+          facts: 'First fruits must be separated before teruma. The mishna (Terumot 3:6): someone who separates teruma first has transgressed, but <b>what he did is done</b>.',
+          why: 'Out of order, and it still worked.',
+          plank: ['מִכֹּל … תָּרִימוּ תְּרוּמָה', '“From all your tithes you shall set apart teruma” (Numbers 18, as the Gemara quotes it)'],
+          patch: 'Teruma is to be set apart in any case. That is why this one works.',
+          use: ['A Levite who got first tithe from the piled grain before teruma was taken must still set teruma apart from it.', 'A Levite who got tithe from standing stalks must set teruma apart from it.', 'A priest must give a tenth of his teruma to the Levite.'],
+          note: 'Rav Pappa asked why pile and stalks differ. Abaye: piled produce already counts as “your grain” (Deuteronomy 18:4); produce on the stalk does not yet.' },
+        { title: 'The widow and the High Priest', ref: '5b:19–21', hit: 'rava',
+          facts: 'A High Priest may not marry a widow. The mishna (Kiddushin 66b): where betrothal is valid but forbidden, the child takes the flawed status. So <b>the betrothal holds</b>.',
+          why: 'A forbidden betrothal took effect.',
+          plank: ['לֹא יְחַלֵּל זַרְעוֹ', '“He shall not profane his seed” (Leviticus 21:15)'],
+          patch: 'The child is only “profaned”, not a mamzer, as a child would be if no marriage could take hold. So this betrothal in particular works.',
+          use: ['The long form yechallel (not yachel) means two profanations: the child, and the woman, who may no longer marry even an ordinary priest.', 'It teaches that the High Priest loses his office.', 'It teaches that the child is a mamzer after all.'] },
+        { title: 'A blemished offering', ref: '5b:22–24', hit: 'rava',
+          facts: 'One may not consecrate a blemished animal for the altar. A baraita: if someone does, <b>the consecration takes effect</b>.',
+          why: 'Forbidden, yet it became holy.',
+          plank: ['וּלְנֵדֶר לֹא יֵרָצֶה', '“For a vow it shall not be accepted” (Leviticus 22:23)'],
+          patch: 'Only its acceptance as a sacrifice fails. By inference, it is still consecrated.',
+          use: ['Without it, I would think he merely transgressed and the animal is still fit to offer. It teaches that it may not be offered.', 'It teaches that the animal stays completely unconsecrated.', 'It teaches that a blemished bird may be offered.'] }
+      ];
+
+      var i = 0, score = 0, max = 0;
+      function shuffle(a) { a = a.slice(); for (var k = a.length - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)); var t = a[k]; a[k] = a[j]; a[j] = t; } return a; }
+      function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+      function say(ok, html) { var p = el('p', 'say', '<span class="' + (ok ? 'y">Yes. ' : 'n">Not that one. ') + '</span>' + html); stage.appendChild(p); return p; }
+      function next(label, fn) { var b = el('button', 'btn', label); b.type = 'button'; b.onclick = fn; stage.appendChild(b); b.focus({ preventScroll: true }); }
+
+      function choices(options, right, done) {
+        var box = el('div', 'planks');
+        shuffle(options).forEach(function (o) {
+          var b = el('button', 'plank', o.html); b.type = 'button';
+          b.onclick = function () {
+            var ok = o.key === right; max++; if (ok) score++;
+            Array.prototype.forEach.call(box.children, function (c) { c.disabled = true; if (c.dataset.key === right) c.classList.add('ok'); });
+            if (!ok) b.classList.add('bad');
+            done(ok);
+          };
+          b.dataset.key = o.key; box.appendChild(b);
+        });
+        stage.appendChild(box);
+      }
+
+      function shot() {
+        var s = SHOTS[i];
+        boats.forEach(function (b) { b.classList.remove('hit'); b.disabled = false; });
+        stage.innerHTML = '<p class="dim text-sm">Shot ' + (i + 1) + ' of ' + SHOTS.length + ' · <a href="https://www.sefaria.org/Temurah.' + s.ref.split(/[–]/)[0].replace(':', '.') + '" target="_blank" rel="noopener">Temurah ' + s.ref + '</a></p>' +
+          '<h2 class="frank text-2xl font-bold mt-1">' + s.title + '</h2><p class="mt-2">' + s.facts + '</p><p class="foam mt-3 font-bold">Whose boat does this hole? Tap it above.</p>';
+        boats.forEach(function (b) {
+          b.onclick = function () {
+            var ok = b.dataset.boat === s.hit; max++; if (ok) score++;
+            boats.forEach(function (x) { x.disabled = true; if (x.dataset.boat === s.hit) x.classList.add('hit'); });
+            say(ok, 'It hits ' + NAME[s.hit] + '. ' + s.why);
+            patch(s);
+          };
+        });
+        stage.scrollIntoView({ block: 'nearest' });
+      }
+
+      function patch(s) {
+        stage.appendChild(el('p', 'foam say font-bold', 'Which plank does ' + NAME[s.hit] + ' nail over the hole?'));
+        var decoys = [], used = [s.plank[0]];
+        shuffle(SHOTS).forEach(function (o) { if (decoys.length < 3 && used.indexOf(o.plank[0]) < 0) { used.push(o.plank[0]); decoys.push(o.plank); } });
+        choices([s.plank].concat(decoys).map(function (p) { return { key: p[0], html: '<span class="he text-lg">' + p[0] + '</span><br><span class="text-sm">' + p[1] + '</span>' }; }), s.plank[0], function (ok) {
+          say(ok, NAME[s.hit] + ': ' + s.patch);
+          addPatch(s);
+          if (s.use) next('The other side answers', function () { spare(s); });
+          else {
+            stage.appendChild(el('p', 'say dim', 'No spare words to account for this time: the analogy only had to be explained by the side under fire.'));
+            finishShot(s);
+          }
+        });
+      }
+
+      function spare(s) {
+        var other = s.hit === 'abaye' ? 'rava' : 'abaye';
+        stage.lastChild.remove();
+        boats.forEach(function (x) { x.classList.toggle('hit', false); });
+        stage.appendChild(el('p', 'foam say font-bold', NAME[other] + ' never needed ' + s.plank[1].split(' (')[0] + ' to settle this. So what are the words for, according to ' + NAME[other] + '?'));
+        choices(s.use.map(function (u, k) { return { key: String(k), html: u }; }), '0', function (ok) {
+          say(ok, NAME[other] + ': ' + s.use[0]);
+          finishShot(s);
+        });
+      }
+
+      function addPatch(s) {
+        var boat = boats.filter(function (b) { return b.dataset.boat === s.hit; })[0];
+        var g = boat.querySelector('[data-patches]'), n = g.childNodes.length;
+        var r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        r.setAttribute('x', 40 + (n % 4) * 21); r.setAttribute('y', 71 + Math.floor(n / 4) * 8);
+        r.setAttribute('width', 18); r.setAttribute('height', 6); r.setAttribute('fill', '#e0aa62'); r.setAttribute('stroke', '#3b240f');
+        g.appendChild(r);
+        if (log.querySelector('.dim')) log.innerHTML = '';
+        log.appendChild(el('li', '', '<b>' + s.title + '</b> (' + s.ref + '): holes ' + NAME[s.hit] + ', patched with <span class="he">' + s.plank[0] + '</span>'));
+      }
+
+      function finishShot(s) {
+        if (s.note) stage.appendChild(el('p', 'say dim text-sm', s.note));
+        i++;
+        next(i < SHOTS.length ? 'Next shot' : 'One more on the horizon', i < SHOTS.length ? shot : cliff);
+      }
+
+      function cliff() {
+        boats.forEach(function (b) { b.classList.remove('hit'); b.disabled = false; });
+        stage.innerHTML = '<p class="dim text-sm">The last lines of 5b</p><h2 class="frank text-2xl font-bold mt-1">For the Temple’s upkeep</h2><p class="mt-2">Only blemished animals should be consecrated for Temple maintenance. A baraita: someone who consecrates <b>unblemished</b> ones for it has transgressed, but <b>what he did is done</b>.</p><p class="foam mt-3 font-bold">Last shot: whose boat?</p>';
+        boats.forEach(function (b) {
+          b.onclick = function () {
+            var ok = b.dataset.boat === 'rava'; max++; if (ok) score++;
+            boats.forEach(function (x) { x.disabled = true; if (x.dataset.boat === 'rava') x.classList.add('hit'); });
+            say(ok, 'Rava’s. On 6a Rava patches it from the same source that covered the blemished animal. Then the next objection sails up: a robber who turns stolen wood into vessels. That is tomorrow’s page.');
+            stage.appendChild(el('p', 'say', '<b class="frank text-xl">' + score + ' of ' + max + '.</b> Both boats are still afloat. Each ruling that seemed to sink one side turned out to have its own verse, so none of them settles the general rule.'));
+            next('Sail again', function () {
+              i = 0; score = 0; max = 0; log.innerHTML = '';
+              boats.forEach(function (x) { x.querySelector('[data-patches]').innerHTML = ''; });
+              shot();
+            });
+          };
+        });
+      }
+
+      document.getElementById('tb-start').onclick = shot;
+    }
+    init();
+    document.addEventListener('astro:page-load', init);
+  })();
+  </script>
+</Layout>
