@@ -65,7 +65,7 @@ export async function start(root: HTMLElement) {
   const tell = (t: string, ms = 9000) => { toast.textContent = t; toast.hidden = !t; clearTimeout(hush); if (t && root.classList.contains('ready')) hush = window.setTimeout(() => { toast.hidden = true; }, ms); };
   const stand = (v: Spot) => { leave(); S.view = null; cmpBtn.disabled = true; root.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-current', 'false')); place(v); };
   const visit = (f: Found) => { stand(f); tell(f.note ?? ''); };
-  list.append(...['Moshe Dayan 20', 'Gan Mor', 'Shivtei Yisrael', 'Birkat Yitzchak', ...[...finder.names.keys()].sort()].map((n) => { const o = document.createElement('option'); o.value = n; return o; }));
+  list.append(...['Moshe Dayan 20', 'Gan Mor', 'Shivtei Yisrael', 'Birkat Yitzchak', 'Heichal Li-Or', ...[...finder.names.keys()].sort()].map((n) => { const o = document.createElement('option'); o.value = n; return o; }));
   const search = () => { const q = find.value.trim(); if (!q) return; const f = finder.find(q); find.setCustomValidity(f ? '' : 'No street by that name'); if (!f) { find.reportValidity(); return; } visit(f); find.blur(); };
   $<HTMLFormElement>('.find').onsubmit = (e) => { e.preventDefault(); search(); }; find.oninput = () => { find.setCustomValidity(''); if (finder.names.has(find.value)) search(); };
 

@@ -41,6 +41,7 @@ const SEEN: Record<string, Record<number, Found>> = {
   Herzl: { 55: { x: -280, z: 703.7, yaw: -76, pitch: 3, label: 'Herzl 55' }, 66: { x: -276.7, z: 705.6, yaw: 106, pitch: 4, label: 'Herzl 66' } },
   'Har Sinai': { 6: { x: -108.4, z: 61.4, yaw: -114, pitch: 5, label: 'Har Sinai 6' }, 7: { x: -122.6, z: 118.4, yaw: 171, pitch: 5, label: 'Har Sinai 7' }, 9: { x: -127.4, z: 116.6, yaw: 146, pitch: 9, label: 'Har Sinai 9' }, 11: { x: -124.6, z: 113.4, yaw: 73, pitch: 6, label: 'Har Sinai 11, Kiryat Cleveland' }, 13: { x: -106.6, z: 48.3, yaw: 74, pitch: 3, label: 'Har Sinai 13', note: 'Har Sinai 13 and 15 are down this lane, as the sign at its mouth says.' }, 15: { x: -106.6, z: 48.3, yaw: 74, pitch: 3, label: 'Har Sinai 15', note: 'Har Sinai 13 and 15 are down this lane, as the sign at its mouth says.' }, 17: { x: -109.8, z: 21.1, yaw: 101, pitch: 9, label: 'Har Sinai 17, Shivtei Yisrael' } },
   'Ibn Gabirol': { 20: { x: -180.7, z: -898.8, yaw: -101, pitch: 8, label: 'Ibn Gvirol 20, Birkat Yitzchak' } },
+  'Ali Mohar': { 5: { x: -98.5, z: -1397.6, yaw: -24, pitch: 7, label: 'Ali Mohar 5, Heichal Li-Or', note: 'The synagogue’s door is round the corner, on the path: its name is on the black canopy.' }, 9: { x: -106, z: -1383, yaw: -27, pitch: 5, label: 'Ali Mohar 9' } },
   Ahuza: { 147: { x: 62.9, z: 314.2, yaw: 158, pitch: 11.5, label: 'Ahuza 147, Yad LaBanim' } },
 };
 /** Places people look for by name. Gan Mor is where Matthew says it is; no sign in the photographs names it. */
@@ -48,6 +49,7 @@ const PLACES: [RegExp, Found][] = [
   [/^(gan mor|גן מור)$/, { x: -112.6, z: 52.2, yaw: 150, pitch: 5, label: 'Gan Mor', note: 'Gan Mor is behind this fence, beside the lane to Har Sinai 13 and 15. Shivtei Yisrael is just past it.' }],
   [/^(shivtei( yisrael| israel)?|(בית כנסת )?שבטי ישראל)$/, { ...SEEN['Har Sinai'][17], label: 'Shivtei Yisrael' }],
   [/^(birkat (yitzchak|yitzhak|itzhak)|(בית כנסת |מוסדות )?ברכת יצחק)$/, { ...SEEN['Ibn Gabirol'][20], label: 'Birkat Yitzchak' }],
+  [/^((heichal|hechal|heychal|hekhal) (li or|lior|li-or)|(בית כנסת |בית הכנסת )?היכל (לי אור|לי-אור|ליאור))$/, { ...SEEN['Ali Mohar'][5], label: 'Heichal Li-Or' }],
 ];
 const TERRACES: Found = { x: -745.6, z: 369, yaw: 165.2, pitch: 4, label: 'Bilu 47 and 49', note: 'Bilu 47 and 49 share this lane.' };
 
