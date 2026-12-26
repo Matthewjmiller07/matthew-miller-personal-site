@@ -81,6 +81,7 @@ export function setupInspector(items, on, visit) {
   }
   function labelControl(turned) {
     const labels = {
+      sekhakh: ['Fold roof','Extend roof'],
       nachal: ['Lift cup','Seat cup'],
       siman: ['Separate tab','Return tab'],
       or: ['Slide battery pack','Return battery pack'],
@@ -199,6 +200,7 @@ function turntable(T,OrbitControls,host) {
   key.position.set(3,5,4);
   scene.add(key,new T.HemisphereLight(0xffffff,0xb6aea5,2.3));
   let model, pivot, center, size, open=false;
+  let roofPanels=[];
   const draw=()=>renderer.render(scene,camera);
   controls.addEventListener('change',draw);
   function resize(){
@@ -212,9 +214,20 @@ function turntable(T,OrbitControls,host) {
     camera.position.copy(target).addScaledVector(angle.normalize(),distance);
     controls.update();draw();
   }
+  function poseRoof(angle){
+    if(!roofPanels.length)return;
+    const start=roofPanels[0].position;
+    const pitch=.34;
+    roofPanels.forEach((panel,i)=>{
+      panel.position.z=start.z+i*pitch*Math.cos(angle);
+      panel.position.y=start.y+(i%2)*pitch*Math.sin(angle);
+      panel.rotation.x=(i%2?1:-1)*angle;
+    });
+  }
   function reset(){
     if(!model)return;
     open=false;
+    poseRoof(0);
     if(pivot){
       if(pivot.name==='Sample')pivot.position.y=0;
       else if(pivot.name==='PotLift')pivot.position.y=.049;
@@ -227,7 +240,8 @@ function turntable(T,OrbitControls,host) {
       else if(['KesherFlap','Reel'].includes(pivot.name))pivot.rotation.y=0;
       else pivot.rotation.z=0;
     }
-    aim(center,size*1.85/Math.min(1,camera.aspect),new T.Vector3(.54,.28,1));
+    const angle=roofPanels.length ? new T.Vector3(.62,.79,1) : new T.Vector3(.54,.28,1);
+    aim(center,size*(roofPanels.length ? 1.55 : 1.85)/Math.min(1,camera.aspect),angle);
   }
   function dock(){
     if(model?.userData.context&&pivot){
@@ -250,7 +264,7 @@ function turntable(T,OrbitControls,host) {
     });
   }
   function clear(){
-    if(model){scene.remove(model);release(model);model=pivot=null;draw()}
+    if(model){scene.remove(model);release(model);model=pivot=null;roofPanels=[];draw()}
   }
   canvas.onkeydown=e=>{
     if(!e.key.startsWith('Arrow'))return;
@@ -265,6 +279,9 @@ function turntable(T,OrbitControls,host) {
   return {clear,release,reset,dock,resize,
     mount(root){
       model=root;scene.add(root);
+      if(root.getObjectByName('RoofPanel1')){
+        roofPanels=Array.from({length:6},(_,index)=>root.getObjectByName('RoofPanel'+(index+1)));
+      }
       const bounds=new T.Box3().setFromObject(root);
       center=bounds.getCenter(new T.Vector3());size=bounds.getSize(new T.Vector3()).length();
       controls.minDistance=size*.05;controls.maxDistance=size*8;
@@ -277,6 +294,12 @@ function turntable(T,OrbitControls,host) {
       resize();reset();
     },
     toggle(){
+      if(roofPanels.length){
+        open=!open;
+        poseRoof(open ? 73*Math.PI/180 : 0);
+        draw();
+        return open;
+      }
       if(!pivot)return false;
       open=!open;
       if(pivot.name==='Sample'){

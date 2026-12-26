@@ -15,7 +15,7 @@ if(baselineIndex!==-1){
     assert.equal(current.room,old.room,'Previously featured object moved: '+old.id);
     for(const [file] of old.images)assert(current.images.some(([name])=>name===file),'Previously featured image removed: '+old.id+'/'+file);
     if(old.contextModel)assert.equal(current.contextModel,old.contextModel,'Previously featured context model removed: '+old.id);
-    for(const field of ['url','showcase','nationalRecord','interview'])if(old[field])assert(current[field],'Previously featured source/link removed: '+old.id+' '+field);
+    for(const field of ['url','showcase','nationalRecord','relatedPublication','interview'])if(old[field])assert(current[field],'Previously featured source/link removed: '+old.id+' '+field);
   }
   console.log('Preserved all '+before.length+' previously featured inventions against '+ref);
 }
@@ -31,7 +31,7 @@ for(const o of objects){
     families.add(family);
   }
   assert(['Home Shul','Entryway','Kitchen','Living room','Dining room'].includes(o.room));
-  for(const url of [o.url,o.showcase,o.interview,o.nationalRecord].filter(Boolean))assert.equal(new URL(url).protocol,'https:');
+  for(const url of [o.url,o.showcase,o.interview,o.nationalRecord,o.relatedPublication].filter(Boolean))assert.equal(new URL(url).protocol,'https:');
   const dir='public/future-home/'+o.id+'/';
   assert(o.images.length>=2);
   for(const [file,alt] of o.images){
@@ -45,6 +45,9 @@ for(const o of objects){
   const json=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)));
   const movingPart={nachal:'WineCup',or:'BatteryPack',siman:'ReminderTab',achiza:'Guide',magen:'Shell',yashar:'Sample',yad:'Reel',amud:'BookTilt',kesher:'KesherFlap',sahar:'Shutter',kavua:'PotLift',shomer:'Slider',nitzotz:'InterfaceShield',hadar:'Lid'}[o.id];
   if(movingPart)assert(json.nodes.some(n=>n.name===movingPart),o.id+' missing '+movingPart);
+  if(o.id==='sekhakh')for(let index=1;index<=6;index++){
+    assert(json.nodes.some(node=>node.name==='RoofPanel'+index),'Missing roof panel '+index);
+  }
   assert(json.meshes.length&&json.scenes.length);
   assert(![...json.buffers,...(json.images||[])].some(i=>i.uri));
   if(o.contextModel){
