@@ -47,7 +47,7 @@ export class World {
     yield 'Parking the cars'; this.props(); yield 'Raising the sun'; this.skydome(); this.setHour(12.6); this.landmark();
   }
 
-  private std(maps: T.Maps | null, o: THREE.MeshStandardMaterialParameters = {}, macro = .16) {
+  protected std(maps: T.Maps | null, o: THREE.MeshStandardMaterialParameters = {}, macro = .16) {
     const m = new THREE.MeshStandardMaterial({ ...(maps ?? {}), vertexColors: true, roughness: maps ? 1 : .8, metalness: maps ? 1 : 0, envMapIntensity: .8, ...o });
     if (macro) m.onBeforeCompile = (s) => {      // slow, large-scale drift in tone: hides texture repeats
       s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vW = (modelMatrix * vec4(transformed, 1.)).xyz;');
@@ -68,7 +68,7 @@ export class World {
     s('paint', this.std(null, { color: '#e9e8e2', roughness: .75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, .2));
     const g = new THREE.Mesh(new THREE.PlaneGeometry(4800, 4800, 48, 48).rotateX(-Math.PI / 2), (() => { const m = this.std(T.soil(), { vertexColors: false, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }, .3); for (const t of [m.map, m.normalMap, m.roughnessMap]) t!.repeat.set(800, 800); return m; })()); g.receiveShadow = true; g.position.y = -.05; this.plain = g; this.scene.add(g);
   }
-  private plain!: THREE.Mesh;
+  protected plain!: THREE.Mesh;
 
   private skydome() {
     const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false, uniforms: { sun: { value: this.sunDir }, zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, glow: { value: new THREE.Color() } },
@@ -102,7 +102,7 @@ export class World {
     this.parked = set(this.low ? 90 : 220); this.mover = set(24); const b = bus(); this.busM = [new THREE.Mesh(b.body, vc), new THREE.Mesh(b.glass, glass)]; for (const m of this.busM) { m.castShadow = true; m.visible = false; this.scene.add(m); }
     this.crowd = new THREE.InstancedMesh(person(), personMat(this.time), 40); this.crowd.castShadow = true; this.crowd.frustumCulled = false; this.crowd.count = 0; this.scene.add(this.crowd);
   }
-  private landmark() {
+  protected landmark() {
     const B = new Batches(), D = new Batches(); yad(B, D); const g = new THREE.Group(); for (const S of [B, D]) for (const [k, b] of S.m) { const m = new THREE.Mesh(b.geometry(), this.mats[k]); m.castShadow = m.receiveShadow = true; g.add(m); }
     const put = (m: THREE.Mesh, u: number, y: number, v: number) => { m.position.set(...yadPoint(u, y, v)); m.rotation.y = Math.PI - Math.atan2(.252663, .967554); g.add(m); return m; };
     put(lettering('בית יד לבנים', 1.15, '#34466b', '700 $px "Rubik", Arial'), 32.4, 4.92, 12.2); put(lettering('קופה', .5, '#23272a', '700 $px "Rubik", Arial'), 9.4, 3, .05).rotation.y += 0; put(lettering('147', .62, '#ffffff', '700 $px "Rubik", Arial', '#1f7a55'), 22.6, 3.1, .02);
@@ -112,15 +112,20 @@ export class World {
   }
 
   /** Places modelled by hand. Each is built the first time the walker comes near, and drawn only while they are. */
-  private places: { x: number; z: number; r: number; make: () => LaneOut; out?: LaneOut; g?: THREE.Group }[] = [{ x: -735, z: 360, r: 460, make: lanes }, { x: -300, z: 595, r: 430, make: herzl }, { x: -110, z: 105, r: 680, make: harSinai }, { x: -135, z: 25, r: 680, make: shivtei }, { x: -180, z: -894, r: 680, make: birkat }, { x: -95, z: -1420, r: 680, make: mohar }, { x: 165, z: 445, r: 680, make: mizrachi }, { x: -430, z: 290, r: 720, make: walks }];
+  protected places: { x: number; z: number; r: number; make: () => LaneOut; out?: LaneOut; g?: THREE.Group }[] = [{ x: -735, z: 360, r: 460, make: lanes }, { x: -300, z: 595, r: 430, make: herzl }, { x: -110, z: 105, r: 680, make: harSinai }, { x: -135, z: 25, r: 680, make: shivtei }, { x: -180, z: -894, r: 680, make: birkat }, { x: -95, z: -1420, r: 680, make: mohar }, { x: 165, z: 445, r: 680, make: mizrachi }, { x: -430, z: 290, r: 720, make: walks }];
   /** What the hand-modelled places near here add to the plants, cars and furniture. */
   private hand(x: number, z: number) {
     return this.places.flatMap((p) => { const near = Math.hypot(x - p.x, z - p.z) < p.r; if (near && !p.out) this.raise(p); if (p.g) p.g.visible = near; return near ? [p.out!] : []; });
   }
-  private raise(p: World['places'][number]) {
+  protected raise(p: World['places'][number]) {
     const L = p.out = p.make(), g = p.g = new THREE.Group(); for (const [S, cast] of [[L.B, false], [L.D, true]] as [Batches, boolean][]) for (const [k, b] of S.m) { if (!b.ix.length) continue; const m = new THREE.Mesh(b.geometry(), this.mats[k]); m.castShadow = cast && k !== 'paint'; m.receiveShadow = true; g.add(m); } if (L.signs.length) g.add(...L.signs);
     const f = this.furn.get('pylon')!; for (const [x, z, a] of L.poles ?? []) { const m = new THREE.Mesh(f.geometry, f.material); m.position.set(x, .15, z); m.rotation.y = a; m.castShadow = true; g.add(m); } this.scene.add(g); L.B = new Batches(); L.D = new Batches();
   }
+
+  // What a town on a hill does differently (src/lib/zikhron-street/hill.ts). Ra'anana is flat.
+  protected level(_x: number, _z: number) { return 0; }
+  protected tilt(_o: THREE.Object3D) {}
+  protected erect(B: Batches, D: Batches, b: Bld, signs: Sign[], heat: Heater[]) { building(B, D, b, signs, heat, this.roadDist); }
 
   roadDist = (x: number, z: number) => { let best = 60; for (const s of this.nearStreets) { const p = s[5]; for (let i = 0; i + 3 < p.length; i += 2) best = Math.min(best, segDist(x, z, p[i] / 10, p[i + 1] / 10, p[i + 2] / 10, p[i + 3] / 10)); } return best; };
   private nearStreets: Street[] = [];
@@ -128,12 +133,12 @@ export class World {
     let b: any = null; for (const s of this.city.streets) { const p = s[5]; for (let i = 0; i + 3 < p.length; i += 2) { const x0 = p[i] / 10, z0 = p[i + 1] / 10, dx = p[i + 2] / 10 - x0, dz = p[i + 3] / 10 - z0, l = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / l)), px = x0 + dx * t, pz = z0 + dz * t, d = Math.hypot(px - x, pz - z); if (!b || d < b.d) b = { s, d, px, pz, a: Math.atan2(dz, dx) }; } } return b;
   }
 
-  private make(key: string) {
+  protected make(key: string) {
     const c = this.city.chunks[key], [i, j] = key.split(',').map(Number), S = this.city.chunk, B = new Batches(), D = new Batches(), plants: Plant[] = [], puts: Put[] = [], cars: Parked[] = [], signs: Sign[] = [], heat: Heater[] = [];
     const cx = (i + .5) * S, cz = (j + .5) * S; this.nearStreets = this.city.streets.filter((s) => { for (let k = 0; k < s[5].length; k += 2) if (Math.abs(s[5][k] / 10 - cx) < 190 && Math.abs(s[5][k + 1] / 10 - cz) < 190) return true; return false; });
     const solids = (c.b ?? []).filter((b: Bld) => b.t !== 7 && !b.m && !birkatGone(b.p[0]) && !moharGone(b.p[0]) && !mizGone(b.p[0])).map((b: Bld) => b.p[0]), walks: number[][][] = [...(c.w ?? []), ...(c.d ?? [])], hit = (x: number, z: number, m = 0) => solids.some((r: number[]) => inside(r, x, z) || (m > 0 && [[m, 0], [-m, 0], [0, m], [0, -m]].some(([a, b]) => inside(r, x + a, z + b)))), onRoad = (x: number, z: number) => (c.a ?? []).some((p: number[][]) => inPoly(p, x, z));
     ground(B, D, c, (x, z) => hit(x, z) || kept(x, z) || laneCorner(x, z), i > -5 && i < 0 && j > -1 && j < 3); markings(D.get('paint'), { ...c, m: (c.m ?? []).filter(([, l]: [number, number[]]) => !unlined((l[0] + l[2]) / 20, (l[1] + l[3]) / 20)) });
-    for (const b of c.b ?? []) if (!harGone(b.p[0]) && !birkatGone(b.p[0]) && !moharGone(b.p[0]) && !mizGone(b.p[0])) building(B, D, b, signs, heat, this.roadDist);
+    for (const b of c.b ?? []) if (!harGone(b.p[0]) && !birkatGone(b.p[0]) && !moharGone(b.p[0]) && !mizGone(b.p[0])) this.erect(B, D, b, signs, heat);
     for (const h of heat) puts.push({ k: 'dud', x: h.x, y: h.y, z: h.z, a: h.a });
     const pl = (k: Species, x: number, z: number, s: number, y = .1) => plants.push({ k, x, y, z, s, r: hash(x, z, 9) });
 
@@ -206,7 +211,7 @@ export class World {
     const cars = [...all.flatMap((c) => c.cars), ...L.flatMap((p) => p.cars)].filter((p) => Math.hypot(p.x - x, p.z - z) < 260).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)); this.setCars(this.parked, cars.map((p) => ({ ...p, y: p.y ?? .03 })));
     this.strings(); this.spawn();
   }
-  private setCars(sets: THREE.InstancedMesh[][], list: (Parked & { y: number })[]) { const o = new THREE.Object3D(), c = new THREE.Color(), n = this.kinds.map(() => 0); for (const p of list) { const s = sets[p.kind]; if (n[p.kind] >= s[0].instanceMatrix.count) continue; o.position.set(p.x, p.y, p.z); o.rotation.y = p.a; o.updateMatrix(); for (const m of s) m.setMatrixAt(n[p.kind], o.matrix); s[0].setColorAt(n[p.kind], c.set(p.kind >= 3 ? '#f3f3f1' : CARCOL[p.col])); n[p.kind]++; } sets.forEach((s, k) => s.forEach((m, q) => { m.count = n[k]; m.visible = n[k] > 0; m.instanceMatrix.needsUpdate = true; if (!q && m.instanceColor) m.instanceColor.needsUpdate = true; })); }
+  private setCars(sets: THREE.InstancedMesh[][], list: (Parked & { y: number })[]) { const o = new THREE.Object3D(), c = new THREE.Color(), n = this.kinds.map(() => 0); for (const p of list) { const s = sets[p.kind]; if (n[p.kind] >= s[0].instanceMatrix.count) continue; o.position.set(p.x, p.y, p.z); o.rotation.set(0, p.a, 0); this.tilt(o); o.updateMatrix(); for (const m of s) m.setMatrixAt(n[p.kind], o.matrix); s[0].setColorAt(n[p.kind], c.set(p.kind >= 3 ? '#f3f3f1' : CARCOL[p.col])); n[p.kind]++; } sets.forEach((s, k) => s.forEach((m, q) => { m.count = n[k]; m.visible = n[k] > 0; m.instanceMatrix.needsUpdate = true; if (!q && m.instanceColor) m.instanceColor.needsUpdate = true; })); }
 
   /** Along Ahuza: lattice power poles and their cables on the south side, strings of bulbs across the road. */
   private wired = ''; private strings() {
@@ -243,7 +248,7 @@ export class World {
     for (const m of this.busM) m.visible = !!this.busy && clear(this.busy.d, this.busy, 13); if (this.busy) { const q = this.at(this.busy.pts, this.busy.cum, this.busy.d); for (const m of this.busM) { m.position.set(q.x - q.az * 1.5, .03, q.z + q.ax * 1.5); m.rotation.y = Math.atan2(-q.az, q.ax); } }
     this.plain.position.x = Math.round(p.x / 6) * 6; this.plain.position.z = Math.round(p.z / 6) * 6; const o = new THREE.Object3D(); this.walkers.forEach((w, i) => { o.position.set(w.x, this.floor(w.x, w.z), w.z); o.rotation.y = -w.a; o.scale.setScalar(w.h); o.updateMatrix(); this.crowd.setMatrixAt(i, o.matrix); }); this.crowd.count = this.walkers.length; this.crowd.instanceMatrix.needsUpdate = true;
     // The shadow box follows the viewer, pushed ahead, snapped to whole texels so edges do not swim.
-    const f = new THREE.Vector3(); this.camera.getWorldDirection(f); const R = this.sun.shadow.camera.right, tx = 2 * R / this.sun.shadow.mapSize.x, cx = p.x + f.x * R * .55, cz = p.z + f.z * R * .55; const c = new THREE.Vector3(Math.round(cx / tx) * tx, 0, Math.round(cz / tx) * tx); this.sun.target.position.copy(c); this.sun.position.copy(c).addScaledVector(this.sunDir, 200); this.sun.target.updateMatrixWorld();
+    const f = new THREE.Vector3(); this.camera.getWorldDirection(f); const R = this.sun.shadow.camera.right, tx = 2 * R / this.sun.shadow.mapSize.x, cx = p.x + f.x * R * .55, cz = p.z + f.z * R * .55; const c = new THREE.Vector3(Math.round(cx / tx) * tx, Math.round(this.level(cx, cz) / tx) * tx, Math.round(cz / tx) * tx); this.sun.target.position.copy(c); this.sun.position.copy(c).addScaledVector(this.sunDir, 200); this.sun.target.updateMatrixWorld();
     this.renderer.render(this.scene, this.camera);
   }
   resize(w: number, h: number) { this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
