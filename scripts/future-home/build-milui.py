@@ -173,7 +173,7 @@ lathe('Internally threaded socket', [
     (1.91,4.42),(2.02,4.43),(2.18,4.52),(2.20,5.22),(2.27,5.52),(2.20,5.58),
     (2.06,5.52),(1.94,5.30),(1.90,5.11)], brass, upper)
 connector_thread('Internal thread',1.91,4.51,upper,True)
-disk('Juice in cup', 3.245, 8.08, wine, upper)
+disk('Juice in cup', 3.315, 8.56, wine, upper)
 
 lathe('Inverted reserve chamber', [
     (2.99,.16),(3.16,.19),(3.25,.38),(3.23,.68),(3.14,1.15),(3.03,1.77),
