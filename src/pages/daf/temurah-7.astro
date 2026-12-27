@@ -1,0 +1,318 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/temurah-7.json';
+const seen = new Set();
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary' && !seen.has(l.work) && seen.add(l.work)).slice(0, 5);
+const sefaria = (r) => `https://www.sefaria.org/${encodeURIComponent(r.replace(/ /g, '_'))}`;
+---
+
+<Layout
+  title="Counted and Closed: Daf Yomi Game for Temurah 7"
+  description="Temurah 7: set exactly five prohibition stones on the counting table, hand each verse its law, and run the firstborn stall."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700;900&display=swap" />
+
+  <style is:global>
+    .cf { --ink:#eef1e8; --dim:#a9b8b0; --ochre:#e3a857; --rule:#3d5a54; --ok:#9fdc9a; --no:#f29b85; min-height:100vh; background:#132522; }
+    .cf, .cf h1, .cf h2, .cf h3, .cf p, .cf li, .cf span, .cf div, .cf button, .cf b { color:var(--ink) !important; }
+    .cf .dim { color:var(--dim) !important; } .cf .och { color:var(--ochre) !important; }
+    .cf a { color:var(--ochre) !important; text-decoration:underline; text-underline-offset:3px; }
+    .cf .frank { font-family:'Frank Ruhl Libre',serif; }
+    .cf .he { font-family:'Frank Ruhl Libre',serif; direction:rtl; unicode-bidi:isolate; }
+    .cf .card { scroll-margin-top:5rem; border:1px solid var(--rule); border-radius:1rem; background:#1a322e; padding:1.1rem; margin-top:1.25rem; line-height:1.7; }
+    .cf .opts { display:grid; gap:.5rem; margin-top:.8rem; }
+    .cf .opt { border:1px solid var(--rule); border-radius:.7rem; padding:.65rem .8rem; background:rgba(255,255,255,.04); cursor:pointer; text-align:start; line-height:1.5; }
+    .cf .opt:hover:not(:disabled) { border-color:var(--ochre); }
+    .cf .opt:disabled { cursor:default; opacity:.55; }
+    .cf .opt.ok { border:2px solid var(--ok); opacity:1; } .cf .opt.bad { border:2px dashed var(--no); }
+    .cf .opt[aria-pressed="true"] { border:2px solid var(--ochre); background:rgba(227,168,87,.18); }
+    .cf .btn { border:1px solid var(--ochre); border-radius:2rem; padding:.55rem 1.3rem; margin-top:1rem; font-weight:700; cursor:pointer; }
+    .cf button:focus-visible, .cf a:focus-visible { outline:3px solid var(--ochre); outline-offset:3px; }
+    .cf .say { margin-top:.9rem; } .cf .y { color:var(--ok) !important; font-weight:700; } .cf .n { color:var(--no) !important; font-weight:700; }
+    .cf .table { margin-top:1rem; padding:1rem; border-radius:1.2rem; background:#0c1917; border:2px solid var(--rule); }
+    .cf .hollows { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem; }
+    @media (min-width:560px) { .cf .hollows { grid-template-columns:repeat(5,minmax(0,1fr)); } }
+    .cf .hollow { min-width:0; min-height:5.2rem; border-radius:50%; border:2px dashed var(--rule); display:grid; place-items:center; text-align:center; }
+    .cf .stone { border-radius:48% 52% 45% 55% / 55% 48% 52% 45%; background:#d8d2c0; border:2px solid #f5efdd; padding:.3rem; min-height:4.6rem; width:100%; min-width:0; cursor:pointer; font-weight:700; font-size:.78rem; line-height:1.25; }
+    .cf .stone, .cf .stone span { color:#18231f !important; }
+    .cf .stone.spill { background:#f29b85; }
+    .cf .hollow .stone { animation:cf-drop .3s ease-out; }
+    @keyframes cf-drop { from { transform:translateY(-18px); opacity:0; } }
+    .cf .supply { display:grid; grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr)); gap:.5rem; margin-top:.9rem; }
+    .cf .count { font-size:2.4rem; font-weight:900; }
+    .cf .steps { display:flex; gap:.35rem; margin-top:1.25rem; }
+    .cf .steps i { flex:1; height:5px; border-radius:3px; background:var(--rule); } .cf .steps i.on { background:var(--ochre); }
+    @media (prefers-reduced-motion: reduce) { .cf * { animation:none !important; transition:none !important; } }
+  </style>
+
+  <main class="cf px-4 pt-24 pb-16">
+    <div class="max-w-2xl mx-auto">
+      <p class="och text-sm tracking-widest uppercase"><a href="/daf">Daf Yomi games</a> · Temurah 7 · <span class="he">תמורה ז׳</span></p>
+      <h1 class="frank text-4xl sm:text-5xl font-black mt-2">Counted and Closed</h1>
+      <p class="mt-3 leading-relaxed">Rabbi Yannai reports that the Sages sat together, took a count, and concluded: whoever consecrates a blemished animal for the altar breaks <b>five</b> prohibitions. Temurah 7 spends much of its time testing that number. Keep it honest through five stages.</p>
+      <div class="steps" id="cf-steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div id="cf-stage" aria-live="polite"></div>
+
+      <section class="card mt-10">
+        <h2 class="frank text-2xl font-bold">Learn the real daf</h2>
+        <p>The game compresses the back-and-forth. Read <a href="https://www.sefaria.org/Temurah.7a" target="_blank" rel="noopener">Temurah 7a–7b on Sefaria</a>, with its commentaries:</p>
+        <ul class="list-disc pl-5 mt-2">
+          {top.map((l) => <li><a href={sefaria(l.refs[0].ref)} target="_blank" rel="noopener">{l.work}</a></li>)}
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const stage = document.getElementById('cf-stage');
+    const pips = [...document.querySelectorAll('#cf-steps i')];
+    const link = (r) => `<a href="https://www.sefaria.org/Temurah.${r.replace(':', '.')}" target="_blank" rel="noopener">${r}</a>`;
+    const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+    let slips = 0;
+
+    function card(i, title, intro) {
+      pips.forEach((p, k) => p.classList.toggle('on', k <= i));
+      stage.innerHTML = '';
+      const c = el('section', 'card', `<h2 class="frank text-2xl font-bold" tabindex="-1">${title}</h2><p>${intro}</p>`);
+      stage.append(c);
+      if (i > 0) { c.querySelector('h2').focus({ preventScroll: true }); c.scrollIntoView({ block: 'start' }); }
+      return c;
+    }
+    function next(host, label, fn) {
+      const b = el('button', 'btn', label);
+      b.type = 'button';
+      b.onclick = fn;
+      host.append(b);
+    }
+    // Question chain: options are listed with the right one first, then shuffled.
+    function chain(host, qs, done) {
+      let i = 0;
+      const step = () => {
+        const [q, opts, why, ref] = qs[i];
+        const box = el('div', 'say', `<p><b>${q}</b></p>`);
+        const list = el('div', 'opts');
+        const out = el('div', 'say');
+        out.setAttribute('role', 'status');
+        opts.map((o, k) => ({ o, ok: k === 0, r: Math.random() })).sort((a, b) => a.r - b.r).forEach(({ o, ok }) => {
+          const b = el('button', 'opt', o);
+          b.type = 'button';
+          b.onclick = () => {
+            if (!ok) { slips++; b.classList.add('bad'); b.disabled = true; out.innerHTML = '<span class="n">Not that one.</span> Try again.'; return; }
+            list.querySelectorAll('button').forEach((x) => (x.disabled = true));
+            b.classList.add('ok'); b.disabled = false; b.onclick = null;
+            out.innerHTML = `<span class="y">Yes.</span> ${why} <span class="dim">(${link(ref)})</span>`;
+            i++;
+            if (i < qs.length) next(out, 'Go on', () => { out.querySelector('button').remove(); step(); });
+            else done(out);
+          };
+          list.append(b);
+        });
+        box.append(list, out);
+        host.append(box);
+      };
+      step();
+    }
+
+    // 1. The date palm
+    function palm() {
+      const c = card(0, '1 · Just a date palm?', 'The Sages say consecrating a blemished animal earns lashes. <b>Reish Lakish</b> pushes back: perhaps only when it was whole and <em>became</em> blemished. One blemished from birth is like consecrating a <span class="he">דיקלא</span>, a date palm: you must mean its cash value, which is allowed.');
+      chain(c, [
+        ['Rav Ḥiyya bar Yosef answers from the Torah. With what?', ['The passage on blemishes lists “too long or too short”, which are blemishes from birth', 'The passage says a blemished animal may be redeemed', 'A date palm is never mentioned in Leviticus'], '<span class="he">שרוע וקלוט</span> (Lev. 22:23) are born that way, and they sit inside the passage of prohibitions.', '7a:11'],
+        ['Reish Lakish: maybe that is only about substitution, which does take hold on a born blemish. How does Rabbi Yoḥanan answer?', ['Then the count would be six, not the five the Sages reached', 'Substitution never applies to blemished animals', 'Substitution carries no lashes for anyone'], 'Substitution has its own prohibition. Five plus one is six, and the Sages counted five.', '7a:13'],
+        ['So why is a born-blemished animal different from the date palm?', ['It is disgraceful: you passed over whole animals and consecrated a blemished one', 'A palm is worth more than an animal', 'Palm wood may never come near the altar'], 'A palm is wood, which may burn on the altar. In the other version: no palm of any kind is ever an offering, while animals of this kind are.', '7a:14'],
+        ['Rava takes “disgraceful” one step further. Who else is flogged?', ['Even one who consecrates it to be sold, with the money buying libations', 'Even one who consecrates it for Temple maintenance', 'Even one who sells it in the market'], 'The act of consecrating it is itself the disgrace. Temple maintenance is a separate, permitted route, as stage 4 shows.', '7a:16'],
+      ], (out) => next(out, 'To the counting table', table));
+    }
+
+    // 2. The counting table
+    const STONES = {
+      con: 'Consecrate it', sla: 'Slaughter it', spr: 'Sprinkle its blood', all: 'Burn all of it', part: 'Burn part of it', col: 'Collect its blood', sub: 'Substitute it',
+    };
+    function table() {
+      const c = card(1, '2 · Five stones', 'Tap a stone to set it on the table; tap it again to take it back. Then call for the count.');
+      const goal = el('p', 'say');
+      const board = el('div', 'table');
+      const hollows = el('div', 'hollows');
+      const num = el('p', 'say');
+      const supply = el('div', 'supply');
+      const out = el('div', 'say');
+      out.setAttribute('role', 'status');
+      board.append(hollows, num);
+      c.append(goal, board, supply);
+      const go = el('button', 'btn', 'Count them');
+      go.type = 'button';
+      c.append(go, out);
+      let on = [], round = 0;
+
+      const stone = (id, spill) => {
+        const b = el('button', 'stone' + (spill ? ' spill' : ''), `<span>${STONES[id]}</span>`);
+        b.type = 'button';
+        b.dataset.id = id;
+        b.onclick = () => {
+          on = on.includes(id) ? on.filter((x) => x !== id) : [...on, id];
+          out.innerHTML = '';
+          draw();
+          c.querySelector(`[data-id="${id}"]`)?.focus();
+        };
+        return b;
+      };
+      function draw() {
+        hollows.innerHTML = '';
+        for (let k = 0; k < Math.max(5, on.length); k++) {
+          const h = el('div', 'hollow');
+          if (on[k]) h.append(stone(on[k], k >= 5));
+          hollows.append(h);
+        }
+        num.innerHTML = `<span class="count frank">${on.length}</span> on the table`;
+        supply.innerHTML = '';
+        Object.keys(STONES).filter((id) => !on.includes(id)).forEach((id) => supply.append(stone(id)));
+      }
+      const same = (ids) => ids.length === on.length && ids.every((x) => on.includes(x));
+      const R = [
+        {
+          goal: '<b>The baraita’s list.</b> Set out the five prohibitions of the Sages (not the addition reported in Rabbi Yosei son of Rabbi Yehuda’s name).',
+          check: () => same(['con', 'sla', 'spr', 'all', 'part']),
+          win: `Consecrating, slaughtering, sprinkling, burning all, burning part: five. <span class="dim">(${link('7b:8')}, listed on ${link('6b:11')})</span>`,
+          hint: 'Think of the animal’s path from dedication to the fire. Blood collection is the disputed extra, and substitution is a different law.',
+        },
+        {
+          goal: '<b>Test Reish Lakish’s reading.</b> Suppose the baraita speaks of substitution. Put every prohibition that case would carry on the table, then count.',
+          check: () => same(['con', 'sla', 'spr', 'all', 'part', 'sub']),
+          win: `Six. A stone spills off the table, but the Sages concluded five, so the baraita is not about substitution. <span class="dim">(${link('7a:13')})</span>`,
+          hint: 'Keep the original five and add the one that substitution brings.',
+        },
+        {
+          goal: '<b>Abaye’s trouble.</b> <b>Rava</b> says one who burns limbs of a blemished animal is flogged twice, for “all” and for “part”. <b>Abaye</b> says one verse cannot give two floggings, so these are one. Yet the list still says five. Repair it for him.',
+          check: () => on.length === 5 && ['con', 'sla', 'spr', 'col'].every((x) => on.includes(x)) && on.includes('all') !== on.includes('part'),
+          win: `That is Abaye’s move: take out one burning stone and put in blood collection. <span class="dim">(${link('7b:10')})</span>`,
+          hint: 'Only one burning stone may stay. Which other act has been mentioned as a prohibition?',
+        },
+      ];
+      function start() { goal.innerHTML = R[round].goal; out.innerHTML = ''; go.hidden = false; draw(); }
+      go.onclick = () => {
+        if (!R[round].check()) { slips++; out.innerHTML = `<span class="n">The count does not hold.</span> ${R[round].hint}`; return; }
+        go.hidden = true;
+        hollows.querySelectorAll('button').forEach((x) => (x.disabled = true));
+        supply.innerHTML = '';
+        out.innerHTML = `<span class="y">Counted.</span> ${R[round].win}`;
+        round++;
+        if (round === 2) {
+          const host = el('div');
+          out.append(host);
+          chain(host, [['Before repairing it, Abaye tried: “all” and “part” speak of two different men. Why does that fail?', ['The baraita says “he transgresses” in the singular, so it means one man', 'Only priests may burn, and there is one priest', 'A blemished animal has only one owner'], 'It should have said <span class="he">עוברין</span>, “they transgress”, not <span class="he">עובר</span>.', '7b:9']], (o) => next(o, 'So Abaye needs another way', start));
+        } else if (round < R.length) next(out, 'Next count', start);
+        else {
+          const host = el('div');
+          out.append(host);
+          chain(host, [
+            ['But look who counts blood collection. What is wrong with Abaye’s new list?', ['Only Rabbi Yosei son of Rabbi Yehuda counts it; the first tanna does not', 'Collection is permitted for blemished animals', 'It would make the list six'], 'In the first version the Gemara leaves it at <span class="he">קשיא</span>: difficult.', '7b:10'],
+            ['The other version of the discussion is harsher. What is its verdict?', ['Since the last clause is Rabbi Yosei’s, the first is the Rabbis’: Abaye is conclusively refuted', 'Abaye and Rava are both right', 'The baraita is struck out as unreliable'], '<span class="he">תיובתא דאביי, תיובתא</span>. The refutation stands.', '7b:11'],
+          ], (o) => next(o, 'Hand out the verses', verses));
+        }
+      };
+      start();
+    }
+
+    // 3. One phrase, one law
+    function verses() {
+      const c = card(2, '3 · One phrase, one law', 'Three phrases, three jobs. Following the <b>second version</b> of the discussion (7a:6–9), give each phrase its work. A phrase does one job only.');
+      const PH = [['“…nor make an offering by fire of them <b>upon the altar</b>”', 'Lev. 22:22'], ['“bruised, or crushed, or torn, or cut, <b>you shall not offer</b> to the Lord”', 'Lev. 22:24'], ['“<b>from the hand of a foreigner</b> you shall not offer… of any of these”', 'Lev. 22:25']];
+      const LAW = { spr: 'No sprinkling its blood', col: 'No collecting its blood', bama: 'Forbidden on a private altar too', noah: 'Not accepted from a gentile for the Temple' };
+      const WHO = [
+        { name: 'The Rabbis', key: ['spr', 'bama', 'noah'], note: 'Noah’s descendants are only barred from offering animals missing a limb on their own altars. “Of any of these” teaches that the Temple still takes no blemished animal from them.' },
+        { name: 'Rabbi Yosei son of Rabbi Yehuda', key: ['spr', 'bama', 'col'], note: '“You shall not offer” in 22:24 is already busy with the private altar, so he finds collection in the next verse’s “you shall not offer”.' },
+      ];
+      const host = el('div');
+      c.append(host);
+      let w = 0;
+      function round() {
+        const who = WHO[w];
+        host.innerHTML = `<h3 class="frank text-xl font-bold mt-3 och">According to ${who.name}</h3>`;
+        const pick = [null, null, null];
+        const rows = PH.map(([t, r], i) => {
+          const box = el('div', 'say', `<p>${t} <span class="dim">${r}</span></p>`);
+          const list = el('div', 'opts sm:grid-cols-2');
+          Object.entries(LAW).forEach(([k, label]) => {
+            const b = el('button', 'opt', label);
+            b.type = 'button';
+            b.dataset.k = k;
+            b.setAttribute('aria-pressed', 'false');
+            b.onclick = () => {
+              pick[i] = k;
+              rows.forEach((row, j) => { if (j !== i && pick[j] === k) pick[j] = null; });
+              rows.forEach((row, j) => row.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(pick[j] === x.dataset.k))));
+              out.innerHTML = '';
+            };
+            list.append(b);
+          });
+          box.append(list);
+          host.append(box);
+          return box;
+        });
+        const go = el('button', 'btn', 'Seal the reading');
+        go.type = 'button';
+        const out = el('div', 'say');
+        out.setAttribute('role', 'status');
+        go.onclick = () => {
+          const right = pick.filter((p, i) => p === who.key[i]).length;
+          if (right < 3) { slips++; out.innerHTML = `<span class="n">${right} of 3 in place.</span> ${w ? 'He counts collection as its own prohibition.' : 'They do not count collection at all.'}`; return; }
+          go.remove();
+          host.querySelectorAll('button').forEach((x) => (x.disabled = true));
+          out.innerHTML = `<span class="y">That reads.</span> ${who.note}`;
+          if (++w < WHO.length) next(out, 'Now the other side', round);
+          else next(out, 'To the gift box', gifts);
+        };
+        host.append(go, out);
+      }
+      round();
+    }
+
+    // 4. Vow, gift, and lemor
+    function gifts() {
+      const c = card(3, '4 · Gift, vow, altar, upkeep', 'A blemished animal, two ways to pledge it and two places it can go. Tap each square to mark it <b>allowed</b> or <b>forbidden</b>.');
+      const CELLS = [['Vow offering, for the altar', false], ['Gift offering, for the altar', false], ['Vow, for Temple maintenance', true], ['Gift, for Temple maintenance', true]];
+      const state = [null, null, null, null];
+      const grid = el('div', 'opts grid-cols-2');
+      const out = el('div', 'say');
+      out.setAttribute('role', 'status');
+      CELLS.forEach(([label], i) => {
+        const b = el('button', 'opt', `${label}<br><b>?</b>`);
+        b.type = 'button';
+        b.onclick = () => { state[i] = state[i] !== true; b.innerHTML = `${label}<br><b class="${state[i] ? 'y' : 'n'}">${state[i] ? 'allowed' : 'forbidden'}</b>`; };
+        grid.append(b);
+      });
+      const go = el('button', 'btn', 'Check the squares');
+      go.type = 'button';
+      c.append(grid, go, out);
+      go.onclick = () => {
+        if (!CELLS.every(([, v], i) => state[i] === v)) { slips++; out.innerHTML = '<span class="n">Not yet.</span> Read Lev. 22:23: “a gift you may make it, but for a vow it shall not be accepted.” Which place speaks of being “accepted”?'; return; }
+        go.remove();
+        grid.querySelectorAll('button').forEach((x) => (x.disabled = true));
+        out.innerHTML = `<span class="y">All four.</span> “Gift” is Temple maintenance, extended to vows. “Not accepted” is the altar, where acceptance matters, extended to gifts. <span class="dim">(${link('7b:1')}–2)</span>`;
+        chain(out, [
+          ['Rabbi Yehuda HaNasi says “not accepted” speaks of offering the animal’s own body. The Gemara says he disagrees with the first tanna about what?', ['Libation money: the first tanna flogs for it, Rebbi does not', 'Temple maintenance: Rebbi forbids it', 'Whether vows exist at all'], 'So the first tanna supports Rava from stage 1.', '7b:3'],
+          ['“You may make <em>it</em> a gift” for maintenance. What does “it” shut out?', ['Giving an unblemished animal to Temple maintenance', 'Giving a blemished bird', 'Giving money'], 'Whoever consecrates whole animals for maintenance breaks a positive mitzva.', '7b:4'],
+          ['Rabbi Yehuda adds a prohibition too, from the word <span class="he">לאמר</span>, “saying”. How is it read at Rabbi’s house?', ['As “lo emor”: do not say these things to them', 'As “to love”', 'As “for a year”'], 'Bar Kappara reads it similarly: a <em>lo</em>, a “no”, is said about these matters.', '7b:6'],
+        ], (o) => next(o, 'Open the firstborn stall', stall));
+      };
+    }
+
+    // 5. The mishna and the stall
+    function stall() {
+      const c = card(4, '5 · Whose firstborn?', 'The mishna: priests and Israelites can each substitute for <b>their own</b> offerings. Priests cannot substitute for a sin offering, guilt offering or firstborn received from an Israelite.');
+      chain(c, [
+        ['Rabbi Yoḥanan ben Nuri: a priest owns a firstborn while it is still alive, unlike a sin or guilt offering. What is Rabbi Akiva’s answer?', ['“It and its substitute”: sanctity takes hold in the original owner’s house, and so must the substitute’s', 'A priest never really owns a firstborn', 'A firstborn has no sanctity until it is slaughtered'], 'The firstborn became holy in the Israelite’s house, so the priest who receives it cannot substitute for it.', '7b:13'],
+        ['A mishna elsewhere: a priest may sell a firstborn and even betroth a woman with it. Which may NOT be sold?', ['An unblemished one that has been slaughtered', 'A blemished one that is alive', 'A blemished one that has been slaughtered'], 'The mishna allows: unblemished alive, and blemished alive or slaughtered.', '7b:14'],
+        ['Rav Naḥman, citing Rabba bar Avuh, limits “sell it unblemished while alive”. To when?', ['Only today, without a Temple; when it stands, the animal is headed for the altar', 'Only when the Temple stands', 'Only before its eighth day'], 'With a Temple, an unblemished firstborn awaits sacrifice and is not for sale.', '7b:14'],
+        ['Rava objects: “alive, yes; slaughtered, no” only makes sense with a Temple. How does Rav Naḥman reply?', ['The mishna never says “but not slaughtered”; it is teaching that even today you may sell it whole and alive', 'He withdraws his statement', 'The mishna is a mistake'], 'The inference Rava drew is not in the wording. The discussion carries on to the next daf.', '7b:16'],
+      ], (out) => {
+        const box = el('div', 'card', `<h3 class="frank text-2xl font-bold">Counted and closed</h3><p>You finished Temurah 7 with <b>${slips}</b> miscount${slips === 1 ? '' : 's'}. ${slips === 0 ? 'The Sages could have used you in that sitting.' : 'Counting twice is allowed.'}</p>`);
+        next(box, 'Play again', () => { slips = 0; palm(); window.scrollTo({ top: 0 }); });
+        out.append(box);
+      });
+    }
+
+    palm();
+  </script>
+</Layout>
