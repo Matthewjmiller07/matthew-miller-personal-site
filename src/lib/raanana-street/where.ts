@@ -43,6 +43,7 @@ const SEEN: Record<string, Record<number, Found>> = {
   'Ibn Gabirol': { 20: { x: -180.7, z: -898.8, yaw: -101, pitch: 8, label: 'Ibn Gvirol 20, Birkat Yitzchak' } },
   'Ali Mohar': { 5: { x: -98.5, z: -1397.6, yaw: -24, pitch: 7, label: 'Ali Mohar 5, Heichal Li-Or', note: 'The synagogue’s door is round the corner, on the path: its name is on the black canopy.' }, 9: { x: -106, z: -1383, yaw: -27, pitch: 5, label: 'Ali Mohar 9' } },
   Brandeis: { 18: { x: 171.8, z: 446, yaw: 76, pitch: 1, label: 'Brandeis 18, HaPoel HaMizrachi' } },
+  'Eliezer Yafe': { 6: { x: 430.6, z: 213.2, yaw: -174, pitch: 1, label: 'Eliezer Yafe 6', note: 'Number 6 was pulled down in 2025 and is a building site now, as the board by gate 1 says. The Religious Council lists Or Shalom, Toldot Yitzchak and the community kollel here.' } },
   Ahuza: { 147: { x: 62.9, z: 314.2, yaw: 158, pitch: 11.5, label: 'Ahuza 147, Yad LaBanim' } },
 };
 /** Places people look for by name. Gan Mor is where Matthew says it is; no sign in the photographs names it. */
@@ -52,6 +53,7 @@ const PLACES: [RegExp, Found][] = [
   [/^(birkat (yitzchak|yitzhak|itzhak)|(בית כנסת |מוסדות )?ברכת יצחק)$/, { ...SEEN['Ibn Gabirol'][20], label: 'Birkat Yitzchak' }],
   [/^((heichal|hechal|heychal|hekhal) (li or|lior|li-or)|(בית כנסת |בית הכנסת )?היכל (לי אור|לי-אור|ליאור))$/, { ...SEEN['Ali Mohar'][5], label: 'Heichal Li-Or' }],
   [/^(ha ?poel ha ?mizrac?hi|(בית כנסת |בית הכנסת )?הפועל המזרחי)$/, { ...SEEN.Brandeis[18], label: 'HaPoel HaMizrachi' }],
+  [/^(or shalom|toldot (yitzchak|yitzhak|itzhak)|(בית כנסת |בית הכנסת )?(אור שלום|תולדות יצחק))$/, SEEN['Eliezer Yafe'][6]],
 ];
 const TERRACES: Found = { x: -745.6, z: 369, yaw: 165.2, pitch: 4, label: 'Bilu 47 and 49', note: 'Bilu 47 and 49 share this lane.' };
 
