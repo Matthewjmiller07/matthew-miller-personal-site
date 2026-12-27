@@ -16,7 +16,7 @@ scripts/genealogies/build-aderet.py.
 הָאַדֶּרֶת וְהָאֱמוּנָה לְחַי עוֹלָמִים: 22 pairs of attributes, one pair per letter, each answered
 "to the One who lives forever". It comes from Hekhalot Rabbati (Sefaria, Heikhalot Rabbati 28:1),
 where Rabbi Ishmael hears the angels sing it. Ashkenazim say it on Yom Kippur before the Kedusha of
-Shacharit; Nusach Sefard and Ari say it every Shabbat morning; many sing it at hakafot.
+Shacharit; Nusach Sefard and Ari say it every Shabbat and Yom Tov morning; many sing it at hakafot.
 
 Two text notes that matter for names:
 - Ashkenaz reads הַזֹּךְ (purity) where Edot HaMizrach reads הַזִּיו. Zach was given to 27 boys;
