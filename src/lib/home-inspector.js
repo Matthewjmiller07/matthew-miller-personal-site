@@ -81,6 +81,7 @@ export function setupInspector(items, on, visit) {
   }
   function labelControl(turned) {
     const labels = {
+      milui: ['Separate chambers','Rejoin chambers'],
       sekhakh: ['Fold roof','Extend roof'],
       nachal: ['Lift cup','Seat cup'],
       siman: ['Separate tab','Return tab'],
@@ -200,7 +201,7 @@ function turntable(T,OrbitControls,host) {
   key.position.set(3,5,4);
   scene.add(key,new T.HemisphereLight(0xffffff,0xb6aea5,2.3));
   let model, pivot, center, size, open=false;
-  let roofPanels=[];
+  let roofPanels=[], cupLid;
   const draw=()=>renderer.render(scene,camera);
   controls.addEventListener('change',draw);
   function resize(){
@@ -224,12 +225,19 @@ function turntable(T,OrbitControls,host) {
       panel.rotation.x=(i%2?1:-1)*angle;
     });
   }
+  function poseTopUp(separated){
+    for(const part of [pivot,cupLid].filter(Boolean)){
+      part.position.y=separated ? .036 : 0;
+      part.rotation.y=separated ? Math.PI/4 : 0;
+    }
+  }
   function reset(){
     if(!model)return;
     open=false;
     poseRoof(0);
     if(pivot){
-      if(pivot.name==='Sample')pivot.position.y=0;
+      if(pivot.name==='TopUpCup')poseTopUp(false);
+      else if(pivot.name==='Sample')pivot.position.y=0;
       else if(pivot.name==='PotLift')pivot.position.y=.049;
       else if(pivot.name==='Slider')pivot.position.x=.014;
       else if(pivot.name==='InterfaceShield')pivot.position.z=0;
@@ -264,7 +272,7 @@ function turntable(T,OrbitControls,host) {
     });
   }
   function clear(){
-    if(model){scene.remove(model);release(model);model=pivot=null;roofPanels=[];draw()}
+    if(model){scene.remove(model);release(model);model=pivot=cupLid=null;roofPanels=[];draw()}
   }
   canvas.onkeydown=e=>{
     if(!e.key.startsWith('Arrow'))return;
@@ -286,7 +294,8 @@ function turntable(T,OrbitControls,host) {
       center=bounds.getCenter(new T.Vector3());size=bounds.getSize(new T.Vector3()).length();
       controls.minDistance=size*.05;controls.maxDistance=size*8;
       camera.near=size*.001;camera.far=size*30;camera.updateProjectionMatrix();
-      pivot=root.getObjectByName('Guide') || root.getObjectByName('Shell') || root.getObjectByName('Sample') || root.getObjectByName('Reel') || root.getObjectByName('BookTilt') || root.getObjectByName('Shutter') || root.getObjectByName('KesherFlap') || root.getObjectByName('PotLift') || root.getObjectByName('Slider') || root.getObjectByName('InterfaceShield') || root.getObjectByName('ReminderTab') || root.getObjectByName('BatteryPack') || root.getObjectByName('WineCup') || null;
+      pivot=root.getObjectByName('Guide') || root.getObjectByName('Shell') || root.getObjectByName('Sample') || root.getObjectByName('Reel') || root.getObjectByName('BookTilt') || root.getObjectByName('Shutter') || root.getObjectByName('KesherFlap') || root.getObjectByName('PotLift') || root.getObjectByName('Slider') || root.getObjectByName('InterfaceShield') || root.getObjectByName('ReminderTab') || root.getObjectByName('BatteryPack') || root.getObjectByName('WineCup') || root.getObjectByName('TopUpCup') || null;
+      cupLid=pivot?.name==='TopUpCup' ? root.getObjectByName('CupLid') : null;
       if(root.userData.hadar && root.getObjectByName('Lid')){
         pivot=new T.Group();pivot.position.set(.088,.095,0);root.add(pivot);
         for(const o of [...root.children])if(o.name.startsWith('Lid'))pivot.attach(o);
@@ -302,7 +311,10 @@ function turntable(T,OrbitControls,host) {
       }
       if(!pivot)return false;
       open=!open;
-      if(pivot.name==='Sample'){
+      if(pivot.name==='TopUpCup'){
+        poseTopUp(open);
+        aim(center.clone().add(new T.Vector3(0,open ? .018 : 0,0)),size*(open ? 2.3 : 1.85)/Math.min(1,camera.aspect),new T.Vector3(.54,.28,1));
+      } else if(pivot.name==='Sample'){
         pivot.position.y=open ? .024 : 0;
         draw();
       } else if(pivot.name==='PotLift'){
