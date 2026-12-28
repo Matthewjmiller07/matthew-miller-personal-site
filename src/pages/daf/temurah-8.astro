@@ -1,0 +1,376 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/temurah-8.json';
+const seen = new Set();
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary' && !seen.has(l.work) && seen.add(l.work)).slice(0, 5);
+const sefaria = (r) => `https://www.sefaria.org/${encodeURIComponent(r.replace(/ /g, '_'))}`;
+---
+
+<Layout
+  title="Cornered in the Pasture: Daf Yomi Game for Temurah 8"
+  description="Temurah 8: five sources chase a firstborn into the one field Rav Naḥman can't allow. Shut the gates, then find its way out."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700;900&display=swap" />
+
+  <style is:global>
+    .cp { --ink:#f3ecf4; --dim:#c0afc6; --hay:#f0c75e; --line:#5f4a6b; --ok:#a9e08f; --no:#ffa394; min-height:100vh; background:#2b1f35; }
+    .cp, .cp h1, .cp h2, .cp h3, .cp p, .cp li, .cp span, .cp div, .cp button, .cp b, .cp em, .cp label { color:var(--ink) !important; }
+    .cp .dim { color:var(--dim) !important; }
+    .cp a { color:var(--hay) !important; text-decoration:underline; text-underline-offset:3px; }
+    .cp .frank { font-family:'Frank Ruhl Libre',serif; }
+    .cp .he { font-family:'Frank Ruhl Libre',serif; direction:rtl; unicode-bidi:isolate; }
+    .cp .scene { scroll-margin-top:5rem; margin-top:1.75rem; line-height:1.7; }
+    .cp .source { margin-top:1rem; padding-inline-start:1rem; border-inline-start:4px solid var(--hay); font-size:1.08rem; line-height:2.3; }
+    .cp .phrase { border-bottom:2px dotted var(--hay); cursor:pointer; padding:.2rem 0; text-align:start; line-height:1.5; border-radius:.25rem; }
+    .cp .phrase:hover:not(:disabled) { background:rgba(240,199,94,.18); }
+    .cp .phrase:disabled { cursor:default; border-bottom-color:transparent; }
+    .cp .phrase.ok { padding-inline:.3rem; background:var(--hay); color:#2b1f35 !important; font-weight:700; }
+    .cp .phrase.bad { text-decoration:line-through; }
+    .cp .map { margin-top:1.1rem; display:grid; grid-template-columns:4.6rem 1fr 1fr; gap:.45rem; }
+    .cp .colh, .cp .rowh { font-weight:700; font-size:.88rem; line-height:1.3; align-self:center; }
+    .cp .colh { text-align:center; }
+    .cp .field { position:relative; min-width:0; min-height:7.4rem; border:3px solid #a98a5c; background:#4c6a3a; border-radius:.3rem; padding:.45rem; display:flex; flex-direction:column; justify-content:space-between; text-align:start; font-size:.83rem; line-height:1.3; transition:background .35s; }
+    .cp .field:not(:disabled) { cursor:pointer; }
+    .cp .field:not(:disabled):hover { background:#5b7d45; }
+    .cp .field.shut { background:repeating-linear-gradient(45deg,#43344e 0 9px,#392b43 9px 18px); border-style:dashed; border-color:#8a7396; }
+    .cp .field.trap { border-color:var(--no); }
+    .cp .field.out { border:4px solid var(--ok); background:#4c6a3a; }
+    .cp .abroad { grid-column:2 / 4; min-height:5.8rem; background:#2f6470; border-color:#8fc6cf; margin-top:.5rem; }
+    .cp .abroad:not(:disabled):hover { background:#3a7685; }
+    .cp .beast { width:4.1rem; height:3rem; align-self:flex-end; pointer-events:none; }
+    .cp .opts { display:grid; gap:.5rem; margin-top:.7rem; }
+    .cp .opt { border:1px solid var(--line); border-radius:.4rem; padding:.65rem .8rem; background:#38293f; cursor:pointer; text-align:start; line-height:1.5; }
+    .cp .opt:hover:not(:disabled) { border-color:var(--hay); }
+    .cp .opt:disabled { cursor:default; opacity:.55; }
+    .cp .opt.ok { border:2px solid var(--ok); opacity:1; } .cp .opt.bad { border:2px dashed var(--no); }
+    .cp .btn { background:var(--hay); color:#2b1f35 !important; border-radius:.4rem; padding:.6rem 1.2rem; margin-top:1rem; font-weight:700; cursor:pointer; display:block; }
+    .cp button:focus-visible, .cp a:focus-visible, .cp input:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+    .cp .say { margin-top:.9rem; } .cp .y { color:var(--ok) !important; font-weight:700; } .cp .n { color:var(--no) !important; font-weight:700; }
+    .cp .grid2 { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:.5rem; align-items:center; margin-top:1rem; }
+    .cp .line { margin-top:.8rem; max-width:88%; padding:.65rem .9rem; border-radius:.9rem .9rem .9rem .1rem; background:#45334f; }
+    .cp .line.host { margin-inline-start:auto; border-radius:.9rem .9rem .1rem .9rem; background:#6b4a2f; }
+    .cp input[type=range] { width:100%; accent-color:#f0c75e; min-height:2rem; }
+    .cp .days { font-size:1.7rem; font-weight:900; }
+    @media (prefers-reduced-motion: reduce) { .cp * { animation:none !important; transition:none !important; } }
+  </style>
+
+  <main class="cp px-4 pt-24 pb-16">
+    <div class="max-w-2xl mx-auto">
+      <p class="text-sm"><a href="/daf">Daf Yomi games</a> <span class="dim">Temurah 8,</span> <span class="he dim">תמורה ח׳</span></p>
+      <h1 class="frank text-4xl sm:text-5xl font-black mt-2">Cornered in the pasture</h1>
+      <p class="mt-3 leading-relaxed">Rav Naḥman says a priest may sell a whole, unblemished firstborn only today. While the Temple stands, it is bound for the altar and isn’t his to sell. Source after source tries to corner that claim. You play both sides: shut the gates, then find the way out.</p>
+      <div id="cp-stage"></div>
+
+      <section class="mt-12 pt-6 border-t border-[#5f4a6b] leading-relaxed">
+        <h2 class="frank text-2xl font-bold">Learn the real daf</h2>
+        <p class="mt-2">The game shortens the give-and-take. Read <a href="https://www.sefaria.org/Temurah.8a" target="_blank" rel="noopener">Temurah 8a–8b on Sefaria</a>, with its commentaries:</p>
+        <ul class="list-disc pl-5 mt-2">
+          {top.map((l) => <li><a href={sefaria(l.refs[0].ref)} target="_blank" rel="noopener">{l.work}</a></li>)}
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // @ts-nocheck
+    const stage = document.getElementById('cp-stage');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const link = (r) => `<span class="dim">(<a href="https://www.sefaria.org/Temurah.${r.replace(':', '.')}" target="_blank" rel="noopener">${r}</a>)</span>`;
+    const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+    const btn = (cls, html, fn) => { const b = el('button', cls, html); b.type = 'button'; b.onclick = fn; return b; };
+    const status = () => { const o = el('div', 'say'); o.setAttribute('role', 'status'); return o; };
+    const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+    let slips = 0, started = false;
+
+    function scene(title, intro) {
+      stage.innerHTML = '';
+      const c = el('section', 'scene', `<h2 class="frank text-2xl font-bold" tabindex="-1">${title}</h2><p>${intro}</p>`);
+      stage.append(c);
+      if (started) { c.querySelector('h2').focus({ preventScroll: true }); c.scrollIntoView({ block: 'start' }); }
+      started = true;
+      return c;
+    }
+    const next = (host, label, fn) => host.append(btn('btn', label, fn));
+
+    // Options are written with the right one first, then shuffled.
+    function ask(host, q, opts, why, ref, done) {
+      const box = el('div', 'say', `<p><b>${q}</b></p>`);
+      const list = el('div', 'opts');
+      const out = status();
+      shuffle(opts.map((o, k) => [o, k === 0])).forEach(([o, ok]) => {
+        const b = btn('opt', o, () => {
+          if (!ok) { slips++; b.classList.add('bad'); b.disabled = true; out.innerHTML = '<span class="n">Not that one.</span> Try another.'; return; }
+          list.querySelectorAll('button').forEach((x) => (x.disabled = true));
+          b.classList.add('ok');
+          out.innerHTML = `<span class="y">Yes.</span> ${why} ${link(ref)}`;
+          done(out);
+        });
+        list.append(b);
+      });
+      box.append(list, out);
+      host.append(box);
+    }
+    function chain(host, qs, done, i = 0) {
+      ask(host, ...qs[i], (out) => {
+        if (i + 1 === qs.length) return done(out);
+        const b = btn('btn', 'Continue', () => { b.remove(); chain(host, qs, done, i + 1); host.lastElementChild.querySelector('button')?.focus(); });
+        out.append(b);
+      });
+    }
+
+    /* ---------- The pasture ---------- */
+    const FIELDS = { nw: 'Whole, today', tw: 'Whole, Temple standing', nb: 'Blemished, today', tb: 'Blemished, Temple standing', ab: 'Whole, Temple standing, born outside the Land' };
+    const BEAST = '<svg class="beast" viewBox="0 0 82 60" aria-hidden="true"><path d="M16 26q-9 3-9 14" fill="none" stroke="#c98f58" stroke-width="3"/><path d="M15 25q2-5 12-5h28l8-9 5-5 1 6 8 7-1 5-9 2-6 12v18h-6V44H28l-3 12h-6l1-16q-6-5-5-15z" fill="#e2ad74"/><path d="M61 12l-7-3 3 7z" fill="#c98f58"/><circle cx="69" cy="16" r="1.6" fill="#2b1f35"/><path d="M33 22q8 10 15 0z" fill="#fbe6c8"/></svg>';
+
+    // text: strings are plain, arrays are tappable [phrase, clue index or hint when wrong]
+    const ROUNDS = [
+      {
+        title: 'Rava opens the hunt',
+        intro: `Rava cites a baraita on the firstborn. ${link('8a:1')}`,
+        text: ['“', ['You shall not redeem', 'That bars redemption. It says nothing about when, or about blemishes.'], '…', ['and you shall sprinkle their blood against the altar, and burn their fat', 0], '” (Num. 18:17). Yet it ', ['may be sold', 'This is what Rava wants to use. First he must show which animal it speaks of.'], '.'],
+        clues: [{ q: 'Which words shut out both “today” and “blemished”?', shut: ['nw', 'nb', 'tb'], win: 'No altar today, and a blemished animal is not fit for it. Three gates shut.' }],
+        escape: 'tb',
+        wrong: { nw: 'The verse speaks of the altar. Rav Naḥman’s answer doesn’t move it to today.', nb: 'Right animal, but nothing in the answer moves the verse away from the days of the altar.' },
+        why: ['How can “may be sold” live here, when the verse goes on to the altar?', ['The first clause is about a blemished firstborn, and the altar clause about a whole one', 'A blemished firstborn was sometimes accepted on the altar', 'The altar clause was said about a different species'], 'The verse changes animals midway: <span class="he">רישא בבעל מום, סיפא בתם</span>. Only the blemished one is for sale.', '8a:3'],
+      },
+      {
+        title: 'Two children, one unknown priest',
+        intro: `Rav Mesharshiyya cites a mishna. A priestess’s child and her maidservant’s child were mixed up, and nobody knows which is the priest. ${link('8a:4')}`,
+        text: ['Once grown ', ['they free each other', 'That settles who is a slave, not where the animal stands.'], ', and they take ', ['one share of teruma', 'True, but the challenge is about their livestock.'], ' at the granary. ', ['Their firstborn animals', 0], ' must ', ['graze until they become unfit', 1], ', and are then eaten with their blemish.'],
+        clues: [
+          { q: 'Today everyone’s firstborn waits for a blemish. Which words, by singling someone out, seem to shut out “today”?', shut: ['nw', 'nb'], win: 'If it is today, why mention theirs? Ours wait for a blemish too.' },
+          { q: 'Which words shut out an animal that is already blemished?', shut: ['tb'], win: `It can’t wait to become what it already is. ${link('8a:7')}` },
+        ],
+        escape: 'nw',
+        wrong: { nb: 'It is still waiting for its blemish, so it is whole now.', tb: '“Graze until they become unfit” still shuts this gate.' },
+        why: ['So what is special about their firstborn today?', ['Each can tell a claiming priest “I am a priest”, so they needn’t hand it over', 'They may eat it without waiting for a blemish', 'The Temple treasurer comes to collect it'], 'We have to give ours to a priest. They have a possible priest on each side, and that is enough to turn other priests away.', '8a:8'],
+      },
+      {
+        title: 'The city that is burned',
+        intro: `A baraita on the idolatrous city, whose animals are put to the sword. ${link('8a:9')}`,
+        text: ['Rabbi Shimon says: of ', ['the idolatrous city', 0], ' the Torah says “', ['its animals', 1], '”, which excludes ', ['firstborn and tithe', 'Those are what gets excluded. You need the words that place the case.'], ' animals. “Its spoil” excludes ', ['second-tithe money', 'That is money, not livestock.'], '.'],
+        clues: [
+          { q: 'Only a court of seventy-one can give this verdict. Which words shut out “today”?', shut: ['nw', 'nb'], win: `No Great Sanhedrin today, so no such city. ${link('8a:10')}` },
+          { q: 'A blemished firstborn belongs to its owner like any other. Which words would seem to cover it, and so shut its gate?', shut: ['tb'], win: `If it is simply one of “its animals”, it shouldn’t be excluded. ${link('8a:11')}` },
+        ],
+        escape: 'tb',
+        wrong: { nw: 'There is no court of seventy-one today.', nb: 'There is no court of seventy-one today.' },
+        why: ['Why isn’t a blemished firstborn counted as one of “its animals”?', ['It isn’t eaten the way ordinary animals are: no butchers’ market, no weighing by the litra', 'It belongs to the Temple treasury', 'It may never be eaten at all'], 'Other disqualified offerings are sold in the market because the Temple gains from the price. With a firstborn or tithe animal only the owner gains, so it keeps its dignity.', '8a:13'],
+      },
+      {
+        title: 'The denied deposit',
+        intro: `Someone swears falsely that he isn’t holding another’s animal. When does it count as his neighbor’s property? ${link('8a:14')}`,
+        text: ['Rabbi Yosei HaGelili: “', ['a trespass against the Lord', 'That is the phrase they all interpret. It doesn’t set the era or the condition.'], '” includes offerings of lesser sanctity. Ben Azzai: it includes ', ['peace offerings', 0], '. Abba Yosei ben Dosai: Ben Azzai said it only of ', ['a firstborn', 'That is the animal being chased. What is it compared to?'], '.'],
+        clues: [{ q: 'The firstborn is taught alongside something. Which words shut out “today” and “blemished” together?', shut: ['nw', 'nb', 'tb'], win: `Peace offerings need a Temple, and they are owned while whole. The firstborn beside them should match. ${link('8a:16')}` }],
+        escape: 'ab',
+        beyond: true,
+        wrong: { nw: 'Peace offerings aren’t brought today.', nb: 'Peace offerings aren’t brought today.', tb: 'The comparison to a peace offering calls for a whole animal.' },
+        why: ['Abaye crosses the border. Why can a priest own a whole firstborn there?', ['Rabbi Shimon says such animals are offered only if they happen to come. Nobody has to bring them', 'Animals born abroad have no firstborn sanctity', 'Abroad, every firstborn is blemished'], 'Its default isn’t the altar, so the priest can own it even while the Temple stands.', '8b:1'],
+      },
+      {
+        title: 'The mishna itself',
+        intro: `Rabbi Yoḥanan ben Nuri’s argument from our own mishna comes back as a challenge. ${link('8b:2')}`,
+        text: ['A priest cannot ', ['substitute', 'That is the law under discussion, not a clue to the animal’s condition.'], ' for ', ['a sin offering or guilt offering', 0], ', which priests don’t acquire while alive. Will you say the same of a firstborn, which they ', ['acquire during its lifetime', 'This is the punchline of the objection. Which words show that the animal is whole?'], '?'],
+        clues: [{ q: 'The Gemara asks only about the blemish this time. Which words shut out “blemished”?', shut: ['nb', 'tb'], win: 'Sin and guilt offerings are whole animals, and the firstborn is set beside them.' }],
+        escape: 'ab',
+        beyond: true,
+        wrong: { nw: 'The daf doesn’t use this gate here. Ravina looks somewhere else.', nb: 'The comparison calls for a whole animal.', tb: 'The comparison calls for a whole animal.' },
+        why: ['Who gives this answer, and whose view does the mishna then follow?', ['Ravina, reading it as Rabbi Shimon’s view about animals from abroad', 'Rav Ḥisda, reading it as Rabbi Akiva’s view about today', 'Rav Sheshet, reading it as Ben Azzai’s view about deposits'], 'Ravina uses Abaye’s way out again. A priest does not acquire a whole firstborn born in the Land.', '8b:3'],
+      },
+    ];
+
+    function pasture(i) {
+      const R = ROUNDS[i];
+      const c = scene(R.title, R.intro);
+      const src = el('p', 'source');
+      const phrases = [];
+      R.text.forEach((t) => {
+        if (typeof t === 'string') return src.append(t);
+        const b = btn('phrase', t[0], () => tap(b, t[1]));
+        phrases.push(b);
+        src.append(b);
+      });
+      const prompt = el('p', 'say');
+      const out = status();
+      const map = el('div', 'map');
+      const f = {};
+      const field = (k, cls = '') => {
+        f[k] = btn('field ' + cls, `<span><b>${FIELDS[k]}</b><br><span class="tag dim"></span></span>`, () => leave(k));
+        f[k].disabled = true;
+        return f[k];
+      };
+      map.append(el('span'), el('span', 'colh', 'Today'), el('span', 'colh', 'Temple standing'), el('span', 'rowh', 'Whole'), field('nw'), field('tw', 'trap'), el('span', 'rowh', 'Blemished'), field('nb'), field('tb'));
+      const beast = el('span', '', BEAST);
+      beast.style.alignSelf = 'flex-end';
+      f[i % 2 ? 'nb' : 'tb'].append(beast);
+      const tag = (k, t) => (f[k].querySelector('.tag').textContent = t);
+      tag('tw', 'Rav Naḥman: not the priest’s');
+      c.append(src, prompt, map, out);
+      let clue = 0, chasing = true;
+      const showClue = () => (prompt.innerHTML = `<b>${R.clues[clue].q}</b> Tap them in the source.`);
+      showClue();
+
+      function move(k) {
+        const a = beast.getBoundingClientRect();
+        f[k].append(beast);
+        const z = beast.getBoundingClientRect();
+        if (!calm) beast.animate([{ transform: `translate(${a.left - z.left}px,${a.top - z.top}px)` }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.3,.9,.4,1)' });
+      }
+      function tap(b, v) {
+        if (!chasing || b.classList.contains('ok')) return;
+        if (v !== clue) {
+          slips++;
+          b.classList.add('bad');
+          setTimeout(() => b.classList.remove('bad'), 900);
+          out.innerHTML = `<span class="n">That gate stays open.</span> ${typeof v === 'string' ? v : 'Those words do a different job in this hunt.'}`;
+          return;
+        }
+        b.classList.add('ok');
+        R.clues[clue].shut.forEach((k) => { f[k].classList.add('shut'); tag(k, 'gate shut'); });
+        out.innerHTML = `<span class="y">Shut.</span> ${R.clues[clue].win}`;
+        clue++;
+        if (clue < R.clues.length) { showClue(); if (beast.parentElement.classList.contains('shut')) move(f.tb.classList.contains('shut') ? 'tw' : 'tb'); return; }
+        chasing = false;
+        phrases.forEach((x) => (x.disabled = true));
+        move('tw');
+        prompt.innerHTML = 'Cornered: a whole firstborn, with the Temple standing, that a priest seems to own.';
+        const b2 = btn('btn', 'Switch sides and defend Rav Naḥman', () => { b2.remove(); defend(); });
+        out.append(b2);
+      }
+      function defend() {
+        out.innerHTML = '';
+        if (R.beyond) {
+          map.append(field('ab', 'abroad'));
+          prompt.innerHTML = '<b>One more field, across the border. Where does the answer place this firstborn?</b> Tap a field.';
+        } else prompt.innerHTML = '<b>Reopen one gate. Where does the answer place this firstborn?</b> Tap a field.';
+        Object.values(f).forEach((x) => (x.disabled = false));
+        f.nw.focus({ preventScroll: true });
+      }
+      function leave(k) {
+        if (k !== R.escape) {
+          slips++;
+          out.innerHTML = `<span class="n">No way out there.</span> ${k === 'tw' ? 'That is exactly the field the objection wants.' : R.wrong[k]}`;
+          return;
+        }
+        Object.values(f).forEach((x) => (x.disabled = true));
+        f[k].classList.remove('shut');
+        f[k].classList.add('out');
+        tag(k, 'the way out');
+        move(k);
+        prompt.innerHTML = '';
+        out.innerHTML = '<span class="y">Out it goes.</span>';
+        ask(c, ...R.why, (o) => next(o, i + 1 < ROUNDS.length ? 'Next challenge' : 'Go to the priest’s house', () => (i + 1 < ROUNDS.length ? pasture(i + 1) : house())));
+      }
+    }
+
+    /* ---------- The priest's house ---------- */
+    function house() {
+      const c = scene('In the priest’s house', `Perhaps the tanna’im already argued about this. The first tanna: in the owner’s house one can make a substitute for a firstborn, in the priest’s house one cannot. Rabbi Shimon ben Elazar: once it reaches the priest, one cannot. ${link('8b:4')}`);
+      c.append(el('p', 'say', '<b>They sound identical, so the Gemara finds a gap. The firstborn is now with the priest. Who can make a substitute for it?</b> Tap each square to switch it.'));
+      const g = el('div', 'grid2');
+      g.append(el('span'), el('b', '', 'The owner'), el('b', '', 'The priest'));
+      const st = {}, key = { fo: false, fp: true, so: false, sp: false };
+      [['f', 'First tanna'], ['s', 'Rabbi Shimon ben Elazar']].forEach(([r, name]) => {
+        g.append(el('b', '', name));
+        ['o', 'p'].forEach((w) => {
+          const id = r + w;
+          const paint = () => { b.innerHTML = st[id] === undefined ? 'Choose' : st[id] ? '<b class="y">Can</b>' : '<b class="n">Cannot</b>'; b.setAttribute('aria-label', `${name}, ${w === 'o' ? 'the owner' : 'the priest'}: ${b.textContent}`); };
+          const b = btn('opt', '', () => { st[id] = st[id] === undefined ? true : !st[id]; paint(); });
+          paint();
+          g.append(b);
+        });
+      });
+      const out = status();
+      const go = btn('btn', 'Check the four squares', () => {
+        if (Object.keys(key).some((k) => st[k] !== key[k])) { slips++; out.innerHTML = '<span class="n">Not yet.</span> They agree about the owner. For the views to differ, they must part over the priest, and one of them shuts the door on everybody.'; return; }
+        go.remove();
+        g.querySelectorAll('button').forEach((x) => (x.disabled = true));
+        out.innerHTML = `<span class="y">That is the gap.</span> For the first tanna the priest now owns it, so he can substitute. For Rabbi Shimon ben Elazar neither can. ${link('8b:5')}`;
+        chain(c, [
+          ['That looks like proof that a tanna lets priests own a whole firstborn. How does the Gemara answer?', ['They dispute about animals from abroad, just as in the mishna', 'The first tanna withdrew', 'They dispute only about blemished animals'], 'The way out across the border works again. Nobody has to be arguing about a firstborn of the Land.', '8b:6'],
+          ['Match them with the mishna. Who stands with whom?', ['First tanna with Rabbi Yoḥanan ben Nuri, Rabbi Shimon ben Elazar with Rabbi Akiva', 'First tanna with Rabbi Akiva, Rabbi Shimon ben Elazar with Rabbi Yoḥanan ben Nuri', 'Both with Rabbi Akiva'], 'Rabbi Yoḥanan ben Nuri lets the priest substitute for a firstborn he received. Rabbi Akiva does not.', '8b:6'],
+        ], (o) => next(o, 'Leave for the threshing floor', floor));
+      });
+      c.append(g, go, out);
+    }
+
+    /* ---------- The threshing floor ---------- */
+    function floor() {
+      const c = scene('Does it look like a favor?', 'Say it is today, and a priest has a whole firstborn to sell. Who may buy?');
+      chain(c, [
+        ['Rav Ḥisda limits the mishna’s permission. Which sale does he forbid, even while the animal is alive?', ['Priest to Israelite', 'Priest to priest', 'Every sale'], 'The mishna’s permission was taught only for a priest selling to another priest.', '8b:7'],
+        ['The first reason: the buyer might wound it himself and tell a Sage “a priest gave it to me blemished”. What defeats that reason?', ['Rav: a Sage doesn’t examine an Israelite’s firstborn unless a priest is with him', 'An Israelite would never do such a thing', 'A wound made on purpose never counts as a blemish'], 'The priest has to be there, so the lie wouldn’t work.', '8b:8'],
+        ['Rav Huna, son of Rabbi Yehoshua, gives the real reason. What does the sale look like?', ['A priest who helps out at the threshing floor to win the teruma', 'A priest who redeems a firstborn with money', 'An Israelite acting as a priest'], 'A low price now looks like a way to win the buyer’s next firstborn.', '8b:9'],
+      ], (o) => next(o, 'Set the days', days));
+      function days() {
+        c.querySelectorAll('.btn').forEach((b) => b.remove());
+        const box = el('div', 'say', `<p><b>The same worry appears in a mishna. The Israelite must tend the firstborn for a set time, and may not hand it over earlier even if the priest asks.</b> Set the number of days.</p>`);
+        const val = { a: 10, b: 10 };
+        [['a', 'Sheep or goat'], ['b', 'Cattle']].forEach(([k, name]) => {
+          const row = el('label', 'say block', `${name}: <span class="days frank">10</span> days`);
+          const r = el('input');
+          Object.assign(r, { type: 'range', min: 10, max: 60, step: 5, value: 10 });
+          r.oninput = () => { val[k] = +r.value; row.querySelector('.days').textContent = r.value; };
+          row.append(r);
+          box.append(row);
+        });
+        const out = status();
+        const go = btn('btn', 'Hand over the firstborn', () => {
+          if (val.a !== 30 || val.b !== 50) {
+            slips++;
+            const h = (v, t, n) => (v === t ? `The ${n} is right.` : v < t ? `Too early for the ${n}.` : `Later than needed for the ${n}.`);
+            out.innerHTML = `<span class="n">Not on time.</span> ${h(val.a, 30, 'sheep or goat')} ${h(val.b, 50, 'cattle')}`;
+            return;
+          }
+          go.remove();
+          box.querySelectorAll('input').forEach((x) => (x.disabled = true));
+          out.innerHTML = `<span class="y">Thirty and fifty.</span> Rav Sheshet explains why not sooner: a priest who takes over the work looks like the helper at the threshing floor. ${link('8b:12')}`;
+          next(out, 'Sit down at Rav Ashi’s table', table);
+        });
+        box.append(go, out);
+        c.append(box);
+        box.querySelector('input').focus({ preventScroll: true });
+        box.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+      }
+    }
+
+    /* ---------- Rav Ashi's table ---------- */
+    function table() {
+      const c = scene('Meat at Rav Ashi’s', `Mar Zutra comes to visit and a plate is set before him. You answer for the household. ${link('8b:10')}`);
+      const T = [
+        ['host', 'Let the Master eat. It is healthful, for it is a firstborn!'],
+        ['Where did you get it?', ['So-and-so the priest sold it to us', 'It was born in our own flock', 'A priest gave it to us as a gift'], 'He sold it: <span class="he">דזבן לן פלוני כהן</span>.', '8b:10'],
+        ['Don’t you hold with Rav Huna, son of Rabbi Yehoshua? It looks like a priest helping at the threshing floor.', ['We don’t. We really bought it', 'We do, but Rav Ashi permitted it for guests', 'We do, but the animal was from abroad'], 'A real purchase, at its worth, is no favor.', '8b:11'],
+        ['And the mishna about not handing it over early? Rav Sheshet gave the very same reason.', ['There the situation itself shows it is a favor. Here we paid', 'That mishna is not the law', 'Ours was older than fifty days'], 'In the mishna no money changes hands. Here it does.', '8b:13'],
+        ['Perhaps the priest sold it cheap, thinking: when they have another firstborn, they’ll give it to me?', ['No, he thinks: a small gourd now is better than a big one later', 'No, he thinks: my price is set by the court', 'No, he thinks: all firstborn come to me anyway'], 'The daf breaks off at “for he thinks…”, and the next page opens with the proverb <span class="he">בוצינא טב מקרא</span>. Nobody discounts today’s sale for a maybe.', '9a:1'],
+      ];
+      const say = (who, t) => c.append(el('div', 'line' + (who === 'host' ? ' host' : ''), `<b>${who === 'host' ? 'Household' : 'Mar Zutra'}</b><br>${t}`));
+      say('host', T[0][1]);
+      const turn = (i) => {
+        const [q, opts, why, ref] = T[i];
+        say('mz', q);
+        const at = c.children.length;
+        ask(c, 'Your answer', opts, why, ref, (o) => {
+          const go = btn('btn', i + 1 < T.length ? 'Pass the plate' : 'Finish the meal', () => {
+            const note = el('p', 'say dim', `${why} ${link(ref)}`);
+            c.children[at].remove();
+            say('host', opts[0]);
+            c.append(note);
+            if (i + 1 < T.length) { turn(i + 1); c.lastElementChild.querySelector('button').focus(); } else end();
+          });
+          o.append(go);
+        });
+      };
+      function end() {
+        const box = el('div', 'say', `<h3 class="frank text-2xl font-bold mt-6" tabindex="-1">The firstborn got away</h3><p>Five sources cornered Rav Naḥman, and each had a gate that could be reopened. You finished with <b>${slips}</b> wrong turn${slips === 1 ? '' : 's'}.</p>`);
+        next(box, 'Play again', () => { slips = 0; pasture(0); });
+        c.append(box);
+        box.querySelector('h3').focus();
+      }
+      turn(1);
+    }
+
+    pasture(0);
+  </script>
+</Layout>
