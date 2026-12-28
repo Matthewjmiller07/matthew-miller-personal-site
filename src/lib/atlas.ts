@@ -87,6 +87,7 @@ const RULES: [RegExp, string][] = [
 
 // Flagships and hubs burn brighter.
 const BRIGHT: Record<string, 2 | 3> = {
+  '/shechalak': 2,
   '/daf': 3, '/mega': 3, '/mega-bible': 3, '/mega-bible/shnayim': 2, '/mega-talmud': 2, '/mega-siddur': 2, '/mega-mishnah': 2,
   '/rambam-sun': 2, '/mega-maimonides': 2, '/mega-maimonides/quiz': 2, '/yad': 2, '/transcriptions': 3, '/search': 2, '/scp': 2, '/sourcesheets': 2,
   '/rav-asher-weiss': 2, '/parasha': 3, '/painted-torah': 2, '/929': 2, '/genealogies': 2,
@@ -135,6 +136,7 @@ const OVERRIDES: Record<string, { title?: string; desc?: string }> = {
 };
 
 const KEYWORDS: Record<string, string> = {
+  '/shechalak': 'shechalak shechalak mechochmato lireav blessing bracha on seeing a torah scholar gadol talmid chacham rav asher weiss rav hershel schachter rav soloveitchik ovadia yosef chaim kanievsky network map שחלק מחכמתו ליראיו ברכה על חכם',
   '/gan-door': 'gan gate gan door keypad intercom bell שער הגן gan kindergarten magnetic lock maglock electromagnet magnet button raanana kids 5 year old preschool science 3d film picture book how it works דלת הגן מגנט אלקטרומגנט רעננה',
   '/zikhron/street': 'zikhron zichron zikhron yaakov zichron yaakov jabotinsky 43 hanadiv street view street level 3d walk directions doar mailboxes parking lot midrachov three.js procedural זכרון יעקב זיכרון יעקב ז׳בוטינסקי הנדיב תיבות דואר',
   '/raanana/street': 'raanana ra\'anana ranana street view street level 3d walk ahuza achuza yad labanim ben gurion borochov sharon city three.js procedural רעננה אחוזה יד לבנים שבטי ישראל הר סיני ברכת יצחק אבן גבירול birkat yitzchak ibn gvirol progress before after',

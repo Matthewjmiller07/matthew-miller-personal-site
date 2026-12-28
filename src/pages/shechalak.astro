@@ -1,358 +1,246 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import data from '../data/shechalak/blessings.json';
+import 'leaflet/dist/leaflet.css';
+import { forceSimulation, forceLink, forceManyBody, forceX, forceY, forceCollide } from 'd3-force';
 
 const pageTitle = 'Who Said Shechalak on Whom?';
-const pageDescription =
-  'A mapping project: every documented case of a rabbi reciting the blessing shechalak mechochmato lire’av on another rabbi — 37 sayings, 20 designations, 12 refusals — and what the pattern says about the globalisation of the rabbinic world.';
-
+const rabbi = new Map(data.rabbis.map((r) => [r.id, r]));
+const nm = (id) => rabbi.get(id)?.short ?? id;
+const on = (id) => nm(id).replace(/^The /, 'the ').replace(/^An? /, (m) => m.toLowerCase()); // mid-sentence
 const acts = data.blessings.filter((b) => b.is_act);
-const dream = data.blessings.find((b) => b.is_dream);
-const rabbiById = new Map(data.rabbis.map((r) => [r.id, r]));
-const nameOf = (id) => rabbiById.get(id)?.name_en ?? id;
+const N = acts.length;
+const pageDescription = `Every documented time a rabbi saw another and said the blessing shechalak mechochmato lire’av. ${N} sayings, ${data.designations.length} rulings, ${data.refusals.length} refusals, and a close look at Rav Hershel Schachter’s ruling on Rav Asher Weiss.`;
 
-// Hub ranking: in-degree among acts only (A19 anecdotal included, flagged in the table).
-const inDegree = new Map();
-for (const e of acts) inDegree.set(e.recipient_id, (inDegree.get(e.recipient_id) ?? 0) + 1);
-const hubs = [...inDegree.entries()]
-  .map(([id, n]) => ({
-    id, name: nameOf(id), n, community: rabbiById.get(id)?.community ?? '',
-    who: acts.filter((e) => e.recipient_id === id).map((e) => ({
-      edge: e.edge_id, name: nameOf(e.sayer_id), date: e.date ?? 'undated', place: e.place ?? '',
-    })),
-  }))
-  .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+// Rough year for ordering only: a known date, else the recipient's active years.
+const eraYear = { Talmudic: 1780, '19th century': 1875, 'Early 20th century': 1925, 'War and upheaval': 1942, '1948-1967': 1957, 'Jet age': 1985, 'Digital age': 2012 };
+const yearOf = (e) => {
+  if (e.date) return +e.date.slice(0, 4);
+  if (eraYear[e.era]) return eraYear[e.era];
+  const r = rabbi.get(e.recipient_id);
+  return r?.death_year ? r.death_year - 8 : 2005;
+};
+const ordered = [...acts].sort((a, b) => yearOf(a) - yearOf(b));
 
-const eras = [...new Set(acts.map((e) => e.era))];
-const eraOrder = ['Talmudic', '19th century', 'Early 20th century', 'War and upheaval', '1948-1967', 'Jet age', 'Digital age', 'Unknown'];
+// Hero: one thread of light per saying.
+const threads = ordered.map((e, i) => {
+  const x = 40 + (i / (N - 1)) * 1120;
+  const y = 330 + ((i * 37) % 90);
+  return { e, x, y, d: `M600 0 C 600 ${150 + ((i * 53) % 70)}, ${x} 120, ${x} ${y}`, delay: (Math.abs(x - 600) / 600) * 0.9 };
+});
 
-// Sayer ranking: out-degree among acts only.
-const outDegree = new Map();
-for (const e of acts) outDegree.set(e.sayer_id, (outDegree.get(e.sayer_id) ?? 0) + 1);
-const sayers = [...outDegree.entries()]
-  .map(([id, n]) => ({
-    id, name: nameOf(id), n, community: rabbiById.get(id)?.community ?? '',
-    who: acts.filter((e) => e.sayer_id === id).map((e) => ({
-      edge: e.edge_id, name: nameOf(e.recipient_id), date: e.date ?? 'undated', place: e.place ?? '',
-    })),
-  }))
-  .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+// The sky: force layout computed at build time. Left to right is roughly when they lived.
+const W = 1240, H = 860;
+const ids = [...new Set(acts.flatMap((e) => [e.sayer_id, e.recipient_id]))];
+const said = (id) => acts.filter((e) => e.sayer_id === id);
+const got = (id) => acts.filter((e) => e.recipient_id === id);
+const nodeYear = (id) => {
+  const ys = [...said(id), ...got(id)].map(yearOf);
+  return ys.reduce((a, b) => a + b, 0) / ys.length;
+};
+const years = ids.map(nodeYear).sort((a, b) => a - b);
+const xFor = (id) => { const i = years.indexOf(nodeYear(id)); return 90 + (i / (ids.length - 1)) * (W - 180); };
+const nodes = ids.map((id, i) => ({ id, label: nm(id), s: said(id).length, g: got(id).length, tx: xFor(id), x: xFor(id), y: H / 2 + ((i * 211) % 500) - 250 }));
+for (const n of nodes) n.r = 7 + n.g * 4 + (n.s > 1 ? n.s : 0);
+const links = acts.map((e) => ({ source: e.sayer_id, target: e.recipient_id, e }));
+const rect = () => { // keep labels off each other
+  for (let k = 0; k < 2; k++) for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+    const a = nodes[i], b = nodes[j];
+    const wx = (a.label.length + b.label.length) * 3.6 + 14, wy = 34 + (a.r + b.r) * 0.7;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const ox = wx - Math.abs(dx), oy = wy - Math.abs(dy);
+    if (ox > 0 && oy > 0) {
+      if (oy < ox) { const m = (oy / 2) * (dy < 0 ? -1 : 1) * 0.6; a.y -= m; b.y += m; }
+      else { const m = (ox / 2) * (dx < 0 ? -1 : 1) * 0.6; a.x -= m; b.x += m; }
+    }
+  }
+  for (const n of nodes) { const hw = n.label.length * 3.7 + 6; n.x = Math.max(hw, Math.min(W - hw, n.x)); n.y = Math.max(n.r + 14, Math.min(H - n.r - 26, n.y)); }
+};
+forceSimulation(nodes)
+  .force('link', forceLink(links).id((d) => d.id).distance(105).strength(0.5))
+  .force('charge', forceManyBody().strength(-260))
+  .force('x', forceX((d) => d.tx).strength(0.12)).force('y', forceY(H / 2).strength(0.035))
+  .force('collide', forceCollide((d) => d.r + 16)).force('rect', rect).stop().tick(500);
+const top = Math.min(...nodes.map((n) => n.y - n.r)) - 26, bottom = Math.max(...nodes.map((n) => n.y + n.r)) + 34;
+const linkSeen = {};
+const linkPaths = links.map((l) => {
+  const { x: x1, y: y1 } = l.source, { x: x2, y: y2, r } = l.target;
+  const key = l.source.id + l.target.id; const nth = (linkSeen[key] = (linkSeen[key] ?? 0) + 1);
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, bend = 18 * nth;
+  const cx = (x1 + x2) / 2 - (dy / len) * bend, cy = (y1 + y2) / 2 + (dx / len) * bend;
+  const ex = x2 - cx, ey = y2 - cy, el = Math.hypot(ex, ey) || 1;
+  return { e: l.e, d: `M${x1.toFixed(1)} ${y1.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${(x2 - (ex / el) * (r + 5)).toFixed(1)} ${(y2 - (ey / el) * (r + 5)).toFixed(1)}` };
+});
 
-// Map: acts with coordinates, grouped by encounter place.
-const mappable = acts.filter((e) => e.place_lat != null && e.place_lon != null);
-const unmappable = acts.filter((e) => e.place_lat == null || e.place_lon == null);
-const places = [...new Map(mappable.map((e) => [`${e.place_lat},${e.place_lon}`, {
-  lat: e.place_lat, lon: e.place_lon, name: e.place,
-  edges: mappable.filter((x) => x.place_lat === e.place_lat && x.place_lon === e.place_lon),
-}])).values()];
-const eraList = eraOrder.filter((e) => eras.includes(e));
-const eraCount = (era) => acts.filter((e) => e.era === era).length;
-
-// Cross-community acts, hand-checked from the nodes' communities.
-const crossCommunity = ['A9', 'A12', 'A19'];
+const ranked = ids.map((id) => ({ id, s: said(id).length, g: got(id).length })).filter((r) => (r.s + r.g) > 1 && !/crowd|unnamed/.test(r.id))
+  .sort((a, b) => (b.s + b.g) - (a.s + a.g) || b.g - a.g);
+const maxBar = Math.max(...ranked.flatMap((r) => [r.s, r.g]));
+const mapped = acts.filter((e) => e.place_lat != null);
+const unmapped = acts.filter((e) => e.place_lat == null);
+const answered = acts.filter((e) => e.recipient_response !== 'unknown').length;
+const when = (e) => (e.date ? e.date.slice(0, 4) : e.date_precision === 'repeated' ? 'repeatedly' : 'undated');
 const dataJson = JSON.stringify(data);
+const lebowitz = 'https://www.yutorah.org/lectures/980926';
+const aviner = data.designations.find((d) => d.id === 'B21').url;
+
+const words = [
+  { who: 'Taz', ref: 'Orach Chaim 224:1', url: 'https://www.sefaria.org/Turei_Zahav_on_Shulchan_Arukh%2C_Orach_Chayim.224.1', he: 'כל שאתה אומר חלק צריך אתה לדעת ממי נחלק', en: 'Whenever you say “a share,” you have to know what it was shared from.', note: 'A gift leaves the giver’s hands. A share still belongs to the whole. So the blessing on Israel’s sages says chalak, “shared,” and the one on the sages of the nations says natan, “gave.”' },
+  { who: 'Maharal', ref: 'Netivot Olam, Netiv HaTorah 14', url: 'https://www.sefaria.org/Netivot_Olam%2C_Netiv_Hatorah.14.18', he: 'אבל לישראל השפיע החכמה העליונה האלקית', en: 'But to Israel He let flow the supernal, divine wisdom.', note: '“Giving” implies something other than the thing itself. “Sharing” means the wisdom in front of you is God’s own.' },
+  { who: 'Tiferet Shlomo of Radomsk', ref: 'Ki Tavo 6', url: 'https://www.sefaria.org/Tiferet_Shlomo%2C_on_Torah%2C_Ki_Tavo.6', he: 'שישבח ויתן תודה לה׳ שיש צדיק כזה בדור', en: 'That he should praise and thank God that there is such a tzaddik in the generation.', note: 'He adds that for the sixteen years Rav Levi Yitzchak of Berditchev lived in his time, the Seer of Lublin set aside an hour every day to thank God for sending that soul.' },
+];
 ---
 
-<Layout title={pageTitle} description={pageDescription}>
-  <main class="max-w-5xl mx-auto px-4 py-10">
-    <header class="mb-8">
-      <p class="text-sm uppercase tracking-widest opacity-60 mb-2">A mapping project · Version 2 · 8 November 2026</p>
-      <h1 class="text-3xl md:text-4xl font-bold mb-3">Who said <span dir="rtl" lang="he">שחלק מחכמתו</span> on whom?</h1>
-      <p class="text-lg opacity-80 max-w-3xl">
-        The blessing on seeing a great Torah scholar — <em>Baruch Atah Hashem Elokeinu Melech
-        HaOlam, shechalak mechochmato lire’av</em>, “who apportioned of His wisdom to those who
-        fear Him” (Berakhot 58a; Shulchan Arukh, Orach Chaim 224:6) — is a dated, located,
-        face-to-face encounter between two named rabbis. Each attested saying is therefore a
-        data point: who recognised whom, where, when, and across what boundary.
-      </p>
-      <p class="mt-4 max-w-3xl" dir="rtl" lang="he">
-        ברוך אתה ה׳ אלקינו מלך העולם, שחלק מחכמתו ליראיו
-      </p>
-    </header>
-
-    <section class="mb-10 rounded-xl border border-current/20 p-5 md:p-6">
-      <h2 class="text-xl font-bold mb-2">What version 2 found</h2>
-      <ul class="list-disc ml-6 space-y-2 max-w-3xl">
-        <li><strong>37 sayings in 35 encounters</strong> — one Talmudic encounter had two sayers (Rav Papa and Rav Huna on Rav Chanina), and one American event blessed two Chief Rabbis at once (V03/V04). One further case, the Aderet’s dream blessing, is catalogued separately: a dream is not a waking act. A19 (Rav Ovadia on Rav Moshe Feinstein) still rests only on a forum post and is marked anecdotal.</li>
-        <li><strong>A hub emerges, and a most prolific sayer.</strong> Rav Ovadia Yosef is now the clearest recipient hub (4 sayings), followed by the Chazon Ish and Rav Elyashiv (3 each). Rav Chaim Kanievsky is the dataset’s most prolific sayer — 7 sayings on 6 recipients, all via his father the Steipler’s instruction or his own diary: the Steipler’s household as the blessing’s transmission belt.</li>
-        <li><strong>The earliest Eretz Yisrael instance moves back to Hebron, 1925.</strong> Rav Yosef Chaim Sonnenfeld blessed on Rav Moshe Mordechai Epstein’s arrival to head the Hebron yeshiva (V05), sixteen years before the 1941 Jerusalem greeting — the blessing arrives in Eretz Yisrael with the Slobodka/Hebron yeshiva, not with the 1941 Brisker aliyah.</li>
-        <li><strong>The geography moves Lithuania → Vienna → Berlin → Jerusalem / Bnei Brak → New York → Tiberias.</strong> Version 2 adds a Berlin instance (Weinberg on Wasserman, pre-1941) and a dated American mass event (a thousand-plus blessing both Chief Rabbis, 1983–1993). And Tiberias 2024–25 is a new pattern: the blessing as <em>local</em> acclamation of a living community rav, Rav Dov Kook — either a revival of the blessing’s plain sense or a dilution of it, depending on one’s posek.</li>
-        <li><strong>The cross-community pairs are the sharpest finding.</strong> A Litvish rosh yeshiva blesses a Hasidic rebbe (Baruch Ber on the Karliner, who answered Amen); a Litvish rabbi blesses a Sephardi gadol against his own gadol’s ruling (Deblitzky on Rav Ovadia, after Elyashiv told him not to bless in our times); Baba Sali, a Sephardi elder, stands full height to bless on the younger Rav Ovadia; an American congregation blesses the Ashkenazi and Sephardi Chief Rabbis together. Rav Ovadia designates Rav Moshe Feinstein — Sephardi on Ashkenazi, and the reverse direction is absent as an act.</li>
-        <li><strong>The “Baruch Shem” demurral is a pattern, not a quirk.</strong> Elyashiv, Kanievsky and Sheinberg all deflect with it — theological self-doubt (Elyashiv: “‘שחלק מחכמתו’, מילא, אבל ‘ליראיו’?”; Sheinberg the same), procedural deflection (Kanievsky), halachic protest (Shapira, Wasserman, Mazuz) — with Rav Mordechai Eliyahu’s “Amen v’Amen” as the only recorded defence of a blessing by a fellow recipient.</li>
-        <li><strong>The circle contracts.</strong> In the Talmud the blessing is a live, even reciprocal act. By the 19th century it is already reserved for the <em>yechidei segula</em> of the generation. In the 21st century each designator names one or two living men — “the only one”, “there aren’t many… but on him, without doubt” — and almost every recipient declines it for himself.</li>
-      </ul>
-      <p class="mt-3 text-sm opacity-70 max-w-3xl">
-        This is a study, not a psak. Where the poskim disagree, the disagreement is stated, not resolved.
-        Nothing here was invented: every row carries its source and a confidence rating, and widely
-        repeated stories without a traceable source are marked anecdotal.
-      </p>
-    </section>
-
-    <section class="mb-10">
-      <h2 class="text-2xl font-bold mb-3">The network</h2>
-      <p class="mb-4 max-w-3xl">
-        Each arrow runs from the sayer to the rabbi blessed upon. Click a name to highlight its
-        blessings; click again to clear. Use the era buttons to filter the graph and the register below.
-      </p>
-      <div class="flex flex-wrap gap-2 mb-4" id="era-filters">
-        <button data-era="All" class="era-btn px-3 py-1 rounded-full border border-current/30 text-sm font-semibold">All eras · 37</button>
-        {eraList.map((era) => (
-          <button data-era={era} class="era-btn px-3 py-1 rounded-full border border-current/30 text-sm">{era} · {eraCount(era)}</button>
-        ))}
+<Layout title={pageTitle} description={pageDescription} noTransitions>
+<main class="sh">
+  <header class="hero">
+    <p class="bless" dir="rtl" lang="he">ברוך אתה ה׳ אלקינו מלך העולם</p>
+    <h1><span class="big" dir="rtl" lang="he">שֶׁחָלַק מֵחׇכְמָתוֹ לִירֵאָיו</span>
+      <span class="sub">Who said it on whom?</span></h1>
+    <svg class="threads" viewBox="0 0 1200 440" role="group" aria-label={`${N} threads of light, one for each recorded saying, oldest on the left`}>
+      <defs><linearGradient id="thr" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="430"><stop offset="0" stop-color="#ffd9c9"/><stop offset=".5" stop-color="#ff5a2b" stop-opacity=".75"/><stop offset="1" stop-color="#ff5a2b" stop-opacity=".25"/></linearGradient></defs>
+      {threads.map((t) => <path d={t.d} pathLength="1" style={`animation-delay:${t.delay}s`} />)}
+      {threads.map((t) => <circle class="pick" data-id={t.e.edge_id} cx={t.x} cy={t.y} r="8" tabindex="0" role="button" aria-label={`${nm(t.e.sayer_id)} on ${on(t.e.recipient_id)}, ${when(t.e)}`} style={`animation-delay:${1 + t.delay}s`}><title>{nm(t.e.sayer_id)} on {on(t.e.recipient_id)}</title></circle>)}
+    </svg>
+    <div class="wrap lede">
+      <p>“Blessed are You, Lord our God, King of the universe, who shared His wisdom with those who fear Him.” The Talmud has you say it when you see a great Torah scholar. So every time someone did is a meeting: two people, a place, a judgment about greatness. Here are the {N} I could find. Touch any light.</p>
+      <div class="actions">
+        <a class="btn solid" href="/shechalak/shechalak-two-pager.pdf">Two-page PDF</a>
+        <a class="btn" href="#schachter">Rav Schachter on Rav Asher Weiss</a>
       </div>
-      <div class="rounded-xl border border-current/20 p-2 overflow-x-auto">
-        <svg id="network" viewBox="0 0 900 620" class="w-full min-w-[640px]" role="img" aria-label="Network of rabbis who said shechalak mechochmato on other rabbis"></svg>
-      </div>
-      <p id="node-detail" class="mt-3 text-sm opacity-80">Click a rabbi’s name in the graph to see their blessings here.</p>
-    </section>
+    </div>
+  </header>
 
-    <section class="mb-10">
-      <h2 class="text-2xl font-bold mb-3">The map — where the blessings happened</h2>
-      <p class="mb-4 max-w-3xl">
-        {mappable.length} of the 37 sayings have a known encounter place. Each marker is a place;
-        the number is how many blessings happened there. Click a marker for the sayings at that
-        place. The era buttons above filter the map as well as the network and the register.
-      </p>
-      <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-      <style is:global>
-        /* is:global — Leaflet creates markers and popups at runtime, so Astro's
-           scoped styles would never match them (that left the numbered marker
-           circles invisible, though still clickable). */
-        .map-count span { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: #b45309; color: #fff; font-weight: 700; font-size: 13px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
-        .leaflet-popup-content, .leaflet-popup-content * { color: #1a1a1a !important; }
-        .leaflet-popup-content-wrapper { background: #fff !important; }
-        .leaflet-popup-content ul { margin: 0.4em 0 0 1.1em; padding: 0; }
-        .leaflet-popup-content li { margin-bottom: 0.2em; }
-        /* Guard against Tailwind preflight (img { max-width: 100%; height: auto })
-           shrinking Leaflet tiles: they must stay exactly one tile (256px). */
-        #map .leaflet-tile { width: 256px !important; height: 256px !important; max-width: none !important; max-height: none !important; }
-      </style>
-      <div id="map" class="rounded-xl border border-current/20 overflow-hidden z-0" style="height: 480px;"></div>
-      <p class="mt-3 text-sm opacity-80 max-w-3xl">
-        Not on the map — place unknown: {unmappable.map((e) => e.edge_id).join(', ')}
-        {unmappable.some((e) => e.edge_id === 'V03') ? ' (V03–V04: United States, city unknown)' : ''}.
-        Babylonia (A1/A1b) is plotted approximately, in the Baghdad area.
-        Places with several blessings: Jerusalem (9), Bnei Brak (4), Tiberias (3), Babylonia (2).
-      </p>
-    </section>
+  <section id="schachter" class="wrap">
+    <h2>Rav Schachter, Rav Asher Weiss, and whether you are moved</h2>
+    <p class="intro">Is there anyone alive you should say it on? Rav Hershel Schachter’s son asked him about Rav Asher Weiss. He gave two answers in what reads as a single conversation, and the turn between them says what the blessing is for.</p>
 
-    <section class="mb-10">
-      <h2 class="text-2xl font-bold mb-3">Hubs — most blessed upon</h2>
-      <p class="mb-3 max-w-3xl text-sm opacity-80">In-degree among the 37 sayings only. Designations and refusals are not counted here. Click a number to expand who blessed on that rabbi.</p>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="border-b border-current/20">
-              <th class="py-2 pr-4">Recipient</th><th class="py-2 pr-4">Community</th><th class="py-2">Sayings</th>
-            </tr>
-          </thead>
-          <tbody>
-            {hubs.map((h) => (
-              <>
-                <tr class="border-b border-current/10">
-                  <td class="py-2 pr-4 font-semibold">{h.name}</td>
-                  <td class="py-2 pr-4">{h.community}</td>
-                  <td class="py-2">
-                    <button class="count-btn underline decoration-dotted underline-offset-4 cursor-pointer" data-target={`hub-${h.id}`} aria-expanded="false">{h.n} ▸</button>
-                  </td>
-                </tr>
-                <tr class="expand-row border-b border-current/10" id={`hub-${h.id}`} hidden>
-                  <td colspan="3" class="py-2 pr-4 text-sm">
-                    <ul class="list-disc ml-5 space-y-1">
-                      {h.who.map((w) => (
-                        <li><strong>{w.name}</strong> — {w.edge}, {w.date}{w.place ? ` · ${w.place}` : ''}</li>
-                      ))}
-                    </ul>
-                  </td>
-                </tr>
-              </>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <div class="chain">
+      <div class="face"><b>The Rav</b><span>Rav Yosef Dov Soloveitchik<br/>1903–1993</span></div>
+      <div class="arrow said"><i></i><span><b>Said it.</b> At the start of the zman, after a summer apart</span></div>
+      <div class="face mid"><b>Rav Hershel Schachter</b><span>Rosh yeshiva, RIETS<br/>born 1941</span></div>
+      <div class="arrow ruled"><i></i><span><b>Ruled: say it.</b> “One should bless”</span></div>
+      <div class="face"><b>Rav Asher Weiss</b><span>Author of Minchat Asher<br/>Jerusalem</span></div>
+    </div>
 
-    <section class="mb-10">
-      <h2 class="text-2xl font-bold mb-3">Most prolific sayers</h2>
-      <p class="mb-3 max-w-3xl text-sm opacity-80">Out-degree among the 37 sayings only. Rav Chaim Kanievsky’s seven sayings run to six recipients (the Gryz twice); the next-highest sayers have two each. Click a number to expand whom each sayer blessed.</p>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="border-b border-current/20">
-              <th class="py-2 pr-4">Sayer</th><th class="py-2 pr-4">Community</th><th class="py-2">Sayings</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sayers.map((s) => (
-              <>
-                <tr class="border-b border-current/10">
-                  <td class="py-2 pr-4 font-semibold">{s.name}</td>
-                  <td class="py-2 pr-4">{s.community}</td>
-                  <td class="py-2">
-                    <button class="count-btn underline decoration-dotted underline-offset-4 cursor-pointer" data-target={`sayer-${s.id}`} aria-expanded="false">{s.n} ▸</button>
-                  </td>
-                </tr>
-                <tr class="expand-row border-b border-current/10" id={`sayer-${s.id}`} hidden>
-                  <td colspan="3" class="py-2 pr-4 text-sm">
-                    <ul class="list-disc ml-5 space-y-1">
-                      {s.who.map((w) => (
-                        <li><strong>{w.name}</strong> — {w.edge}, {w.date}{w.place ? ` · ${w.place}` : ''}</li>
-                      ))}
-                    </ul>
-                  </td>
-                </tr>
-              </>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <div class="answers">
+      <article>
+        <h3>First: say it</h3>
+        <blockquote dir="rtl" lang="he">יש לברך</blockquote>
+        <p>Rav Shay Schachter asked his father whether to bless on Rav Asher Weiss. The answer: <strong>one should bless</strong>. Rav Shlomo Aviner <a href={aviner}>reports it</a> in Rav Shay’s name.</p>
+        <p>There is a second witness to the yes. Rabbi Aryeh Lebowitz, in a <a href={lebowitz}>2020 shiur</a>, recalls Rav Schachter telling his students to say it on Rav Weiss when they had not seen him in a long time. He describes Rav Schachter as applying the blessing broadly, not only to a <em>chad b’dara</em>, the one man of the generation.</p>
+      </article>
+      <article>
+        <h3>Then: if so, don’t</h3>
+        <blockquote dir="rtl" lang="he">אם כן, נראה שאין לברך, כי ספק ברכות להקל</blockquote>
+        <p>But the asker talks Torah with Rav Weiss every week or two, came the follow-up, and is not so moved when he arrives. “<strong>If so</strong>, it seems one should not bless, because in doubt about blessings we are lenient.”</p>
+        <p>Nothing about Rav Weiss had changed between the two answers. What changed was what Rav Schachter knew about the person asking.</p>
+      </article>
+    </div>
 
-    <section class="mb-10">
-      <h2 class="text-2xl font-bold mb-3">The register — actual blessings</h2>
-      <p class="mb-3 max-w-3xl text-sm opacity-80">
-        One row per attested saying. “Crowd” rows are mass blessings with no named sayer.
-        A19 (Rav Ovadia on Rav Moshe Feinstein) rests only on a forum post and is marked anecdotal.
-        The Aderet’s dream blessing ({dream?.sayer_id ? nameOf(dream.sayer_id) : ''} on {dream ? nameOf(dream.recipient_id) : ''}) is <strong>not</strong> in this table — a dream is not a waking act.
-      </p>
-      <div class="overflow-x-auto">
-        <table id="acts-table" class="w-full text-left border-collapse text-sm">
-          <thead>
-            <tr class="border-b border-current/20">
-              <th class="py-2 pr-3">#</th><th class="py-2 pr-3">Sayer</th><th class="py-2 pr-3">Recipient</th>
-              <th class="py-2 pr-3">Date / place</th><th class="py-2 pr-3">Era</th><th class="py-2 pr-3">Confidence</th><th class="py-2">Source</th>
-            </tr>
-          </thead>
-          <tbody>
-            {acts.map((e) => (
-              <tr class="border-b border-current/10 act-row" data-era={e.era}>
-                <td class="py-2 pr-3">{e.edge_id}</td>
-                <td class="py-2 pr-3 font-semibold">{nameOf(e.sayer_id)}</td>
-                <td class="py-2 pr-3 font-semibold">{nameOf(e.recipient_id)}</td>
-                <td class="py-2 pr-3">{e.date ?? 'undated'}{e.place ? ` · ${e.place}` : ''}<br /><span class="opacity-70">{e.occasion ?? ''}</span></td>
-                <td class="py-2 pr-3">{e.era}</td>
-                <td class="py-2 pr-3">{e.confidence}</td>
-                <td class="py-2">{e.source}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p class="mt-3">
-        <button id="download-data" class="px-4 py-2 rounded-full border border-current/30 text-sm font-semibold">Download the dataset (JSON)</button>
-        <span class="text-sm opacity-70 ml-2">Rabbis and blessings, with places, dates, confidence and sources — version 2.</span>
-      </p>
-    </section>
+    <h3 class="mt">What kind of blessing is it?</h3>
+    <p class="intro">Rabbi Lebowitz’s shiur poses the question that explains the split. Is the blessing a way of honoring Torah, or is it praise that escapes you when you meet greatness, like the blessing on lightning?</p>
+    <div class="tbl"><table class="split">
+      <thead><tr><th></th><th>Honor for the Torah</th><th>Praise at being moved</th></tr></thead>
+      <tbody>
+        <tr><th>You can’t tell how great he is</th><td>Say it. The honor is still due.</td><td>Perhaps not. You have nothing to be amazed by.</td></tr>
+        <tr><th>Our generation is smaller</th><td>Say it. He is the greatest we have.</td><td>Open to doubt.</td></tr>
+        <tr><th>A sage who has forgotten his learning</th><td>Honor him still.</td><td>No blessing.</td></tr>
+        <tr><th>Out loud?</th><td>Yes. Honor should be visible.</td><td>Not required.</td></tr>
+        <tr class="hl"><th>“I’m not so moved that he’s coming”</th><td>Makes no difference.</td><td>Then don’t. <strong>This is what Rav Schachter answered.</strong></td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">The first four rows follow Rabbi Lebowitz’s shiur. The last row, and reading Rav Schachter’s “if so” this way, is my inference. Other readings are open: frequent contact may itself be the problem, since blessings on seeing need a thirty-day gap.</p>
 
-    <section class="mb-10">
-      <h2 class="text-2xl font-bold mb-3">Designations — ruled blessable, no act recorded</h2>
-      <p class="mb-3 max-w-3xl text-sm opacity-80">
-        A rabbi ruled or taught that one may or should bless on the named person. These are <strong>not</strong>
-        sayings, and they are not in the graph or the hub counts — but they show who counted as blessable, when, and by whom.
-      </p>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-sm">
-          <thead>
-            <tr class="border-b border-current/20">
-              <th class="py-2 pr-3">#</th><th class="py-2 pr-3">Designator</th><th class="py-2 pr-3">Designated</th><th class="py-2 pr-3">Context</th><th class="py-2">Source</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B1</td><td class="py-2 pr-3">The Chazon Ish</td><td class="py-2 pr-3">The Steipler</td><td class="py-2 pr-3">Bnei Brak, pre-1953</td><td class="py-2">Orchos Rabbeinu 1:109</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B2</td><td class="py-2 pr-3">Rav Yaakov Kamenetzky</td><td class="py-2 pr-3">Rav Aharon Kotler</td><td class="py-2 pr-3">Ruling relayed by Rav Taplin</td><td class="py-2">Orach Yosrael p. 255</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B3</td><td class="py-2 pr-3">Rav Moshe Feinstein</td><td class="py-2 pr-3">“A Torah scholar proficient in all of Shas” (unnamed class)</td><td class="py-2 pr-3">Reported in his name by Rav Taplin</td><td class="py-2">OU Torah</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B4</td><td class="py-2 pr-3">Rav Ephraim Greenblatt, Rivevos Ephraim 8:128</td><td class="py-2 pr-3">Rav Shach, Rav Elyashiv, Rav Chaim Kanievsky</td><td class="py-2 pr-3">Written ruling</td><td class="py-2">OU Torah</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B5</td><td class="py-2 pr-3">Rav Ben-Zion Abba Shaul</td><td class="py-2 pr-3">Rav Ovadia Yosef and Rav Elyashiv</td><td class="py-2 pr-3">Taught to his students</td><td class="py-2">Halacha Yomit Q&amp;A 31</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B6</td><td class="py-2 pr-3">Rav Elyashiv</td><td class="py-2 pr-3">The Steipler and Rav Moshe Feinstein</td><td class="py-2 pr-3">Relayed in Gedola Shemushah</td><td class="py-2">Dirshu</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B7</td><td class="py-2 pr-3">Rav Elyashiv (via Rav Yitzchak Zilberstein)</td><td class="py-2 pr-3">Rav Moshe Feinstein, “among the three gedolei hador” — the third is Rav Aharon Kotler in one version (see B19); another version names only two</td><td class="py-2 pr-3">Told in Simcha BaBayit</td><td class="py-2">Dirshu</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B8</td><td class="py-2 pr-3">Rav Elyashiv (secondhand)</td><td class="py-2 pr-3">The Tchebiner Rav at 80, and Rav Ben-Zion Abba Shaul at 40</td><td class="py-2 pr-3">Tisha BeAv shiur by Rav Eitan Cohen — anecdotal, third-hand</td><td class="py-2">darashty.co.il</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B9</td><td class="py-2 pr-3">Rav Ovadia Yosef</td><td class="py-2 pr-3">Rav Moshe Feinstein — “there is one you can certainly bless on… and I don’t know if there is another”</td><td class="py-2 pr-3">Sermon, undated</td><td class="py-2">Halacha Yomit, HalachaID 468 (the “3530” citation does not exist)</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B10</td><td class="py-2 pr-3">Rav Ovadia Yosef (forum claim)</td><td class="py-2 pr-3">Rav Shmuel Wosner, Rav Shlomo Mashash, Rav Shlomo Amar</td><td class="py-2 pr-3">Cited as Ma’ayan Omer vol. 1, siman 38 — verify in print; anecdotal</td><td class="py-2">Forum Mizrach</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B11</td><td class="py-2 pr-3">Rav Shlomo Amar</td><td class="py-2 pr-3">Rav Avraham Shapira</td><td class="py-2 pr-3">2007 eulogy, secondhand</td><td class="py-2">yeshiva.org.il</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B12</td><td class="py-2 pr-3">Rav David Yosef</td><td class="py-2 pr-3">Rav Yaakov Chaim Sofer</td><td class="py-2 pr-3">Feb 2026, Yeshivat Kef HaChaim graduates’ event — now also an act (V16): the graduates had already blessed when he endorsed it</td><td class="py-2">Kol Barama, 12 Feb 2026</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B13</td><td class="py-2 pr-3">Rav Dov Kook</td><td class="py-2 pr-3">Rav Chaim Kanievsky — “the only one in our generation”</td><td class="py-2 pr-3">2021 article</td><td class="py-2">Etz Chaim</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B14</td><td class="py-2 pr-3">The Minchas Elazar of Munkatch</td><td class="py-2 pr-3">Torah scholars generally (no names)</td><td class="py-2 pr-3">Minchas Elazar 5:7</td><td class="py-2">OU Torah</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B15</td><td class="py-2 pr-3">Rav Chaim Kanievsky</td><td class="py-2 pr-3">Rav Shach — “one can still make a beracha pronouncing Hashem’s name on Rabbi Shach… ‘Rabbi Shach,’ said Reb Chaim, ‘is the Gadol Hadar’”</td><td class="py-2 pr-3">1993</td><td class="py-2">Jewish Observer, Feb 2002, pp. 12–13</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B16</td><td class="py-2 pr-3">Rav Mordechai Eliyahu</td><td class="py-2 pr-3">Rav Tzvi Yehuda Kook</td><td class="py-2 pr-3">Asked if there is a sage on whom one can bless shechalak</td><td class="py-2">Har Bracha, Revivim 255</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B17</td><td class="py-2 pr-3">Rav Moshe Shmuel Shapira (Rosh Yeshivat Be’er Ya’akov, 1917–2006)</td><td class="py-2 pr-3">Rav Chaim Kanievsky</td><td class="py-2 pr-3">Standing instruction to his son, before 2006</td><td class="py-2">Divrei Siach, Emor 5783</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B18</td><td class="py-2 pr-3">Rav Elyashiv</td><td class="py-2 pr-3">Unnamed “gedolei hador” of our generation</td><td class="py-2 pr-3">Undated</td><td class="py-2">Dirshu Likrat Shabbat 5778</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B19</td><td class="py-2 pr-3">Rav Elyashiv</td><td class="py-2 pr-3">Rav Aharon Kotler — third of three, with the Steipler and Rav Moshe Feinstein</td><td class="py-2 pr-3">Undated; conflicts with the two-name version (B6/B7) — Kotler died 1962, so the three-name list cannot be a post-1962 practical list. Both versions carried, not merged.</td><td class="py-2">Kol HaLashon PDF, Zilberstein shiur, Chayei Sarah 506</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">B20</td><td class="py-2 pr-3">Rav Chaim Kanievsky</td><td class="py-2 pr-3">Rav Dov Landau — “נחשב מופלג בדורו”</td><td class="py-2 pr-3">Undated</td><td class="py-2">Mishpacha, “גאונות האדם”</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <div class="answers three">
+      <article><h3>He did it himself</h3><p>As a young man in the Rav’s shiur, Rav Schachter said the blessing on him each year when they met again after the summer. Other students did not. When one heard about it, he said the Rav can’t have heard, because <strong>he would never have allowed it</strong>.</p></article>
+      <article><h3>Rav Weiss is wary of it</h3><p>In <em>Minchat Asher</em> (Corona, 53) he calls the blessing optional. Once, he writes, the whole people accepted its gedolim. Today “every circle has its own gadol.” <strong>The man on whom Rav Schachter says to say it hesitates about saying it on anyone.</strong></p></article>
+      <article><h3>And on Rav Schachter?</h3><p>I looked for anyone who has said it on Rav Schachter, or ruled that one should, and <strong>found no source</strong>. That means not found. It doesn’t mean it never happened. If you were there, I want to hear it.</p></article>
+    </div>
+  </section>
 
-    <section class="mb-10">
-      <h2 class="text-2xl font-bold mb-3">Refusals — withheld, declined, or ruled out</h2>
-      <p class="mb-3 max-w-3xl text-sm opacity-80">The blessing survives as a designation partly because almost everyone declines it for himself.</p>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-sm">
-          <thead>
-            <tr class="border-b border-current/20">
-              <th class="py-2 pr-3">#</th><th class="py-2 pr-3">Who</th><th class="py-2 pr-3">What happened</th><th class="py-2">Source</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">C1</td><td class="py-2 pr-3">Rav Elyashiv (recipient)</td><td class="py-2 pr-3">Did not answer Amen; demurred on the word <em>lire’av</em> — “‘שחלק מחכמתו’, מילא, אבל ‘ליראיו’?” (“the wisdom, yes; ‘those who fear Him’, no”) — wording now confirmed verbatim from a second print source</td><td class="py-2">Yalkut Yosef 455 (2024); Dirshu Likrat Shabbat 5778 (from Gedola Shemushah)</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">C2</td><td class="py-2 pr-3">Rav Elyashiv (as posek)</td><td class="py-2 pr-3">Told Rav Sarya Deblitzky the blessing should not be recited in our times — Deblitzky blessed on Rav Ovadia anyway (A12)</td><td class="py-2">Halacha Yomit 3010</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">C3</td><td class="py-2 pr-3">Rav David Yosef (recipient)</td><td class="py-2 pr-3">Angrily refused: “I ask you not to bless on me” (anecdotal; in tension with B12)</td><td class="py-2">Forum Mizrach</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">C4</td><td class="py-2 pr-3">The Lubavitcher Rebbe</td><td class="py-2 pr-3">“A Rebbe is above this” — the blessing does not apply to a Rebbe (chronology problem: the Rayatz died in 1950; verify against Kuntres Birkhot HaHitgalut)</td><td class="py-2">Chabadpedia</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">C5</td><td class="py-2 pr-3">Rav Aharon Leib Steinman</td><td class="py-2 pr-3">Shown rare video of the Chafetz Chaim (Apr 2015): “it is not applicable to bless shechalak” — a video image is not “seeing”</td><td class="py-2">Behadrei Chareidim via Kooker</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">C6</td><td class="py-2 pr-3">Rav Yitzchak Yosef (recollection)</td><td class="py-2 pr-3">Does not remember the blessing being said on the previous generation’s Sephardi gedolim (Attiya, Hadaya, Adas, HaKohen) — the revival is largely Rav Ovadia’s doing</td><td class="py-2">Yalkut Yosef 455 (2024)</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">C7</td><td class="py-2 pr-3">The Chozeh of Lublin</td><td class="py-2 pr-3">For the 16 years the Berditchever lived, set aside an hour every day to thank Hashem for sending such a soul — the thanksgiving the blessing institutionalises, as a daily practice</td><td class="py-2">Hamichlol</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">C8</td><td class="py-2 pr-3">Rav Avraham Shapira (recipient, V03/V04)</td><td class="py-2 pr-3">Stood and called out: “זו ברכה לבטלה ולא עניתי עליה אמן”. Rav Eliyahu publicly disagreed: “Amen v’Amen” — one Amen meaning “it is true” (about Shapira), the other “may it be so” (about himself). The only recorded defence of a blessing by a fellow recipient.</td><td class="py-2">harav.org; Wikishiva</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">C9</td><td class="py-2 pr-3">Rav Chaim Kanievsky (recipient, V02)</td><td class="py-2 pr-3">Answered humbly “צריך לומר ברוך שם” — one should say Baruch Shem [Kevod Malchuto]. Shapira replied that saying Baruch Shem would violate kibbud av, since his father had commanded him to bless — “ורבינו סבר וקיבל”</td><td class="py-2">Divrei Siach, Emor 5783</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">C10</td><td class="py-2 pr-3">Rav Elchanan Wasserman (recipient, V13)</td><td class="py-2 pr-3">Protested with tears that it was bracha levatala; Dirshu variant: fainted from grief</td><td class="py-2">Seridei Esh memoirs; Dirshu</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">C11</td><td class="py-2 pr-3">Rav Meir Mazuz (d. 19 Apr 2025)</td><td class="py-2 pr-3">On hearing someone had blessed shechalak on him, publicly expressed displeasure, said it was bracha levatala, and was very angry. Sayer unnamed, date unknown.</td><td class="py-2">Hamichlol bio (unsourced)</td></tr>
-            <tr class="border-b border-current/10"><td class="py-2 pr-3">C12</td><td class="py-2 pr-3">Rav Chaim Pinchas Sheinberg (Torah Ore)</td><td class="py-2 pr-3">People often blessed on him; he showed displeasure; asked why, he answered: “‘שחלק מחכמתו’, מילא, אבל ‘ליראיו’?” — doubting his own yir’at Shamayim. He himself held there were gedolim one could bless on.</td><td class="py-2">Dirshu Likrat Shabbat 5778</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+  <section class="wrap">
+    <h2>{N} sayings, sorted</h2>
+    <p class="intro">Each light is one person blessing on one sage. Regroup them, then touch one for the story.</p>
+    <div class="seg" id="group" role="group" aria-label="Group the sayings by">
+      <button data-g="era" aria-pressed="true">When</button><button data-g="answer" aria-pressed="false">How he answered</button><button data-g="form" aria-pressed="false">With God’s name?</button><button data-g="travel" aria-pressed="false">Who travelled</button>
+    </div>
+    <div id="units"></div>
+    <p class="note" id="unit-note"></p>
+  </section>
 
-    <section class="mb-10">
-      <h2 class="text-2xl font-bold mb-3">The halacha — why the map looks like this</h2>
-      <p class="mb-3 max-w-3xl">
-        Three camps. <strong>Yes, with Shem uMalchut:</strong> Chayei Adam, Rav Ovadia Yosef
-        (Yechaveh Daat 4:16 — the fullest modern treatment), Rav Shmuel Wosner (Shevet HaLevi 10:13),
-        Rav Mordechai Eliyahu. <strong>No, or only without Shem uMalchut:</strong> Aruch HaShulchan
-        224:6 (“how great must he be? It was not explained — so nowadays we refrain”), Yosef Ometz,
-        Ben Ish Chai, Tzitz Eliezer. <strong>Reshut, and fragmented:</strong> Rav Asher Weiss,
-        Minchat Asher, Corona 53 — the blessing is optional, and “in early days gedolim were accepted
-        by the entire people; not so today — every circle has its own gadol, each disqualifying the
-        other’s witnesses,” so ruling either way risks a vain blessing or an insult to Torah.
-      </p>
-      <p class="mb-3 max-w-3xl">
-        Two rules shape the data. <strong>Face to face only:</strong> seeing a gadol in a photo or on
-        a screen does not count, so every edge in the graph is a real journey by somebody.
-        <strong>The 30-day rule:</strong> the blessing is repeated only after thirty days without
-        seeing the sage — Rav Chaim Kanievsky visited Rav Shach every thirty days precisely
-        to say it again (V01, Jewish Observer, Feb 2002), turning a halachic interval into a monthly pilgrimage. The modern mass form
-        inverts it: thousands blessing on Rav Sternbuch at Chol HaMoed, the recipient correcting
-        the grammar.
-      </p>
-      <p class="max-w-3xl">
-        Who qualifies? No source gives a quantitative threshold. The working definitions: outstanding
-        in Torah and fear of Heaven, a teacher of rulings in Israel (Yechaveh Daat / Yalkut Yosef);
-        “asked everywhere and answers” (Rav Eliyahu); proficient in all of Shas (reported in Rav
-        Moshe Feinstein’s name). A rosh yeshiva who does not know halacha, or who “only knows Mishnah
-        Berurah”, does not qualify. Whether the blessing may be said on a woman scholar, no posek
-        found so far addresses directly — an open question, not filled in by inference.
-      </p>
-    </section>
+  <section class="wide">
+    <div class="wrap"><h2>The sky of sages</h2>
+      <p class="intro">Lines run from the one who blessed to the one he saw. The more often a sage was blessed on, the larger his light. Left to right is roughly when they lived. Choose a name to see only his meetings.</p></div>
+    <div class="skybox"><svg id="sky" viewBox={`0 ${top.toFixed(0)} ${W} ${(bottom - top).toFixed(0)}`} role="group" aria-label="Network of who said the blessing on whom">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#ff7a52"/></marker></defs>
+      {linkPaths.map((l) => <path class="lk" marker-end="url(#ah)" d={l.d} data-s={l.e.sayer_id} data-r={l.e.recipient_id} />)}
+      {nodes.map((n) => <g class={`nd ${n.g ? 'got' : ''}`} data-id={n.id} tabindex="0" role="button" aria-label={`${n.label}: said it ${n.s}, received it ${n.g}`} transform={`translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})`}>
+        <circle r={n.r} /><text y={n.r + 15} text-anchor="middle">{n.label}</text></g>)}
+    </svg></div>
+    <div class="wrap"><p id="sky-detail" class="detail" aria-live="polite">Rav Ovadia Yosef drew the most sayings (5). Rav Chaim Kanievsky said the most: 7, on 6 sages, much of it on his father the Steipler’s instruction.</p></div>
+  </section>
 
-    <section class="mb-10">
-      <h2 class="text-2xl font-bold mb-3">Globalisation — ten hypotheses, still untested</h2>
-      <p class="mb-3 max-w-3xl">
-        At n = 37 none of these can be tested yet — but version 2 gives the first readings. The top
-        five recipients take 14 of 37 edges (38%), short of the half that hypothesis 6 predicts; the
-        cross-community share grows with the Baba Sali and joint Chief Rabbis cases; and the Tiberias
-        cases pull against hypothesis 2 (Israel as the hub) by reproducing the practice at the periphery.
-        The full statements, with predictions and falsifiers, are in the project notes; the short forms:
-      </p>
-      <ol class="list-decimal ml-6 space-y-1 max-w-3xl">
-        <li><strong>Distance rises:</strong> median travel distance grows across the eras; same-town edges fall from a majority to a minority after 1967.</li>
+  <section class="wrap">
+    <h2>Said and received</h2>
+    <p class="intro">Everyone who appears more than once.</p>
+    <div class="bars"><div class="bh"><span>said it</span><span></span><span>received it</span></div>
+      {ranked.map((r) => <div class="br"><span class="l"><em>{r.s || ''}</em><i style={`width:${(r.s / maxBar) * 82}%`}></i></span><b>{nm(r.id)}</b><span class="r"><i style={`width:${(r.g / maxBar) * 82}%`}></i><em>{r.g || ''}</em></span></div>)}
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2>Would you say it?</h2>
+    <p class="intro">Picture someone in particular. Set what is true, and see where each authority would leave you. This is a study aid, not a ruling: ask your rabbi.</p>
+    <div class="toggles" id="tog">
+      <label><input type="checkbox" data-k="person" checked/> I’m seeing him in person</label>
+      <label><input type="checkbox" data-k="thirty" checked/> It has been thirty days</label>
+      <label><input type="checkbox" data-k="moved" checked/> I’m moved to see him</label>
+      <label><input type="checkbox" data-k="all"/> Everyone agrees he is a gadol</label>
+      <label><input type="checkbox" data-k="shas"/> He has mastered all of Shas</label>
+    </div>
+    <div id="verdicts" aria-live="polite"></div>
+  </section>
+
+  <section class="wrap">
+    <h2>“His wisdom, fine. But <em>those who fear Him</em>?”</h2>
+    <p class="intro">We know how the sage reacted in {answered} of the {N} sayings, plus the refusals below. Hardly anyone took it calmly.</p>
+    <div class="quotes">
+      <figure><blockquote dir="rtl" lang="he">״שחלק מחכמתו״, מילא, אבל ״ליראיו״?</blockquote><figcaption><b>Rav Elyashiv</b>, and also Rav Chaim Pinchas Sheinberg, on why he would not answer Amen</figcaption></figure>
+      <figure><blockquote dir="rtl" lang="he">זו ברכה לבטלה ולא עניתי עליה אמן</blockquote><figcaption><b>Rav Avraham Shapira</b>, before a thousand people: “That was a blessing in vain, and I did not answer Amen.” Rav Mordechai Eliyahu, blessed in the same breath, called out “Amen v’Amen”</figcaption></figure>
+      <figure><blockquote>He wept, and protested that it was a blessing in vain.</blockquote><figcaption><b>Rav Elchanan Wasserman</b>, when the Seridei Esh said it in Berlin. In another version he fainted</figcaption></figure>
+      <figure><blockquote>Amen. It is not in vain, since the one who said it believed it could be said.</blockquote><figcaption><b>The Chazon Ish</b>, answering a stranger (paraphrased)</figcaption></figure>
+      <figure><blockquote>The sage it was said on was pained to his core.</blockquote><figcaption><b>Rav Shlomo Zalman Auerbach</b> (paraphrased). He never said the sage was himself. His grandson did</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2>Shared, not given</h2>
+    <p class="intro">On a wise man of the nations you say God <em>gave</em> (<span lang="he" dir="rtl">שנתן</span>) of His wisdom. On a Torah scholar, that He <em>shared</em> it (<span lang="he" dir="rtl">שחלק</span>). The commentators built a theology on that verb.</p>
+    <div class="answers three">
+      {words.map((w) => <article><h3>{w.who}</h3><blockquote dir="rtl" lang="he">{w.he}</blockquote><p><strong>“{w.en}”</strong></p><p>{w.note}</p><p><a href={w.url}>{w.ref}</a></p></article>)}
+    </div>
+    <h3 class="mt">The first time</h3>
+    <p class="intro">Rav Papa and Rav Huna met Rav Chanina on the road and told him they would say two blessings on him, this one and shehecheyanu. He answered that they were as dear to him as sixty myriads of Israel, and he would say three: those two and “Knower of secrets,” the blessing on a crowd of 600,000. “Are you that wise?” they said. They set their eyes on him, and he died. (<a href="https://www.sefaria.org/Berakhot.58b">Berakhot 58b</a>)</p>
+  </section>
+
+  <section class="wrap">
+    <h2>Where they met</h2>
+    <p class="intro">A photograph or a screen doesn’t count, so every point is a journey somebody made. {mapped.length} of the {N} have a known place.</p>
+    <div id="map"></div>
+    <p class="note">No fixed place: {unmapped.map((e) => `${nm(e.sayer_id)} on ${on(e.recipient_id)}`).join('; ')}. Babylonia is plotted near Baghdad.</p>
+  </section>
+
+  <section class="wrap">
+    <h2>The full record</h2>
+    <div class="regbar"><input id="q" type="search" placeholder="Search a name, place or source" aria-label="Search the record"/><button class="btn" id="download-data">Download the data (JSON)</button></div>
+    <details open><summary>Sayings <span>{N}</span></summary>
+      <ul class="reg">{ordered.map((e) => <li><button class="pick" data-id={e.edge_id}><b>{nm(e.sayer_id)}</b> on <b>{on(e.recipient_id)}</b><small>{[when(e), e.place, e.confidence === 'anecdotal' ? 'anecdotal' : null, e.source].filter(Boolean).join(' · ')}</small></button></li>)}</ul></details>
+    <details><summary>Ruled that one may, no saying recorded <span>{data.designations.length}</span></summary>
+      <ul class="reg">{data.designations.map((d) => <li><div><b>{d.by}</b> on <b>{d.on}</b><p>{d.context}</p><small>{d.id} · {d.url ? <a href={d.url}>{d.source}</a> : d.source}</small></div></li>)}</ul></details>
+    <details><summary>Refused, protested or ruled out <span>{data.refusals.length}</span></summary>
+      <ul class="reg">{data.refusals.map((d) => <li><div><b>{d.who}</b><p>{d.what}</p><small>{d.id} · {d.url ? <a href={d.url}>{d.source}</a> : d.source}</small></div></li>)}</ul></details>
+    <details><summary>Ten hypotheses about a shrinking world <span>untested</span></summary>
+      <ol class="hyp"><li><strong>Distance rises:</strong> median travel distance grows across the eras; same-town edges fall from a majority to a minority after 1967.</li>
         <li><strong>Israel becomes the hub:</strong> after 1948, Israel’s share of encounter places rises above half, and the most-blessed-upon rabbis are Israel-based.</li>
         <li><strong>A travel ritual:</strong> in the jet age the blessing becomes something said on arrival — at airports, kinusim, shiva calls.</li>
         <li><strong>Diaspora → Israel dominates:</strong> the flow into Israel outweighs the flow out of it by at least three to one.</li>
@@ -361,267 +249,166 @@ const dataJson = JSON.stringify(data);
         <li><strong>A halachic split is a geographic split:</strong> Sephardi sayers are over-represented, because Sephardi poskim generally say the blessing and many Ashkenazi poskim hesitate.</li>
         <li><strong>Repeaters are a separate local network:</strong> 30-day repeat edges cluster in one town.</li>
         <li><strong>The digital paradox:</strong> travel is cheapest and the screen still does not count — so does frequency rise (more travel) or fall (recognition moves online, where the blessing cannot follow)? Two rival predictions.</li>
-        <li><strong>Blessing ≠ teacher–student:</strong> the blessing network is not the teacher–student network.</li>
-      </ol>
-      <p class="mt-3 max-w-3xl text-sm opacity-80">
-        Three null checks travel with them: source volume (are there more recent cases because more
-        happened, or because more was printed?), survivorship, and reporting bias — Sephardi sources
-        and English-language sources report this blessing far more than others do.
-      </p>
-    </section>
+        <li><strong>Blessing ≠ teacher–student:</strong> the blessing network is not the teacher–student network.</li></ol><p class="note">With {N} sayings, none of these can be tested yet. More recent cases may only mean more was printed.</p></details>
+  </section>
 
-    <section class="mb-10 rounded-xl border border-current/20 p-5 md:p-6">
-      <h2 class="text-xl font-bold mb-2">Method, limits, and version 3</h2>
-      <p class="mb-3 max-w-3xl">
-        Version 2 is a web sweep (Hebrew and English, November 2026) plus a grep of 2,085 transcripts
-        from the Weiss, Wieder, Fuerst, Headlines, Breitowitz and Schachter archives — zero genuine
-        mentions of the scholar’s blessing (the 39 שחלק hits are ASR garble; the only adjacent find
-        is the king’s blessing, שחלק מכבודו, in two Weiss shiurim). Sources: OU Torah, Halacha Yomit,
-        Yeshiva.org.il, Dirshu, Etz Chaim, Kol Barama, Chabadpedia, Harav.org, and the seforim they cite.
-        It is not a census. No instance was found on the web for Rav Kook, Rav Soloveitchik,
-        Rav Lichtenstein, Rav Shach as sayer, Rav Hershel Schachter, or Rav Asher Weiss — recorded
-        as “not found”, not “did not happen”. The four dead ends share a profile: men whose
-        <em>writings</em> discuss the blessing but whose anecdote literature is thinnest in the
-        hagiographic genre where the blessing is documented.
-      </p>
-      <p class="mb-3 max-w-3xl">
-        The book-length treatment — Rav Yechezkel Moskowitz, <em>Birkat Chachamim</em> (Bnei Brak,
-        5784) — was <em>not</em> located anywhere: NLI, HebrewBooks, WorldCat and bookstores are
-        empty, and its only attestation anywhere is a “Further reading” line in Hebrew Wikipedia.
-        Version 3 needs it in print (NLI catalog, Otzar HaHochma, Bnei Brak stores), plus the
-        fifteen open leads: the Eliyahu/Shapira US date, the Meshiv author’s identity, Piskei
-        Teshuvot 224 n. 17 (reportedly several testimonies of rabbis who blessed with Shem uMalkhut),
-        the unnamed gadol of Tzitz Eliezer 14:37, and a print check of Minchat Asher Corona 53.
-        Rav Ovadia on Rav Moshe Feinstein as an act is still unverified — no dated meeting, and the
-        “Halacha Yomit 3530” citation does not exist (the real article is HalachaID 468).
-      </p>
-      <p class="max-w-3xl text-sm opacity-70">
-        Corrections welcome. If you can source an instance — or correct one — the dataset is the
-        place to fix it, not the prose.
-      </p>
-    </section>
-  </main>
+  <section class="wrap">
+    <h2>What changed in version 3</h2>
+    <ul class="plain">
+      <li><strong>Three new sayings:</strong> Rav Schachter on the Rav, a Hasidic yeshiva on Rav Sternbuch, and Kibbutz Lavi on Rav Ovadia. Three new rulings and three new refusals.</li>
+      <li><strong>Corrected: the transcripts did mention it.</strong> Version 2 said the shiur archives had nothing about this blessing. Rabbi Lebowitz gave a whole shiur on it. The search had missed the machine transcript’s spelling.</li>
+      <li><strong>Corrected: Reb Dovid Karliner was not a Hasidic rebbe.</strong> Version 2 made Rav Baruch Ber’s blessing its sharpest example of a Litvak crossing over to a Hasid. The sage was Rav Dovid Friedman of Karlin, the Litvish posek who wrote <em>She’elat David</em>. That finding is withdrawn.</li>
+      <li><strong>Corrected: the Gryz</strong> is Rav Yitzchak Zev Soloveitchik (1886–1959). Version 2 gave him another Soloveitchik’s name and birth year.</li>
+    </ul>
+    <h3 class="mt">How far to trust this</h3>
+    <p class="intro">Most rows are reports, often second-hand. Rav Aviner’s report of Rav Schachter is itself hearsay (“I heard”), though Rabbi Lebowitz’s memory supports the yes. His site blocks automated reading, so I worked from search excerpts of the page. Check the original before quoting it. Rabbi Lebowitz’s words come from a machine transcript of the audio, so I paraphrase him and don’t quote. The Rav Moshe Feinstein row rests on a forum post alone. One lead I have not counted: a story in the same shiur that the Tchebiner Rav stood up for Rav Yisrael Zev Gustman, where the transcript is too garbled to tell whether he said the blessing. Corrections are welcome.</p>
+  </section>
 
-  <script define:vars={{ dataJson }}>
-    const DATA = JSON.parse(dataJson);
-    const acts = DATA.blessings.filter((b) => b.is_act);
-    const byId = new Map(DATA.rabbis.map((r) => [r.id, r]));
-    const nameOf = (id) => byId.get(id)?.name_en ?? id;
+  <dialog id="card"><button class="x" aria-label="Close">×</button><div id="card-body"></div></dialog>
+</main>
 
-    // Nodes: everyone who says or receives in an act, placed on a circle by birth year.
-    const ids = [...new Set(acts.flatMap((e) => [e.sayer_id, e.recipient_id]))];
-    const nodes = ids.map((id) => byId.get(id)).filter(Boolean);
-    nodes.sort((a, b) => (a.birth_year ?? 9999) - (b.birth_year ?? 9999) || a.name_en.localeCompare(b.name_en));
+<script>
+  // Bundled, but fetched only when the map scrolls into view.
+  (window as any).loadLeaflet = async () => { const m: any = await import('leaflet'); return ((window as any).L = m.default ?? m); };
+</script>
+<style is:global>
+.sh{--ink:#03182f;--deep:#02101f;--panel:#0a2746;--line:#1f4468;--text:#eaf1f8;--mute:#a9bfd4;--fire:#ff5a2b;--fire2:#ff9a7a;--sky:#7cc4f5;background:var(--ink);color:var(--text);font-size:17px;line-height:1.6;overflow-x:clip}
+.sh .wrap{max-width:1040px;margin-inline:auto;padding-inline:20px}.sh section{padding-top:88px}.sh section:last-of-type{padding-bottom:96px}
+.sh h1,.sh h2,.sh h3{font-family:'Frank Ruhl Libre',Georgia,serif;color:#fff;text-wrap:balance;margin:0}
+.sh h2{font-size:clamp(1.8rem,4.4vw,2.7rem);line-height:1.12;margin-bottom:14px}.sh h3{font-size:1.4rem;line-height:1.2;margin-bottom:10px}.sh h3.mt{margin-top:52px}
+.sh p{color:inherit;margin:0 0 12px}.sh .intro{max-width:66ch;color:#cfdeec;margin-bottom:26px}.sh .note{font-size:.88rem;color:var(--mute);max-width:76ch;margin-top:14px}
+.sh a:not(.btn){color:var(--fire2);text-decoration:underline;text-underline-offset:3px}.sh strong,.sh b{color:#fff}
+.sh [lang=he]{font-family:'Frank Ruhl Libre','Noto Serif Hebrew',serif}
+.sh :focus-visible{outline:2px solid var(--sky);outline-offset:3px}
+.hero{background:radial-gradient(ellipse 70% 60% at 50% 22%,#123b66 0,var(--ink) 70%);padding:64px 0 0;text-align:center}
+.hero .bless{font-size:clamp(1.05rem,2.6vw,1.5rem);color:var(--mute)}
+.hero .big{display:block;font-size:clamp(2.7rem,9.4vw,7rem);line-height:1.15;font-weight:700;text-shadow:0 0 60px rgba(255,90,43,.45)}
+.hero .sub{display:block;font-size:clamp(1.4rem,3.6vw,2.3rem);font-weight:400;color:var(--fire2);margin-top:6px}
+.threads{display:block;width:100%;max-width:1320px;margin:0 auto;overflow:visible}
+.threads path{fill:none;stroke:url(#thr);stroke-width:1.6;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.5s cubic-bezier(.3,0,.2,1) forwards}
+.threads circle{fill:#ffd9c9;stroke:var(--fire);stroke-width:4;stroke-opacity:.6;cursor:pointer;opacity:0;animation:lit .5s forwards;transition:stroke-width .15s}
+.threads circle:hover,.threads circle:focus{stroke-width:12}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes lit{to{opacity:1}}
+.lede{text-align:left;max-width:760px!important;padding-top:26px!important;font-size:1.13rem}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.sh .btn{display:inline-block;padding:10px 18px;border:1px solid #4a7299;border-radius:6px;color:#fff;font-weight:600;font-size:.95rem;text-decoration:none;background:none;cursor:pointer}.sh .btn:hover{border-color:#fff}
+.sh .btn.solid{background:#d93c10;border-color:#d93c10}.sh .btn.solid:hover{background:#b8300a}
+.chain{display:grid;grid-template-columns:1.1fr 1fr 1.2fr 1fr 1.1fr;align-items:center;margin:8px 0 44px}
+.face{text-align:center;padding:20px 8px;border-radius:12px;background:var(--panel)}.face b{display:block;font-family:'Frank Ruhl Libre',serif;font-size:1.25rem;line-height:1.2}.face span{font-size:.84rem;color:var(--mute);line-height:1.4;display:block;margin-top:6px}.face.mid{background:#d93c10}.face.mid span{color:#fff}
+.arrow{padding:0 10px;text-align:center;font-size:.86rem;line-height:1.35;color:#cfdeec}.arrow i{display:block;height:3px;background:var(--fire);margin-bottom:10px;position:relative}.arrow i:after{content:'';position:absolute;right:-2px;top:-5px;border:6.5px solid transparent;border-left:10px solid var(--fire);border-right:0}.arrow.said i{transform:scaleX(-1)}.arrow.ruled i{background:repeating-linear-gradient(90deg,var(--fire) 0 9px,transparent 9px 15px)}.arrow b{display:block}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:36px}.answers.three{grid-template-columns:repeat(3,1fr);margin-top:44px}.answers article{border-top:3px solid var(--fire);padding-top:16px}.answers.three article{border-top-color:var(--line)}
+.answers blockquote{margin:0 0 14px;font-size:1.65rem;line-height:1.35;color:#fff}.answers.three blockquote{font-size:1.35rem}
+.tbl{overflow-x:auto}.split{width:100%;border-collapse:collapse;min-width:560px;font-size:.98rem}.split th,.split td{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top;color:inherit;background:none}.split thead th{color:var(--fire2);font-weight:600}.split tbody th{font-weight:500;width:32%;color:#fff}.split .hl th,.split .hl td{background:rgba(255,90,43,.16);padding-left:12px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px}.seg button{padding:8px 15px;border-radius:6px;border:1px solid var(--line);color:var(--text);background:none;font-size:.95rem;cursor:pointer}.seg button[aria-pressed=true]{background:#fff;color:#03182f;border-color:#fff;font-weight:600}
+#units{position:relative}#units .gl{position:absolute;left:0;font-size:.95rem;color:var(--text)}#units .gl b{margin-left:6px;color:var(--fire2)}
+#units .dot{position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;border:0;padding:0;background:var(--fire);cursor:pointer;transition:transform .8s cubic-bezier(.3,0,.1,1);box-shadow:0 0 14px rgba(255,90,43,.5)}#units .dot:hover,#units .dot:focus-visible{background:#fff}
+.skybox{overflow-x:auto;background:var(--deep);padding:10px 0}#sky{display:block;width:100%;min-width:1080px;max-width:1500px;margin:0 auto}
+#sky .lk{fill:none;stroke:var(--fire);stroke-width:1.7;opacity:.62;transition:opacity .25s}#sky .nd{cursor:pointer;transition:opacity .25s}#sky .nd circle{fill:#5b86ad;stroke:var(--deep);stroke-width:2}#sky .nd.got circle{fill:#ffb59c;filter:drop-shadow(0 0 9px rgba(255,90,43,.9))}#sky text{fill:#dbe8f4;font-size:13px;paint-order:stroke;stroke:var(--deep);stroke-width:4px}#sky .nd:hover text,#sky .nd.on text{fill:#fff;font-weight:700}#sky.f .lk:not(.on),#sky.f .nd:not(.on){opacity:.12}
+.detail{min-height:3.4em;margin-top:18px!important;max-width:80ch}
+.bh,.br{display:grid;grid-template-columns:1fr minmax(130px,220px) 1fr;gap:14px;align-items:center}.bh{color:var(--mute);font-size:.9rem;margin-bottom:8px}.bh span:first-child{text-align:right}.br{padding:5px 0;text-align:center;font-size:.95rem;line-height:1.25}.br span{display:flex;gap:9px;align-items:center}.br .l{justify-content:flex-end}.br i{height:15px;background:var(--sky);border-radius:3px 0 0 3px;display:block}.br .r i{background:var(--fire);border-radius:0 3px 3px 0}.br em{font-style:normal;font-variant-numeric:tabular-nums}
+.toggles{display:flex;flex-wrap:wrap;gap:10px 22px;margin-bottom:24px}.toggles label{display:flex;gap:9px;align-items:center;cursor:pointer}.toggles input{width:20px;height:20px;accent-color:#ff5a2b}
+.vd{display:grid;grid-template-columns:minmax(150px,240px) 150px 1fr;gap:18px;padding:13px 0;border-top:1px solid var(--line);align-items:baseline}.vd span{color:#cfdeec;font-size:.95rem}.vd i{font-style:normal;font-weight:700}.vd .yes{color:#ff9a7a}.vd .half{color:#ffd98a}.vd .no{color:#8fb4d6}
+.quotes{columns:2;column-gap:44px}.quotes figure{break-inside:avoid;margin:0 0 34px}.quotes blockquote{margin:0 0 8px;font-family:'Frank Ruhl Libre',serif;font-size:1.6rem;line-height:1.3;color:#fff}.quotes figcaption{color:var(--mute);font-size:.95rem}
+#map .leaflet-control-zoom a{color:#14202c;text-decoration:none}#map{height:460px;border-radius:10px;background:var(--deep);z-index:0}#map .leaflet-tile{width:256px!important;height:256px!important;max-width:none!important;max-height:none!important}#map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.5)}
+.map-count span{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#d93c10;color:#fff;font-weight:700;width:100%;height:100%;font-size:13px;box-shadow:0 0 18px rgba(255,90,43,.9)}.leaflet-popup-content,.leaflet-popup-content *{color:#14202c!important}.leaflet-popup-content ul{margin:6px 0 0 16px;padding:0;list-style:disc}
+.regbar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}.regbar input{flex:1;min-width:220px;padding:10px 14px;border-radius:6px;border:1px solid #4a7299;background:var(--deep);color:#fff;font-size:1rem}.regbar input::placeholder{color:var(--mute)}
+.sh details{border-top:1px solid var(--line);padding:16px 0}.sh summary{cursor:pointer;font-weight:600;font-size:1.12rem;color:#fff}.sh summary span{color:var(--fire2);margin-left:6px;font-weight:400}
+.reg{list-style:none;margin:14px 0 0;padding:0;columns:2;column-gap:36px}.reg li{break-inside:avoid;padding:9px 0;border-bottom:1px solid #12314f}.reg button{all:unset;cursor:pointer;display:block;width:100%}.reg button:hover b{color:var(--fire2)}.reg button:focus-visible{outline:2px solid var(--sky)}.reg small{display:block;color:var(--mute);font-size:.83rem;overflow-wrap:anywhere}.reg p{margin:2px 0;font-size:.94rem;color:#cfdeec}
+.hyp{margin:14px 0 0 22px;list-style:decimal;max-width:76ch}.hyp li{margin-bottom:7px}.plain{list-style:disc;margin:0 0 0 20px;max-width:76ch}.plain li{margin-bottom:12px}
+#card{background:#0d2f54;color:var(--text);border:0;border-radius:14px;padding:30px;max-width:520px;width:calc(100% - 32px);margin:auto;box-shadow:0 20px 80px #000a}#card::backdrop{background:#010a14cc}#card h3{font-size:1.6rem;padding-right:30px}#card dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:.95rem;margin:16px 0 0}#card dt{color:var(--mute)}#card dd{margin:0;overflow-wrap:anywhere}#card .x{position:absolute;top:14px;right:16px;background:none;border:0;color:#fff;font-size:1.9rem;line-height:1;cursor:pointer}
+@media(max-width:760px){.split{min-width:0;font-size:.86rem}.split th,.split td{padding:10px 10px 10px 0}.split tbody th{width:34%}.split .hl th,.split .hl td{padding-left:7px}.sh section{padding-top:64px}.chain{grid-template-columns:1fr;gap:12px}.arrow{padding:6px 0 6px 0}.arrow i{width:3px;height:30px;margin:0 auto 6px}.arrow.said i{transform:scaleY(-1)}.arrow.ruled i{background:repeating-linear-gradient(180deg,var(--fire) 0 9px,transparent 9px 14px)}.arrow i:after{right:auto;left:-5px;top:auto;bottom:-3px;border:6.5px solid transparent;border-top:10px solid var(--fire);border-bottom:0}.answers,.answers.three{grid-template-columns:1fr}.quotes,.reg{columns:1}.vd{grid-template-columns:1fr auto;gap:2px 12px}.vd span{grid-column:1/-1}.threads{width:calc(100% - 24px)}.threads circle{r:11}.bh,.br{grid-template-columns:1fr 118px 1fr;gap:8px;font-size:.86rem}#map{height:380px}}
+@media(prefers-reduced-motion:reduce){.threads path,.threads circle{animation:none;stroke-dashoffset:0;opacity:1}#units .dot{transition:none}}
+</style>
 
-    const svg = document.getElementById('network');
-    const NS = 'http://www.w3.org/2000/svg';
-    const CX = 450, CY = 310, R = 250;
-    const pos = new Map();
-    nodes.forEach((n, i) => {
-      const a = (i / nodes.length) * Math.PI * 2 - Math.PI / 2;
-      pos.set(n.id, { x: CX + R * Math.cos(a), y: CY + R * Math.sin(a) });
-    });
+<script define:vars={{ dataJson }}>
+(() => {
+  const D = JSON.parse(dataJson), acts = D.blessings.filter((b) => b.is_act);
+  const R = new Map(D.rabbis.map((r) => [r.id, r])), nm = (i) => R.get(i)?.short ?? i, on = (i) => nm(i).replace(/^The /, 'the ');
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const key = (el, fn) => { el.addEventListener('click', fn); if (el.tagName !== 'BUTTON') el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } }); };
 
-    const el = (tag, attrs) => {
-      const e = document.createElementNS(NS, tag);
-      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-      return e;
-    };
+  // Story card
+  const ANS = { amen: 'Answered Amen', protested: 'Protested', no_objection: 'Let it pass', varied: 'Varied: a wave, a warning, “say Baruch Shem”' };
+  const FORM = { with_shem_umalkhut: 'With God’s name', without_shem_umalkhut: 'Without God’s name' };
+  const card = $('#card');
+  const show = (id) => {
+    const e = acts.find((x) => x.edge_id === id); if (!e) return;
+    const life = (i) => { const r = R.get(i); return r?.birth_year ? ` (${r.birth_year}–${r.death_year ?? ''})` : ''; };
+    const rows = [['When', e.date ?? (e.date_precision === 'repeated' ? 'More than once' : 'Not recorded')], ['Where', e.place], ['Said', FORM[e.form]], ['Response', ANS[e.recipient_response]], ['Standing', { confirmed: 'Confirmed', reported: 'Reported', anecdotal: 'Anecdotal' }[e.confidence]]].filter((r) => r[1]);
+    $('#card-body').innerHTML = `<h3>${esc(nm(e.sayer_id))} on ${esc(on(e.recipient_id))}</h3><p>${esc(e.occasion)}</p><dl>${rows.map((r) => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}<dt>Source</dt><dd>${e.url ? `<a href="${esc(e.url)}">${esc(e.source)}</a>` : esc(e.source)}</dd></dl><p class="note">${esc(R.get(e.sayer_id)?.name_en)}${life(e.sayer_id)}; ${esc(R.get(e.recipient_id)?.name_en)}${life(e.recipient_id)}. No. ${e.edge_id}.</p>`;
+    card.showModal();
+  };
+  $$('.pick').forEach((b) => key(b, () => show(b.dataset.id)));
+  card.addEventListener('click', (e) => { if (e.target === card || e.target.classList.contains('x')) card.close(); });
 
-    let currentEra = 'All';
-    let selected = null;
-    const detail = document.getElementById('node-detail');
-
-    function edgeVisible(e) { return currentEra === 'All' || e.era === currentEra; }
-
-    function render() {
-      svg.innerHTML = '';
-      const edgeLayer = el('g', {});
-      const nodeLayer = el('g', {});
-      svg.appendChild(edgeLayer);
-      svg.appendChild(nodeLayer);
-
-      for (const e of acts) {
-        if (!pos.has(e.sayer_id) || !pos.has(e.recipient_id)) continue;
-        const p1 = pos.get(e.sayer_id), p2 = pos.get(e.recipient_id);
-        const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
-        const dx = p2.x - p1.x, dy = p2.y - p1.y;
-        const len = Math.hypot(dx, dy) || 1;
-        const cx = mx - dy / len * 28, cy = my + dx / len * 28;
-        const active = edgeVisible(e) && (!selected || e.sayer_id === selected || e.recipient_id === selected);
-        const line = el('path', {
-          d: `M ${p1.x} ${p1.y} Q ${cx} ${cy} ${p2.x} ${p2.y}`,
-          fill: 'none', stroke: active ? '#b45309' : '#94a3b8',
-          'stroke-width': active ? 2.5 : 1.2,
-          opacity: active ? 0.95 : (edgeVisible(e) ? 0.45 : 0.08),
-          'marker-end': 'url(#arrow)',
-        });
-        line.style.cursor = 'pointer';
-        line.addEventListener('click', () => {
-          detail.textContent = `${nameOf(e.sayer_id)} → ${nameOf(e.recipient_id)} · ${e.date ?? 'undated'}${e.place ? ' · ' + e.place : ''} · ${e.source} (${e.confidence})`;
-        });
-        edgeLayer.appendChild(line);
-      }
-
-      const defs = el('defs', {});
-      defs.innerHTML = '<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b45309"/></marker>';
-      svg.appendChild(defs);
-
-      for (const n of nodes) {
-        const p = pos.get(n.id);
-        const involved = acts.some((e) => edgeVisible(e) && (e.sayer_id === n.id || e.recipient_id === n.id));
-        const isSel = selected === n.id;
-        const g = el('g', { style: 'cursor:pointer', opacity: involved ? 1 : 0.25 });
-        const c = el('circle', { cx: p.x, cy: p.y, r: isSel ? 9 : 6, fill: isSel ? '#b45309' : '#0e7490', stroke: '#fff', 'stroke-width': 1.5 });
-        const t = el('text', { x: p.x, y: p.y - 12, 'text-anchor': 'middle', 'font-size': 11, fill: 'currentColor' });
-        t.textContent = n.name_en.split('—')[0].trim().split(' ').slice(-2).join(' ');
-        g.appendChild(c); g.appendChild(t);
-        g.addEventListener('click', () => {
-          selected = selected === n.id ? null : n.id;
-          if (selected) {
-            const said = acts.filter((e) => e.sayer_id === selected);
-            const got = acts.filter((e) => e.recipient_id === selected);
-            const bits = [];
-            if (said.length) bits.push(`said it on ${said.map((e) => nameOf(e.recipient_id)).join(', ')}`);
-            if (got.length) bits.push(`blessed upon by ${got.map((e) => nameOf(e.sayer_id)).join(', ')}`);
-            detail.textContent = `${nameOf(selected)} (${n.birth_year ?? '?'}–${n.death_year ?? ''}) — ${bits.join('; ') || 'no acts in this filter'}.`;
-          } else {
-            detail.textContent = 'Click a rabbi’s name in the graph to see their blessings here.';
-          }
-          render();
-        });
-        nodeLayer.appendChild(g);
-      }
+  // Unit chart
+  const G = {
+    era: { f: (e) => e.era, o: [['Talmudic', 'Talmud'], ['19th century', '19th century'], ['Early 20th century', '1900–1939'], ['War and upheaval', '1940s'], ['1948-1967', '1948–1967'], ['Jet age', '1967–1990s'], ['Digital age', '2000 on'], ['Unknown', 'Undated']], n: 'More recent cases may only mean that more was written down.' },
+    answer: { f: (e) => e.recipient_response, o: [['amen', 'Amen'], ['no_objection', 'Let it pass'], ['varied', 'Varied'], ['protested', 'Protested'], ['unknown', 'Not recorded']], n: 'Where a response was recorded, protest is as common as Amen.' },
+    form: { f: (e) => e.form, o: [['with_shem_umalkhut', 'With God’s name'], ['without_shem_umalkhut', 'Without it'], ['unknown', 'Not recorded']], n: 'Leaving out God’s name is the cautious compromise many poskim advise. Only one recorded saying is known to have used it.' },
+    travel: { f: (e) => e.who_travelled, o: [['sayer_to_recipient', 'The one who blessed'], ['recipient_to_sayer', 'The sage'], ['unknown', 'Not recorded']], n: 'Usually you go to him.' },
+  };
+  const U = $('#units'); let mode = 'era';
+  const dots = acts.map((e) => { const b = document.createElement('button'); b.className = 'dot'; b.setAttribute('aria-label', `${nm(e.sayer_id)} on ${on(e.recipient_id)}`); b.title = b.getAttribute('aria-label'); b.onclick = () => show(e.edge_id); U.appendChild(b); return [e, b]; });
+  const layout = () => {
+    U.querySelectorAll('.gl').forEach((x) => x.remove());
+    const g = G[mode], w = U.clientWidth, narrow = w < 620, x0 = narrow ? 0 : 200, st = 30, per = Math.max(1, Math.floor((w - x0) / st)); let y = 0;
+    for (const [k, label] of g.o) {
+      const m = dots.filter(([e]) => g.f(e) === k); if (!m.length) continue;
+      const l = document.createElement('div'); l.className = 'gl'; l.style.top = y - 2 + 'px'; l.innerHTML = `${label}<b>${m.length}</b>`; U.appendChild(l);
+      const yy = y + (narrow ? 28 : 0);
+      m.forEach(([, b], i) => { b.style.transform = `translate(${x0 + (i % per) * st}px,${yy + Math.floor(i / per) * st}px)`; });
+      y = yy + Math.ceil(m.length / per) * st + 18;
     }
+    U.style.height = y + 'px'; $('#unit-note').textContent = g.n;
+  };
+  layout(); let lastW = U.clientWidth; addEventListener('resize', () => { if (U.clientWidth !== lastW) { lastW = U.clientWidth; layout(); } });
+  $$('#group button').forEach((b) => (b.onclick = () => { mode = b.dataset.g; $$('#group button').forEach((x) => x.setAttribute('aria-pressed', x === b)); layout(); }));
 
-    document.querySelectorAll('.era-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        currentEra = btn.dataset.era;
-        document.querySelectorAll('.era-btn').forEach((b) => b.classList.toggle('font-semibold', b === btn));
-        document.querySelectorAll('.act-row').forEach((row) => {
-          row.style.display = currentEra === 'All' || row.dataset.era === currentEra ? '' : 'none';
-        });
-        render();
-        refreshMap();
-      });
-    });
+  // Sky
+  const sky = $('#sky'), det = $('#sky-detail'), first = det.textContent; let sel = null;
+  $$('#sky .nd').forEach((g) => key(g, () => {
+    sel = sel === g.dataset.id ? null : g.dataset.id; sky.classList.toggle('f', !!sel);
+    const near = new Set([sel]);
+    $$('#sky .lk').forEach((l) => { const on = l.dataset.s === sel || l.dataset.r === sel; l.classList.toggle('on', on); if (on) near.add(l.dataset.s).add(l.dataset.r); });
+    $$('#sky .nd').forEach((n) => n.classList.toggle('on', near.has(n.dataset.id)));
+    if (!sel) { det.textContent = first; return; }
+    const s = [...new Set(acts.filter((e) => e.sayer_id === sel).map((e) => on(e.recipient_id)))], r = acts.filter((e) => e.recipient_id === sel).map((e) => on(e.sayer_id));
+    det.textContent = `${nm(sel)}. ${s.length ? `Said it on ${s.join(', ')}. ` : ''}${r.length ? `Received it from ${r.join(', ')}.` : ''}`;
+  }));
+  const sb = $('.skybox'); sb.scrollLeft = (sb.scrollWidth - sb.clientWidth) / 2;
 
-    // Expandable counts in the hub and sayer tables.
-    document.querySelectorAll('.count-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const row = document.getElementById(btn.dataset.target);
-        if (!row) return;
-        const opening = row.hidden;
-        row.hidden = !opening;
-        btn.setAttribute('aria-expanded', String(opening));
-        btn.textContent = btn.textContent.replace(/[▸▾]/, opening ? '▾' : '▸');
-      });
-    });
+  // Poskim panel
+  const P = [
+    ['Arukh HaShulchan', () => ['no', 'Don’t say it', 'Nobody ever defined how great he must be, “therefore people now refrain.” (224:6)']],
+    ['Kaf HaChaim', () => ['half', 'Without God’s name', 'He need not be outstanding, but leave out God’s name. (224:18–19, with the Ben Ish Chai)']],
+    ['Rav Shmuel Wosner', (t) => t.all ? ['yes', 'Say it', 'Someone everyone recognises, like the Rogatchover. (Shevet HaLevi 10:13)'] : ['no', 'Don’t say it', 'He must be recognised by all as truly wise. (Shevet HaLevi 10:13)']],
+    ['Rav Moshe Feinstein', (t) => t.shas ? ['yes', 'You may', 'For one proficient in all of Shas. (reported by Rav Taplin)'] : ['no', 'Not on this basis', 'The report speaks of one proficient in all of Shas.']],
+    ['Rav Ovadia Yosef', (t) => t.all ? ['yes', 'Say it', 'With God’s name, even today, on one outstanding in Torah and fear of Heaven. (Yechaveh Daat 4:16)'] : ['no', 'Not on just anyone', 'He must be outstanding in Torah and fear of Heaven. (Yechaveh Daat 4:16)']],
+    ['Peninei Halakhah', (t) => t.all ? ['yes', 'Say it', 'He is among the great sages of the generation. (Berakhot 15:18)'] : ['half', 'Without God’s name', 'When in doubt whether he is that great. (Berakhot 15:18)']],
+    ['Rav Hershel Schachter', (t) => t.moved ? ['yes', 'Say it', 'As he ruled about Rav Asher Weiss.'] : ['no', 'Don’t say it', '“If so,” there is a doubt, and we are lenient. (said of someone in weekly contact)']],
+    ['Rav Asher Weiss', (t) => t.all ? ['half', 'Optional', 'The blessing is a reshut. (Minchat Asher, Corona 53)'] : ['no', 'Wary', 'Every circle has its own gadol, so any ruling risks a blessing in vain or a slight to Torah. (Corona 53)']],
+  ];
+  const verd = () => {
+    const t = Object.fromEntries($$('#tog input').map((i) => [i.dataset.k, i.checked]));
+    $('#verdicts').innerHTML = P.map(([n, f]) => { const [c, a, w] = !t.person ? ['no', 'No blessing', 'A picture or a screen is not seeing.'] : !t.thirty ? ['no', 'Not yet', 'Blessings on seeing repeat only after thirty days.'] : f(t); return `<div class="vd"><b>${n}</b><i class="${c}">${a}</i><span>${w}</span></div>`; }).join('');
+  };
+  $$('#tog input').forEach((i) => (i.onchange = verd)); verd();
 
-    // Geographic map (Leaflet, OpenStreetMap tiles). Astro turns an external
-    // <script src> in a .astro component into a deferred module import, which
-    // runs AFTER this classic script — so window.L was undefined at init time
-    // and the map stayed blank. Load Leaflet at runtime instead.
-    let refreshMap = () => {};
-    const mapEl = document.getElementById('map');
-    const initMap = () => {
-      // fadeAnimation off: a static map has no use for the 200ms fade-in.
-      // scrollWheelZoom off: scrolling the page with the cursor over the map
-      // used to zoom the map out instead (that was the "first-load half-blank
-      // tiles" defect — the map itself was fine; the scroll zoomed it out to
-      // zoom 0, centre near Antarctica). Pan and the +/− buttons still work.
-      const map = L.map('map', { fadeAnimation: false, scrollWheelZoom: false }).setView([33, 22], 3);
-      const tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 18,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      });
-      tileLayer.addTo(map);
-      const placeData = acts.filter((e) => e.place_lat != null && e.place_lon != null)
-        .reduce((acc, e) => {
-          const key = `${e.place_lat},${e.place_lon}`;
-          (acc[key] = acc[key] || { lat: e.place_lat, lon: e.place_lon, name: e.place, edges: [] }).edges.push(e);
-          return acc;
-        }, {});
-      const popupHtml = (name, edges) =>
-        `<strong>${name}</strong><ul>${edges.map((e) => `<li>${nameOf(e.sayer_id)} → ${nameOf(e.recipient_id)} · ${e.edge_id}, ${e.date ?? 'undated'}</li>`).join('')}</ul>`;
-      const placeMarkers = [];
-      for (const p of Object.values(placeData)) {
-        const icon = L.divIcon({
-          className: 'map-count',
-          html: `<span>${p.edges.length}</span>`,
-          iconSize: [28, 28],
-          iconAnchor: [14, 14],
-        });
-        // Bigger counts on top: at world zoom the Israel places sit within a
-        // few pixels of each other, and Jerusalem's 9 was buried under a 1.
-        const marker = L.marker([p.lat, p.lon], { icon, zIndexOffset: p.edges.length * 100 });
-        marker._placeEdges = p.edges;
-        marker._placeName = p.name;
-        marker.bindPopup(popupHtml(p.name, p.edges));
-        marker.addTo(map);
-        placeMarkers.push(marker);
-      }
-      // The map is only built once the container has its real height (see
-      // startMap's size gate): the tile level's origin is computed once when
-      // the layer is added, and a wrong origin at that moment used to shift
-      // the whole grid. (Also tried and ruled out: moveend forcing,
-      // re-adding the same layer — GridLayer.onRemove never clears _levels,
-      // so the stale origin survives — and rebuilding the whole map.)
-      window.__shechMap = map;
-      window.__shechInitH = mapEl.clientHeight;
-      map.invalidateSize();
-      // (No diagnostic line: the map is verified — see the size gate above
-      // and the scrollWheelZoom note at map creation.)
-      refreshMap = () => {
-        for (const m of placeMarkers) {
-          const visible = m._placeEdges.filter(edgeVisible);
-          if (!visible.length) { map.removeLayer(m); continue; }
-          m.setPopupContent(popupHtml(m._placeName, visible));
-          m.addTo(map);
-        }
-      };
-    };
-    // Initialise only when the map scrolls into view: initialising at page
-    // load left the bottom half of the frame tile-less on first paint, while
-    // a reload with the map already in view filled it. Also re-apply the era
-    // filter at init, in case an era was picked before the map existed.
-    // Size gate: only build the map once the container has its real height.
-    // Building it while layout is still settling captures a wrong pixel
-    // origin, and Leaflet never recomputes the tile level's origin afterwards.
-    const startMapWhenReady = (attempts = 0) => {
-      if (mapEl.clientHeight >= 400 || attempts >= 20) { initMap(); refreshMap(); }
-      else setTimeout(() => startMapWhenReady(attempts + 1), 100);
-    };
-    const startMap = () => {
-      if (window.L) { startMapWhenReady(); }
-      else {
-        const leafletScript = document.createElement('script');
-        leafletScript.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-        leafletScript.onload = () => { startMapWhenReady(); };
-        leafletScript.onerror = () => {
-          mapEl.innerHTML = '<p class="p-4 text-sm">The map could not load (Leaflet did not load). The encounter places are listed in the register below.</p>';
-        };
-        document.head.appendChild(leafletScript);
-      }
-    };
-    if (mapEl) {
-      if ('IntersectionObserver' in window) {
-        const mapObserver = new IntersectionObserver((entries) => {
-          if (entries.some((e) => e.isIntersecting)) { mapObserver.disconnect(); startMap(); }
-        }, { rootMargin: '200px' });
-        mapObserver.observe(mapEl);
-      } else startMap();
-    }
+  // Record search and download
+  $('#q').oninput = (e) => { const q = e.target.value.trim().toLowerCase(); $$('.reg li').forEach((l) => (l.style.display = l.textContent.toLowerCase().includes(q) ? '' : 'none')); if (q) $$('.sh details').forEach((d) => { if (d.querySelector('.reg')) d.open = true; }); };
+  $('#download-data').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' })); a.download = 'shechalak-v3.json'; a.click(); URL.revokeObjectURL(a.href); };
 
-    document.getElementById('download-data').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(DATA, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'shechalak-blessings-v2.json';
-      a.click();
-      URL.revokeObjectURL(a.href);
-    });
-
-    render();
-  </script>
+  // Map. Built only once it is on screen and has its real height: Leaflet fixes the tile origin at creation.
+  const mapEl = $('#map');
+  const build = () => {
+    const map = L.map(mapEl, { fadeAnimation: false, scrollWheelZoom: false }).setView([38, 10], innerWidth < 760 ? 2 : 3);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+    const by = {}; acts.filter((e) => e.place_lat != null).forEach((e) => (by[e.place_lat + ',' + e.place_lon] ??= []).push(e));
+    for (const es of Object.values(by)) { const s = 24 + Math.sqrt(es.length) * 7; L.marker([es[0].place_lat, es[0].place_lon], { title: es[0].place, zIndexOffset: es.length * 100, icon: L.divIcon({ className: 'map-count', html: `<span>${es.length}</span>`, iconSize: [s, s] }) }).bindPopup(`<strong>${esc(es[0].place)}</strong><ul>${es.map((e) => `<li>${esc(nm(e.sayer_id))} on ${esc(on(e.recipient_id))}</li>`).join('')}</ul>`, { maxHeight: 240 }).addTo(map); }
+  };
+  new IntersectionObserver((en, ob) => { if (!en.some((e) => e.isIntersecting)) return; ob.disconnect(); const go = (n = 0) => window.loadLeaflet ? window.loadLeaflet().then(build).catch(() => (mapEl.innerHTML = '<p style="padding:20px">The map could not load. Places are listed in the record below.</p>')) : n < 50 && setTimeout(() => go(n + 1), 100); go(); }, { rootMargin: '200px' }).observe(mapEl);
+})();
+</script>
 </Layout>
