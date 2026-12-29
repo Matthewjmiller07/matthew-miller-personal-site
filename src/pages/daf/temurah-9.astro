@@ -1,0 +1,287 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/temurah-9.json';
+const seen = new Set();
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary' && !seen.has(l.work) && seen.add(l.work)).slice(0, 5);
+const sefaria = (r) => `https://www.sefaria.org/${encodeURIComponent(r.replace(/ /g, '_'))}`;
+---
+
+<Layout
+  title="Same Beast, Same Holiness? Daf Yomi Game for Temurah 9"
+  description="Temurah 9: tie swaps in the stockyard, then trim Rabbi Avin's tangled guilt-offering case the way Abaye does, changing the animal, its holiness, or both."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700;900&display=swap" />
+
+  <style is:global>
+    .sb { --ink:#eef4f1; --dim:#a9c2bb; --tag:#f2b544; --line:#3f6a63; --ok:#9fe3a1; --no:#ff9f8f; --olah:#ff8a4c; min-height:100vh; background:#10302d; }
+    .sb, .sb h1, .sb h2, .sb h3, .sb p, .sb li, .sb span, .sb div, .sb button, .sb b, .sb em, .sb label { color:var(--ink) !important; }
+    .sb .dim { color:var(--dim) !important; }
+    .sb a { color:var(--tag) !important; text-decoration:underline; text-underline-offset:3px; }
+    .sb .frank { font-family:'Frank Ruhl Libre',serif; }
+    .sb .he { font-family:'Frank Ruhl Libre',serif; direction:rtl; unicode-bidi:isolate; }
+    .sb .scene { scroll-margin-top:5rem; margin-top:2.25rem; padding-top:1.25rem; border-top:1px solid var(--line); line-height:1.7; }
+    .sb .card { margin-top:1rem; background:#183f3a; border:1px solid var(--line); border-radius:.6rem; padding:.9rem 1rem; }
+    .sb .opts { display:grid; gap:.5rem; margin-top:.7rem; }
+    .sb .opts.two { grid-template-columns:1fr 1fr; }
+    .sb .opt { border:1px solid var(--line); border-radius:.45rem; padding:.65rem .8rem; background:#1d4943; cursor:pointer; text-align:start; line-height:1.45; }
+    .sb .opt:hover:not(:disabled) { border-color:var(--tag); }
+    .sb .opt:disabled { cursor:default; opacity:.55; }
+    .sb .opt.ok { border:2px solid var(--ok); opacity:1; } .sb .opt.bad { border:2px dashed var(--no); }
+    .sb .btn { background:var(--tag); color:#10302d !important; border-radius:.45rem; padding:.6rem 1.2rem; margin-top:1rem; font-weight:700; cursor:pointer; display:block; }
+    .sb button:focus-visible, .sb a:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+    .sb .y { color:var(--ok) !important; font-weight:700; } .sb .n { color:var(--no) !important; font-weight:700; }
+    .sb .say { margin-top:.75rem; }
+    .sb svg.yard { width:100%; height:auto; margin-top:.5rem; background:#0c2623; border-radius:.5rem; }
+    .sb svg text { fill:var(--ink); font-size:13px; }
+    .sb .rope { stroke-width:4; fill:none; stroke-linecap:round; }
+    .sb .draw { stroke-dasharray:400; animation:sbdraw .7s ease both; }
+    @keyframes sbdraw { from { stroke-dashoffset:400; } to { stroke-dashoffset:0; } }
+    .sb .toggle { display:flex; gap:.7rem; align-items:flex-start; width:100%; }
+    .sb .toggle[aria-pressed="true"] { border:2px solid var(--tag); background:#2b5146; }
+    .sb .pen { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; margin-top:.8rem; }
+    .sb .beast { text-align:center; border:2px solid var(--line); border-radius:.6rem; padding:.6rem; background:#0c2623; transition:border-color .3s, background .3s; }
+    .sb .beast.changed { border-color:var(--tag); }
+    .sb .beast.olah { border-color:var(--olah); background:#3a2418; }
+    .sb .eartag { display:inline-block; background:var(--tag); color:#10302d !important; font-weight:900; border-radius:.2rem .2rem .7rem .7rem; padding:.1rem .7rem .35rem; }
+    .sb .stamp { display:inline-block; border:3px double var(--tag); border-radius:.4rem; padding:.1rem .9rem; transform:rotate(-7deg); font-size:2rem; font-weight:900; animation:sbstamp .35s ease both; }
+    @keyframes sbstamp { from { transform:scale(1.8) rotate(-7deg); opacity:0; } }
+    .sb .word { border-bottom:2px dotted var(--tag); cursor:pointer; padding:0 .15rem; }
+    @media (prefers-reduced-motion: reduce) { .sb * { animation:none !important; transition:none !important; } }
+  </style>
+
+  <main class="sb px-4 pt-24 pb-16">
+    <div class="max-w-2xl mx-auto">
+      <p class="text-sm"><a href="/daf">Daf Yomi games</a> <span class="dim">Temurah 9,</span> <span class="he dim">תמורה ט׳</span></p>
+      <h1 class="frank text-4xl sm:text-5xl font-black mt-2">Same beast, same holiness?</h1>
+      <p class="mt-3 leading-relaxed">Say “this one instead of that one” about a consecrated animal and both end up holy (Leviticus 27:10). Today you test which swaps take, how many ropes you may tie, and then take apart Rabbi Avin’s knotted case of a guilt offering, one event at a time.</p>
+      <div id="sb-stage" aria-live="polite"></div>
+
+      <section class="mt-12 pt-6 border-t border-[#3f6a63] leading-relaxed">
+        <h2 class="frank text-2xl font-bold">Learn the real daf</h2>
+        <p class="mt-2">The game shortens the give-and-take. Read <a href="https://www.sefaria.org/Temurah.9a" target="_blank" rel="noopener">Temurah 9a–9b on Sefaria</a> (the last question spills onto <a href="https://www.sefaria.org/Temurah.10a.1" target="_blank" rel="noopener">10a</a>), with its commentaries:</p>
+        <ul class="list-disc pl-5 mt-2">
+          {top.map((l) => <li><a href={sefaria(l.refs[0].ref)} target="_blank" rel="noopener">{l.work}</a></li>)}
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // @ts-nocheck
+    const stage = document.getElementById('sb-stage');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const link = (r) => `<span class="dim">(<a href="https://www.sefaria.org/Temurah.${r.replace(':', '.')}" target="_blank" rel="noopener">${r}</a>)</span>`;
+    const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+    let slips = 0;
+
+    const show = (node) => node.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' });
+    function scene(title, intro) {
+      const s = el('section', 'scene', `<h2 class="frank text-2xl font-bold">${title}</h2><p class="mt-2">${intro}</p>`);
+      stage.appendChild(s);
+      if (stage.children.length > 1) s.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+      return s;
+    }
+    function card(parent, html) { const c = el('div', 'card', html); parent.appendChild(c); return c; }
+    function next(parent, label, fn) {
+      const b = el('button', 'btn', label); b.type = 'button';
+      b.onclick = () => { b.remove(); fn(); };
+      parent.appendChild(b); show(b);
+    }
+    // multiple choice; wrong picks stay marked, the right one explains and moves on
+    function ask(parent, q, opts, right, why, done, cols) {
+      const c = card(parent, `<p>${q}</p>`);
+      const box = el('div', 'opts' + (cols ? ' two' : ''));
+      const say = el('p', 'say');
+      const order = opts.map((o, i) => i);
+      if (!cols) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      order.forEach((i) => {
+        const o = opts[i];
+        const b = el('button', 'opt', o); b.type = 'button';
+        b.onclick = () => {
+          if (i !== right) { slips++; b.classList.add('bad'); b.disabled = true; say.innerHTML = '<span class="n">Not that one.</span> Try again.'; return; }
+          [...box.children].forEach((x) => (x.disabled = true));
+          b.classList.add('ok');
+          say.innerHTML = `<span class="y">Yes.</span> ${why}`;
+          done();
+        };
+        box.appendChild(b);
+      });
+      c.append(box, say);
+    }
+    function series(parent, list, render, done) {
+      let i = 0;
+      const step = () => render(list[i], () => { i++; if (i < list.length) next(parent, 'Next', step); else done(); });
+      step();
+    }
+
+    /* ---------- 1. the gate ---------- */
+    function gate() {
+      const s = scene('1. At the gate', 'You’re the gatekeeper. Someone tries to substitute a non-holy animal for a holy one. Does the holiness take hold?');
+      const cases = [
+        ['An <b>ox</b> for a consecrated <b>sheep</b>.', 0, 'Flock and herd substitute for each other, both ways: “an animal for an animal” ' + link('9a:2') + '.'],
+        ['A <b>female goat</b> for a consecrated <b>ram</b>.', 0, 'Sheep for goats and males for females, in both directions ' + link('9a:4') + '.'],
+        ['A healthy animal for a holy one that was <b>consecrated whole and blemished later</b>.', 0, 'This is “good for bad” where it takes: its consecration came before its blemish ' + link('9a:5') + '.'],
+        ['A healthy animal for one that was <b>already blemished when consecrated</b>.', 1, 'Bad from the start makes no substitute ' + link('9a:5') + '.'],
+      ];
+      series(s, cases, ([q, a, why], done) => ask(s, q, ['It takes: both are holy', 'Nothing happens'], a, why, done, true), () =>
+        next(s, 'The verse says “good” twice', () => verse(s)));
+    }
+    function verse(s) {
+      card(s, '<p class="he text-xl leading-loose">לֹא יַחֲלִיפֶנּוּ וְלֹא יָמִיר אֹתוֹ טוֹב בְּרָע אוֹ רַע בְּטוֹב</p><p class="dim">He shall neither exchange it nor substitute it, good for bad or bad for good.</p><p class="mt-2">Rava says <em>both</em> “goods” are extra: it could have said “for bad, or bad for it.” One teaches about an animal that was good from the start. What does Rava learn from the other? ' + link('9a:7') + '</p>');
+      ask(s, 'Rava’s second lesson:', ['Swapping a good animal for a good one also earns lashes', 'A bird can be substituted', 'A blemished animal may be offered'], 0,
+        'Good for good is flogged too.', () =>
+          ask(s, 'Abaye: no verse needed. If improving the offering (good for bad) is flogged, surely an even trade is! What can Rava answer?',
+            ['Courts don’t punish based on an a fortiori inference', 'An even trade is worse than a bad one', 'The inference runs backwards'], 0,
+            'And Abaye replies that this isn’t really an inference: is a good animal any less of a substitute than a bad one? It’s inside the verse’s own words ' + link('9a:9') + '.',
+            () => next(s, 'Whose animal?', () => others(s))));
+    }
+    function others(s) {
+      ask(s, 'A baraita says “he shall not exchange it” covers substituting with <em>others’</em> consecrated animals. But how can you substitute for an animal that isn’t yours? ' + link('9a:10'),
+        ['Its owner announced: whoever wants to substitute for my animal may come and do it', 'The substituter consecrates someone else’s ordinary animal', 'Anyone may always substitute for anyone'], 0,
+        'Your own ordinary animal, their holy one, with the owner’s open invitation. You couldn’t consecrate someone else’s animal: like a house, it must be in your possession ' + link('9a:13') + '.',
+        () => next(s, 'Into the yard', yard));
+    }
+
+    /* ---------- 2. ropes ---------- */
+    function yard() {
+      const s = scene('2. How many ropes?', 'Each rope is a substitution. The Sages and Rabbi Shimon disagree about how many may be tied. For each rope in question, call it: does it <b>hold</b> or <b>snap</b>?');
+      const rounds = [
+        { who: 'The Sages', text: 'One ordinary animal for <b>two</b> holy ones.', h: 2, o: 1, a: 0, why: 'One for two, two for one, even one for a hundred ' + link('9a:14') + '.' },
+        { who: 'Rabbi Shimon', text: 'One ordinary animal for <b>two</b> holy ones.', h: 2, o: 1, a: 1, why: 'Only one for one. “It and its substitute”: as “it” is one, so is its substitute ' + link('9a:14') + '.' },
+        { who: 'Rabbi Shimon, as Reish Lakish reads him', text: 'He substituted once. Later he substitutes a <b>second</b> ordinary animal for the <b>same</b> holy one.', h: 1, o: 2, a: 0, why: 'It holds. Where did the first holiness go? The animal is as holy as before, so it can do it again ' + link('9a:19') + '.' },
+        { who: 'Rabbi Shimon, as Rabbi Yoḥanan reads him', text: 'He substituted once. Later he substitutes a <b>second</b> ordinary animal for the <b>same</b> holy one.', h: 1, o: 2, a: 1, why: 'It snaps. Just as you can’t substitute two for one, you can’t substitute and then substitute again ' + link('9a:19') + '. Each reading has a baraita behind it ' + link('9a:20') + '.' },
+      ];
+      series(s, rounds, (r, done) => {
+        const c = card(s, `<p><b>${r.who}</b></p><p>${r.text}</p>`);
+        const ys = (n) => (n === 1 ? [70] : [35, 105]);
+        const holy = ys(r.h), plain = ys(r.o);
+        const ends = [0, 1].map((i) => [plain[r.o === 1 ? 0 : i], holy[r.h === 1 ? 0 : i]]);
+        const dot = (x, y, fill, label) => `<circle cx="${x}" cy="${y}" r="17" fill="${fill}"/><text x="${x}" y="${y + 31}" text-anchor="middle">${label}</text>`;
+        c.insertAdjacentHTML('beforeend', `<svg class="yard" viewBox="0 0 320 150" role="img" aria-label="${r.o} ordinary and ${r.h} holy animals; the second rope is in question">
+          <path class="rope" stroke="#f2b544" d="M70 ${ends[0][0]} L250 ${ends[0][1]}"/>
+          <path class="rope q" stroke="#a9c2bb" stroke-dasharray="7 9" d="M70 ${ends[1][0]} L250 ${ends[1][1]}"/>
+          ${plain.map((y) => dot(55, y, '#7d9690', 'ordinary')).join('')}${holy.map((y) => dot(265, y, '#f2b544', 'holy')).join('')}</svg>`);
+        const rope = c.querySelector('.q');
+        ask(c, 'The dashed rope:', ['Holds', 'Snaps'], r.a, r.why, () => {
+          rope.removeAttribute('stroke-dasharray');
+          if (r.a === 0) { rope.setAttribute('stroke', '#9fe3a1'); rope.classList.add('draw'); }
+          else {
+            const [y1, y2] = ends[1];
+            rope.setAttribute('stroke', '#ff9f8f');
+            rope.setAttribute('d', `M70 ${y1} L140 ${(y1 + y2) / 2 + 16} M180 ${(y1 + y2) / 2 + 18} L250 ${y2}`);
+          }
+          done();
+        }, true);
+      }, () => next(s, 'One more from Rabbi Shimon', () =>
+        ask(s, 'The Sages learn their view from <span class="he">בְּהֵמָה בִּבְהֵמָה</span>, and cite Jonah’s <span class="he">וּבְהֵמָה רַבָּה</span> to show “behema” can mean many animals. How does Rabbi Shimon answer? ' + link('9a:16'),
+          ['Many can be called “behema rabba”, but never just “behema”', 'Jonah isn’t part of the Torah, so it can’t be cited', '“Behema” in Jonah means a single ox'], 0,
+          'And why does he cite this phrase when the mishna gave him “it”? He first argued from “it”; seeing the Sages argue from “an animal for an animal,” he told them: you can get my view from there too ' + link('9a:18') + '.',
+          () => next(s, 'Rabbi Avin has a question', avin))));
+    }
+
+    /* ---------- 3. trim the case ---------- */
+    function builder(s, target, onDone) {
+      const c = card(s, `<p>${target.text}</p>`);
+      const st = { b: false, o: false };
+      const mk = (k, label) => {
+        const b = el('button', 'opt toggle', `<span class="mark" aria-hidden="true">☐</span><span>${label}</span>`);
+        b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+        b.onclick = () => { st[k] = !st[k]; b.setAttribute('aria-pressed', st[k]); b.querySelector('.mark').textContent = st[k] ? '☑' : '☐'; say.innerHTML = ''; draw(); };
+        return b;
+      };
+      const box = el('div', 'opts');
+      const given = el('p', 'dim', 'Always: he set aside animal A as a guilt offering (<span class="he">אָשָׁם</span>) and made one substitution on it.');
+      const t1 = mk('b', 'A gets a blemish, and he redeems it, moving its holiness onto animal B');
+      const t2 = mk('o', 'The animal holding the holiness is lost, he atones with a different guilt offering, then it turns up and is assigned to be a burnt offering (<span class="he">עוֹלָה</span>)');
+      box.append(t1, t2);
+      const pen = el('div', 'pen');
+      const bodyEl = el('div', 'beast'), holyEl = el('div', 'beast');
+      pen.append(bodyEl, holyEl);
+      const check = el('button', 'btn', 'Ask this question'); check.type = 'button';
+      const say = el('p', 'say');
+      function draw() {
+        bodyEl.className = 'beast' + (st.b ? ' changed' : '');
+        bodyEl.innerHTML = `<p class="dim">Which animal?</p><p><span class="eartag">${st.b ? 'B' : 'A'}</span></p><p>${st.b ? 'a different body' : 'the same body'}</p>`;
+        holyEl.className = 'beast' + (st.o ? ' olah' : '');
+        holyEl.innerHTML = `<p class="dim">Which holiness?</p><p class="he text-2xl">${st.o ? 'עוֹלָה' : 'אָשָׁם'}</p><p>${st.o ? 'a different holiness' : 'the same holiness'}</p>`;
+      }
+      check.onclick = () => {
+        if (st.b !== target.b || st.o !== target.o) {
+          slips++;
+          const wrong = [st.b !== target.b ? 'the animal' : '', st.o !== target.o ? 'the holiness' : ''].filter(Boolean).join(' and ');
+          say.innerHTML = `<span class="n">Not this case.</span> Check ${wrong}.`;
+          return;
+        }
+        [t1, t2, check].forEach((x) => (x.disabled = true));
+        check.remove();
+        say.innerHTML = `<span class="y">That’s the case.</span> ${target.why}`;
+        onDone();
+      };
+      draw();
+      c.append(given, box, pen, check, say);
+    }
+    function avin() {
+      const s = scene('3. Trim the case', 'Take the view that you <b>can’t substitute twice</b> (Rabbi Yoḥanan’s Rabbi Shimon). Rabbi Avin asks about a guilt offering after a long chain of events: may its owner substitute on it now? Turn events on and off to build each case.');
+      const list = [
+        { b: true, o: true, text: '<b>Rabbi Avin’s case:</b> the question is about an animal that is both a <em>different body</em> and a <em>different holiness</em> from the one he first substituted on. ' + link('9b:1'), why: 'Both changed. Now Abaye objects: what is he really asking? ' + link('9b:2') },
+        { b: true, o: false, text: '<b>Abaye:</b> if the puzzle is <em>two bodies, one holiness</em>, ask something simpler. Build it.', why: 'No need for him to atone elsewhere or for any burnt offering ' + link('9b:2') + '.' },
+        { b: false, o: true, text: '<b>Abaye:</b> and if the puzzle is <em>one body, two holinesses</em>? Build that.', why: 'No need for a blemish: just lost, atoned for elsewhere, found ' + link('9b:3') + '.' },
+      ];
+      series(s, list, (t, done) => builder(s, t, done), () => next(s, 'So why ask the long one?', () =>
+        ask(s, 'Why did Rabbi Avin ask the doubled case?',
+          ['He asks one through the other: even if a new body alone rules it out, what if the holiness changed too?', 'He forgot the simpler cases exist', 'Only the doubled case can happen in real life'], 0,
+          '“If you say two bodies with one holiness can’t, because that holiness already had its one substitution, what about two bodies and two holinesses?” ' + link('9b:4'),
+          () => teiku(s, () => next(s, 'The other version', () => other(s))))));
+    }
+    function teiku(s, then) {
+      const c = card(s, '<p class="text-center"><span class="stamp he">תֵּיקוּ</span></p><p class="text-center dim">Let it stand. The Gemara leaves it unresolved.</p>');
+      show(c); then();
+    }
+    function other(s) {
+      card(s, '<p><b>Another version</b> ' + link('9b:5') + ': Rabbi Avin asks in two rungs. First: A was blemished and redeemed onto B. May he substitute on B? Then, “if you say” not, because B holds the same holiness…</p>');
+      builder(s, { b: false, o: true, text: '…build the <b>second rung</b>, the case he moves on to. ' + link('9b:9'), why: 'Same body, new holiness. Does “no substituting twice” mean the same body <em>with</em> the same holiness, or does the body alone block it? ' + link('9b:10') }, () => teiku(s, () => next(s, 'Now the money', fifth)));
+    }
+
+    /* ---------- 4. the fifth ---------- */
+    function fifth() {
+      const s = scene('4. The added fifth', 'When an offering gets a blemish it can be redeemed. Rabbi Yehoshua ben Levi: redeeming what was <b>first</b> consecrated costs its value plus a fifth; redeeming the <b>second</b>, which only inherited the holiness, costs the value alone ' + link('9b:11') + '.');
+      const list = [
+        ['He consecrated A himself. A is blemished and he redeems it.', 0, 'First consecration: add the fifth.'],
+        ['B received A’s holiness at that redemption. Now B is blemished and he redeems B.', 1, 'Second-hand holiness: no fifth, per Rabbi Yehoshua ben Levi.'],
+      ];
+      series(s, list, ([q, a, why], done) => ask(s, q, ['Value + a fifth', 'Value only'], a, why, done, true), () => next(s, 'Where’s that from?', () => word(s)));
+    }
+    function word(s) {
+      const c = card(s, '<p>Rav Pappa: tap the word in Leviticus 27:15 that limits the fifth. ' + link('9b:12') + '</p>');
+      const p = el('p', 'he text-2xl leading-loose mt-2');
+      const say = el('p', 'say');
+      'וְאִם הַמַּקְדִּישׁ יִגְאַל אֶת בֵּיתוֹ וְיָסַף חֲמִישִׁית'.split(' ').forEach((w, i) => {
+        const b = el('button', 'word', w); b.type = 'button';
+        b.onclick = () => {
+          if (i !== 1) { slips++; say.innerHTML = '<span class="n">Not that word.</span> Who is doing the redeeming?'; return; }
+          [...p.querySelectorAll('button')].forEach((x) => (x.disabled = true));
+          b.style.background = '#f2b544'; b.style.setProperty('color', '#10302d', 'important');
+          say.innerHTML = '<span class="y">Yes: “the one who consecrated.”</span> <span class="he">מַקְדִּישׁ, וְלֹא הַמַּתְפִּיס</span>: the one who consecrates, not the one who passes holiness along from something else.';
+          next(s, 'Rabbi Avin again', () => last(s));
+        };
+        p.append(b, ' ');
+      });
+      p.dir = 'rtl';
+      c.append(p, say);
+    }
+    function last(s) {
+      builder(s, { b: true, o: true, text: 'Rabbi Avin now asks about the fifth: A was blemished and redeemed <em>with</em> a fifth, B was lost, he atoned elsewhere, B turned up as a burnt offering and <b>then got blemished</b>. Build the animal he’s asking about. ' + link('9b:13'), why: '“If you say” a new body with the same holiness pays no fifth, since that holiness already had one added, then what of a new body with a new holiness? Maybe it counts as its own first consecration ' + link('9b:16') + '.' },
+        () => teiku(s, () => next(s, 'And in the other version?', () =>
+          ask(s, 'The other version asks about B right after A’s redemption: same holiness, different body. What is the argument that he <em>does</em> add a fifth on B? ' + link('9b:19'),
+            ['It’s another body, so perhaps it counts as directly consecrated', 'Every redemption adds a fifth, with no exceptions', 'B is worth more than A'], 0,
+            'The other side: perhaps anything holding that same holiness adds no second fifth. That half of the sentence is over the page ' + link('10a:1') + '.', () => next(s, 'Close the yard', end)))));
+    }
+    function end() {
+      const s = scene('The yard is closed', slips === 0 ? 'Not one slip. Abaye would let you trim his cases.' : `You finished with ${slips} slip${slips === 1 ? '' : 's'}. Rabbi Avin’s questions are still standing, so you’re in good company.`);
+      next(s, 'Play again', () => { stage.innerHTML = ''; slips = 0; gate(); stage.scrollIntoView(); });
+    }
+
+    gate();
+  </script>
+</Layout>
