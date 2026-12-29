@@ -46,7 +46,7 @@ const SEEN: Record<string, Record<number, Found>> = {
   'Eliezer Yafe': { 6: { x: 430.6, z: 213.2, yaw: -174, pitch: 1, label: 'Eliezer Yafe 6', note: 'Number 6 was pulled down in 2025 and is a building site now, as the board by gate 1 says. The Religious Council lists Or Shalom, Toldot Yitzchak and the community kollel here.' } },
   Arlosoroff: { 4: { x: 774.3, z: 519.8, yaw: 100, pitch: 9, label: 'Arlozorov 4' }, 6: { x: 769.7, z: 538.3, yaw: 74, pitch: 12, label: 'Arlozorov 6' }, 7: { x: 767.1, z: 543.4, yaw: -46.5, pitch: 8, label: 'Arlozorov 7, Beit Knesset Pa"i' }, 8: { x: 760.6, z: 571.0, yaw: 80, pitch: 10, label: 'Arlozorov 8' }, 9: { x: 765.1, z: 545.3, yaw: -106, pitch: 9, label: 'Arlozorov 9' }, 13: { x: 757.5, z: 572.8, yaw: -106, pitch: 8, label: 'Arlozorov 13' } },
   HaSaifan: { 10: { x: -2072.3, z: -850.5, yaw: -92, pitch: 9, label: 'HaSayfan 10, the Edmond J. Safra Synagogue' } },
-  Ahuza: { 147: { x: 62.9, z: 314.2, yaw: 158, pitch: 11.5, label: 'Ahuza 147, Yad LaBanim' } },
+  Ahuza: { 147: { x: 62.9, z: 314.2, yaw: 158, pitch: 11.5, label: 'Ahuza 147, Yad LaBanim' }, 198: { x: -473, z: 108.4, yaw: -31, pitch: 8, label: 'Ahuza 198', note: 'The Religious Council lists the community kollel (KLR) at 198. No street photo shows its sign, so its door is not marked here.' } },
 };
 /** Places people look for by name. Gan Mor is where Matthew says it is; no sign in the photographs names it. */
 const PLACES: [RegExp, Found][] = [
@@ -58,6 +58,7 @@ const PLACES: [RegExp, Found][] = [
   [/^(or shalom|toldot (yitzchak|yitzhak|itzhak)|(בית כנסת |בית הכנסת )?(אור שלום|תולדות יצחק))$/, SEEN['Eliezer Yafe'][6]],
   [/^(pa['’"]?i|pai|(בית כנסת |בית הכנסת )?פא["״]?י)$/, SEEN.Arlosoroff[7]],
   [/^((the )?(edmond (j )?)?safra( synagogue| shul)?|achvat re ?im|(קהילת |בית כנסת |בית הכנסת )?(אחוות רעים|(אדמון |אדמונד )?ספרא)( אדמון ספרא| אדמונד ספרא)?)$/, { ...SEEN.HaSaifan[10], label: 'Achvat Re’im, Edmond J. Safra Synagogue' }],
+  [/^(klr|(the )?community kollel|((בית כנסת |בית הכנסת )?ה?כולל ה?קהילתי))$/, { ...SEEN.Ahuza[198], label: 'KLR, Ahuza 198' }],
 ];
 const TERRACES: Found = { x: -745.6, z: 369, yaw: 165.2, pitch: 4, label: 'Bilu 47 and 49', note: 'Bilu 47 and 49 share this lane.' };
 
