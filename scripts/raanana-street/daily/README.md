@@ -1,7 +1,8 @@
 # Ra'anana, yom yom
 
 Every night one stretch of `/raanana/street` is brought closer to the real place, from street photos.
-`queue.json` is the order of work, set by Matthew: Herzl 66 (with the walk down Bilu past Bilu school), Har Sinai 11, the
+`queue.json` is the order of work, set by Matthew: Herzl 66 (with the walk down Bilu past Bilu school), Har Sinai 11, then
+(added 29 December) KLR at Ahuza 198, Moriah and Lechu Neranena, then the rest of the
 Religious Council's list of synagogues (mdrn.org.il/directory-synagogues, read 23 December 2026), then restaurants and cafes
 (OpenStreetMap, neighbours grouped), and after that the rest of the city.
 
