@@ -27,6 +27,7 @@ export const VIEWS: View[] = [
   { id: 'mizrachi', name: 'HaPoel HaMizrachi', he: 'הפועל המזרחי', x: 172.4, z: 446.05, y: 1.61, yaw: 72.3, pitch: -13.2, fov: 88, photo: { ...M('1741270796504001', 'mizrachi', 'August 2025'), crop: .8, by: 'jaffstar on Mapillary' } },
   { id: 'yafe', name: 'Eliezer Yafe', he: 'אליעזר יפה', x: 435.2, z: 195.2, y: 1.45, yaw: -189.4, pitch: -.7, fov: 54, photo: M('1476156240648156', 'yafe', 'December 2026') },
   { id: 'arlo', name: 'Arlozorov 7', he: 'ארלוזורוב 7, פא"י', x: 766.3, z: 549.1, y: 1.4, yaw: -16.2, pitch: 11.1, fov: 35, photo: { ...M('1351923403369825', 'arlozorov', 'February 2026'), ar: 1.6, crop: 1 } },
+  { id: 'safra', name: 'Achvat Re’im, Safra', he: 'אחוות רעים, ספרא', x: -2072.1, z: -849.8, y: 2.07, yaw: -90.0, pitch: 10.0, fov: 52.1, photo: { src: '/raanana/street/photos/safra.webp', ar: 1.6, crop: 1, by: 'trigSkarim on Mapillary', license: 'CC BY-SA 4.0', href: 'https://www.mapillary.com/app/?pKey=2688379664688387', date: 'February 2025' } },
   { id: 'borochov', name: 'Borochov', he: 'בורוכוב', x: 661.9, z: -189.5, y: 1.5, yaw: 172, pitch: 2, fov: 53.5, photo: M('1037617245528570', 'borochov', 'July 2026') },
   { id: 'villas', name: 'Yesod HaMa’ala', he: 'יסוד המעלה', x: -2079, z: 762, yaw: -14, pitch: 3 },
   { id: 'flats', name: 'Busel', he: 'בוסל', x: -2596, z: 1577, yaw: -21, pitch: 6 },
