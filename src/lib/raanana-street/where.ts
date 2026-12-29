@@ -45,6 +45,7 @@ const SEEN: Record<string, Record<number, Found>> = {
   Brandeis: { 18: { x: 171.8, z: 446, yaw: 76, pitch: 1, label: 'Brandeis 18, HaPoel HaMizrachi' } },
   'Eliezer Yafe': { 6: { x: 430.6, z: 213.2, yaw: -174, pitch: 1, label: 'Eliezer Yafe 6', note: 'Number 6 was pulled down in 2025 and is a building site now, as the board by gate 1 says. The Religious Council lists Or Shalom, Toldot Yitzchak and the community kollel here.' } },
   Arlosoroff: { 4: { x: 774.3, z: 519.8, yaw: 100, pitch: 9, label: 'Arlozorov 4' }, 6: { x: 769.7, z: 538.3, yaw: 74, pitch: 12, label: 'Arlozorov 6' }, 7: { x: 767.1, z: 543.4, yaw: -46.5, pitch: 8, label: 'Arlozorov 7, Beit Knesset Pa"i' }, 8: { x: 760.6, z: 571.0, yaw: 80, pitch: 10, label: 'Arlozorov 8' }, 9: { x: 765.1, z: 545.3, yaw: -106, pitch: 9, label: 'Arlozorov 9' }, 13: { x: 757.5, z: 572.8, yaw: -106, pitch: 8, label: 'Arlozorov 13' } },
+  HaSaifan: { 10: { x: -2072.3, z: -850.5, yaw: -92, pitch: 9, label: 'HaSayfan 10, the Edmond J. Safra Synagogue' } },
   Ahuza: { 147: { x: 62.9, z: 314.2, yaw: 158, pitch: 11.5, label: 'Ahuza 147, Yad LaBanim' } },
 };
 /** Places people look for by name. Gan Mor is where Matthew says it is; no sign in the photographs names it. */
@@ -56,6 +57,7 @@ const PLACES: [RegExp, Found][] = [
   [/^(ha ?poel ha ?mizrac?hi|(בית כנסת |בית הכנסת )?הפועל המזרחי)$/, { ...SEEN.Brandeis[18], label: 'HaPoel HaMizrachi' }],
   [/^(or shalom|toldot (yitzchak|yitzhak|itzhak)|(בית כנסת |בית הכנסת )?(אור שלום|תולדות יצחק))$/, SEEN['Eliezer Yafe'][6]],
   [/^(pa['’"]?i|pai|(בית כנסת |בית הכנסת )?פא["״]?י)$/, SEEN.Arlosoroff[7]],
+  [/^((the )?(edmond (j )?)?safra( synagogue| shul)?|achvat re ?im|(קהילת |בית כנסת |בית הכנסת )?(אחוות רעים|(אדמון |אדמונד )?ספרא)( אדמון ספרא| אדמונד ספרא)?)$/, { ...SEEN.HaSaifan[10], label: 'Achvat Re’im, Edmond J. Safra Synagogue' }],
 ];
 const TERRACES: Found = { x: -745.6, z: 369, yaw: 165.2, pitch: 4, label: 'Bilu 47 and 49', note: 'Bilu 47 and 49 share this lane.' };
 
@@ -73,7 +75,7 @@ export class Finder {
     for (const [n, ps] of same) { let best = -1; for (const a of ps) { let sum = a.L * .01; for (const b of ps) if (Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) < 10000) sum += b.L; if (sum > best) { best = sum; this.names.set(n, a.p); } } }
     this.keys = [...this.names.keys()].map((n) => [plain(n).replace(FILLER, ' ').replace(/\s+/g, ' ').trim() || plain(n), n]);
   }
-  name(q: string): string | null { const k = plain(q).replace(/\b(ibn )?g[ae]?virol\b/, 'ibn gabirol').replace(/\barlo[sz]orof?[fv]\b/, 'arlosoroff'); if (!k) return null; return (this.keys.find(([a]) => a === k) ?? this.keys.find(([a]) => a.startsWith(k)) ?? (k.length > 2 ? this.keys.find(([a]) => a.includes(k)) : undefined))?.[1] ?? null; }
+  name(q: string): string | null { const k = plain(q).replace(/\bha ?s[ae][iy]?f[ae]n\b/, 'hasaifan').replace(/\b(ibn )?g[ae]?virol\b/, 'ibn gabirol').replace(/\barlo[sz]orof?[fv]\b/, 'arlosoroff'); if (!k) return null; return (this.keys.find(([a]) => a === k) ?? this.keys.find(([a]) => a.startsWith(k)) ?? (k.length > 2 ? this.keys.find(([a]) => a.includes(k)) : undefined))?.[1] ?? null; }
   /** Standing in the road, looking along it. */
   street(name: string): Found { const p = this.names.get(name)!, k = Math.max(0, Math.floor(p.length / 4) * 2 - 2), dx = p[k + 2] - p[k], dz = p[k + 3] - p[k + 1]; return { x: (p[k] + p[k + 2]) / 20, z: (p[k + 1] + p[k + 3]) / 20, yaw: Math.atan2(-dx, -dz) / R, pitch: 3, label: name }; }
   /** "20 Moshe Dayan", "משה דיין 20", "Ahuza" … or null if there is no such street. */
