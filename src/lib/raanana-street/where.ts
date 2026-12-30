@@ -47,7 +47,7 @@ const SEEN: Record<string, Record<number, Found>> = {
   Arlosoroff: { 4: { x: 774.3, z: 519.8, yaw: 100, pitch: 9, label: 'Arlozorov 4' }, 6: { x: 769.7, z: 538.3, yaw: 74, pitch: 12, label: 'Arlozorov 6' }, 7: { x: 767.1, z: 543.4, yaw: -46.5, pitch: 8, label: 'Arlozorov 7, Beit Knesset Pa"i' }, 8: { x: 760.6, z: 571.0, yaw: 80, pitch: 10, label: 'Arlozorov 8' }, 9: { x: 765.1, z: 545.3, yaw: -106, pitch: 9, label: 'Arlozorov 9' }, 13: { x: 757.5, z: 572.8, yaw: -106, pitch: 8, label: 'Arlozorov 13' } },
   'HaGdud HaIvri': { 8: { x: -475.5, z: -38.3, yaw: -83.8, pitch: 4, label: 'HaGdud HaIvri 8' }, 14: { x: -453.0, z: -123.3, yaw: -77.1, pitch: 8, label: 'HaGdud HaIvri 14' }, 16: { x: -443.7, z: -158.1, yaw: -77.1, pitch: 8, label: 'HaGdud HaIvri 16' }, 20: { x: -424.4, z: -229.6, yaw: -61.7, pitch: 12, label: 'HaGdud HaIvri 20', note: 'No photo shows the plate. The building permits pair 20 with 22, and 24 is the white tower after them, so 20 should be this corner block.' }, 22: { x: -417.7, z: -258.8, yaw: -91.2, pitch: 9, label: 'HaGdud HaIvri 22', note: 'No photo shows the plate. The new blocks come in pairs, one on the street and one behind, and the permits pair 20 with 22, so 22 should be the one set back here, past HaHayil and in from the car park.' }, 24: { x: -419.1, z: -261.3, yaw: -34.9, pitch: 10, label: 'HaGdud HaIvri 24', note: '24 is the white tower at the end of the street, past HaHayil.' } },
   HaSaifan: { 10: { x: -2072.3, z: -850.5, yaw: -92, pitch: 9, label: 'HaSayfan 10, the Edmond J. Safra Synagogue' } },
-  Ahuza: { 147: { x: 62.9, z: 314.2, yaw: 158, pitch: 11.5, label: 'Ahuza 147, Yad LaBanim' }, 198: { x: -473, z: 108.4, yaw: -31, pitch: 8, label: 'Ahuza 198', note: 'The Religious Council lists the community kollel (KLR) at 198. No street photo shows its sign, so its door is not marked here.' } },
+  Ahuza: { 147: { x: 62.9, z: 314.2, yaw: 158, pitch: 11.5, label: 'Ahuza 147, Yad LaBanim' }, 184: { x: -347.7, z: 147, yaw: -14.6, pitch: 6, label: 'Ahuza 184', note: 'The street sign on the corner starts at 184, so this is the building it stands by.' }, 186: { x: -379.6, z: 138.6, yaw: -12, pitch: 7, label: 'Ahuza 186, Moriah' }, 198: { x: -473, z: 108.4, yaw: -31, pitch: 8, label: 'Ahuza 198', note: 'The Religious Council lists the community kollel (KLR) at 198. No street photo shows its sign, so its door is not marked here.' } },
 };
 /** Places people look for by name. Gan Mor is where Matthew says it is; no sign in the photographs names it. */
 const PLACES: [RegExp, Found][] = [
@@ -60,6 +60,7 @@ const PLACES: [RegExp, Found][] = [
   [/^(pa['’"]?i|pai|(בית כנסת |בית הכנסת )?פא["״]?י)$/, SEEN.Arlosoroff[7]],
   [/^((the )?(edmond (j )?)?safra( synagogue| shul)?|achvat re ?im|(קהילת |בית כנסת |בית הכנסת )?(אחוות רעים|(אדמון |אדמונד )?ספרא)( אדמון ספרא| אדמונד ספרא)?)$/, { ...SEEN.HaSaifan[10], label: 'Achvat Re’im, Edmond J. Safra Synagogue' }],
   [/^(klr|(the )?community kollel|((בית כנסת |בית הכנסת )?ה?כולל ה?קהילתי))$/, { ...SEEN.Ahuza[198], label: 'KLR, Ahuza 198' }],
+  [/^((beit k?nesset |shul )?moria?h?( synagogue| shul)?|(בית כנסת |בית הכנסת )?מוריה)$/, { ...SEEN.Ahuza[186], label: 'Moriah, Ahuza 186' }],
 ];
 const TERRACES: Found = { x: -745.6, z: 369, yaw: 165.2, pitch: 4, label: 'Bilu 47 and 49', note: 'Bilu 47 and 49 share this lane.' };
 
