@@ -1,0 +1,326 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/temurah-10.json';
+const seen = new Set();
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary' && !seen.has(l.work) && seen.add(l.work)).slice(0, 5);
+const sefaria = (r) => `https://www.sefaria.org/${encodeURIComponent(r.replace(/ /g, '_'))}`;
+---
+
+<Layout
+  title="The Lamb Inside: Daf Yomi Game for Temurah 10"
+  description="Temurah 10: light up exactly the part of the sheep that turns holy, then sit in Rabbi Zeira's seat and answer Rabbi Yirmeya's objections about consecrating an unborn lamb."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Frank+Ruhl+Libre:wght@500;700;900&display=swap" />
+
+  <style is:global>
+    .li { --wool:#ece7da; --dim:#a9b8cb; --light:#ffe08a; --rail:#48607f; --stall:#263a55; --no:#ffab98; min-height:100vh; background:#1b2b42; font-family:'Assistant',sans-serif; font-size:1.06rem; }
+    .li, .li h1, .li h2, .li p, .li li, .li span, .li div, .li button, .li b, .li em { color:var(--wool) !important; }
+    .li .dim { color:var(--dim) !important; }
+    .li a { color:var(--light) !important; text-decoration:underline; text-underline-offset:3px; }
+    .li h1, .li h2 { font-family:'Frank Ruhl Libre',serif; }
+    .li .he { font-family:'Frank Ruhl Libre',serif; direction:rtl; unicode-bidi:isolate; }
+    .li .scene { scroll-margin-top:5rem; margin-top:3rem; line-height:1.65; }
+    .li .step { margin-top:1.4rem; padding-top:1.1rem; border-top:3px solid var(--rail); }
+    .li .opts { display:grid; gap:.5rem; margin-top:.7rem; }
+    .li .opt { border:1px solid var(--rail); border-radius:.3rem; padding:.65rem .85rem; background:var(--stall); cursor:pointer; text-align:start; line-height:1.4; }
+    .li .opt:hover:not(:disabled) { border-color:var(--light); }
+    .li .opt:disabled { cursor:default; opacity:.55; }
+    .li .opt.ok { border:2px solid var(--light); opacity:1; }
+    .li .opt.bad { border:2px dashed var(--no); }
+    .li .btn { display:block; margin-top:1rem; background:var(--light); color:#1b2b42 !important; border-radius:.3rem; padding:.65rem 1.2rem; font-weight:700; cursor:pointer; }
+    .li button:focus-visible, .li a:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+    .li .y { color:var(--light) !important; font-weight:700; }
+    .li .n { color:var(--no) !important; font-weight:700; }
+    .li .say { margin-top:.75rem; min-height:1.6rem; }
+    .li .spoken { font-family:'Frank Ruhl Libre',serif; font-size:1.45rem; line-height:1.35; margin-top:.25rem; }
+    /* the barn */
+    .li svg.barn { display:block; width:100%; height:auto; margin-top:.8rem; background:#101c2e; border-radius:.3rem; }
+    .li svg text { fill:var(--dim); font-size:12px; font-family:'Assistant',sans-serif; }
+    .li .part { fill:#5d6f88; stroke:#101c2e; stroke-width:2; transition:fill .6s; }
+    .li .part.line { fill:none; stroke:#5d6f88; transition:stroke .6s; }
+    .li .womb { fill:#1b2b42; stroke:#8fa1ba; stroke-width:1.5; stroke-dasharray:3 4; }
+    .li g.pick { cursor:pointer; }
+    .li g.on .part { fill:#b89c55; } .li g.on .part.line { stroke:#b89c55; }
+    .li g.lit .part { fill:var(--light); } .li g.lit .part.line { stroke:var(--light); }
+    .li g.lit { filter:drop-shadow(0 0 7px rgba(255,224,138,.65)); }
+    .li g.sputter { animation:lisputter 1s steps(1) both; }
+    @keyframes lisputter { 0%,30%,55% { filter:brightness(2.1); } 15%,45%,70%,100% { filter:none; } }
+    .li .chips { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.8rem; }
+    .li .chip { border:2px solid var(--rail); border-radius:2rem; padding:.45rem 1rem; cursor:pointer; }
+    .li .chip[aria-pressed="true"] { background:var(--light); border-color:var(--light); color:#1b2b42 !important; font-weight:700; }
+    .li .chip:disabled { cursor:default; }
+    /* two owners */
+    .li .two { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; margin-top:1rem; }
+    .li .owner { border-bottom:4px solid var(--rail); background:#101c2e; padding:.8rem; min-height:9rem; }
+    .li .owner .got { margin-top:.5rem; background:var(--light); color:#1b2b42 !important; padding:.35rem .6rem; border-radius:.2rem; line-height:1.3; font-weight:600; }
+    /* the bench */
+    .li .bub { max-width:88%; padding:.7rem .95rem; margin-top:.8rem; background:var(--stall); border-radius:0 .9rem .9rem .9rem; }
+    .li .bub.me { margin-left:auto; background:#4a4a3a; border-radius:.9rem 0 .9rem .9rem; }
+    .li .tray { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-top:1rem; }
+    .li .verse button { border-bottom:2px dotted var(--light); cursor:pointer; padding:.1rem .15rem; text-align:start; }
+    @media (prefers-reduced-motion: reduce) { .li * { animation:none !important; transition:none !important; } }
+  </style>
+
+  <main class="li px-4 pt-24 pb-16">
+    <div class="max-w-2xl mx-auto">
+      <p><a href="/daf">Daf Yomi games</a> <span class="dim">Temurah 10,</span> <span class="he dim">תמורה י׳</span></p>
+      <h1 class="text-5xl sm:text-6xl font-black mt-2 leading-none">The lamb inside</h1>
+      <p class="mt-4 leading-relaxed">A man points at his sheep and says a few words. How much of the animal just became holy: a leg, the whole sheep, the lamb she’s carrying, or nothing at all?</p>
+      <div id="li-stage"></div>
+
+      <section class="mt-14 pt-6 leading-relaxed" style="border-top:3px solid #48607f">
+        <h2 class="text-2xl font-bold">Learn the real daf</h2>
+        <p class="mt-2">The game shortens the give-and-take. Read <a href="https://www.sefaria.org/Temurah.10a" target="_blank" rel="noopener">Temurah 10a–10b on Sefaria</a>, and the end of the argument on <a href="https://www.sefaria.org/Temurah.11a.1" target="_blank" rel="noopener">11a</a>, with its commentaries:</p>
+        <ul class="list-disc pl-5 mt-2">
+          {top.map((l) => <li><a href={sefaria(l.refs[0].ref)} target="_blank" rel="noopener">{l.work}</a></li>)}
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // @ts-nocheck
+    const stage = document.getElementById('li-stage');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const link = (r) => `<span class="dim">(<a href="https://www.sefaria.org/Temurah.${r.replace(':', '.')}" target="_blank" rel="noopener">${r}</a>)</span>`;
+    const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+    const button = (cls, html, fn) => { const b = el('button', cls, html); b.type = 'button'; b.onclick = fn; return b; };
+    const sayBox = () => { const p = el('p', 'say'); p.setAttribute('aria-live', 'polite'); return p; };
+    let slips = 0;
+
+    function scene(title, intro) {
+      const s = el('section', 'scene', `<h2 class="text-3xl font-bold">${title}</h2><p class="mt-2">${intro}</p>`);
+      const first = !stage.children.length;
+      stage.appendChild(s);
+      if (!first) s.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+      return s;
+    }
+    function step(parent, html) { const c = el('div', 'step', html); parent.appendChild(c); return c; }
+    function next(parent, label, fn) {
+      const b = button('btn', label, () => {
+        const before = parent.children.length;
+        b.remove(); fn();
+        const added = parent.children[before - 1];
+        if (added) added.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+      });
+      parent.appendChild(b);
+      b.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' });
+    }
+    function series(parent, list, render, done, label = 'Next') {
+      let i = 0;
+      const go = () => render(list[i], () => { i++; if (i < list.length) next(parent, label, go); else done(); });
+      go();
+    }
+    // the first option is always the right one; they are shuffled on screen
+    function ask(parent, q, opts, why, done) {
+      const c = step(parent, `<p>${q}</p>`);
+      const box = el('div', 'opts'), say = sayBox();
+      const order = opts.map((_, i) => i);
+      for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      order.forEach((i) => {
+        const b = button('opt', opts[i], () => {
+          if (i) { slips++; b.classList.add('bad'); b.disabled = true; say.innerHTML = '<span class="n">Not that one.</span> Try again.'; return; }
+          [...box.children].forEach((x) => (x.disabled = true));
+          b.classList.add('ok');
+          say.innerHTML = `<span class="y">Yes.</span> ${why}`;
+          done();
+        });
+        box.appendChild(b);
+      });
+      c.append(box, say);
+    }
+
+    /* ---------- the sheep ---------- */
+    // drawn in a 220 x 170 box, facing right
+    const body = `<ellipse class="part" cx="102" cy="78" rx="70" ry="44"/><rect class="part" x="118" y="108" width="13" height="50" rx="4"/><rect class="part" x="142" y="104" width="13" height="50" rx="4"/><path class="part" d="M160 52 q14 -28 34 -18 q22 12 14 27 q-10 12 -28 8 q-8 10 -20 5z"/><path class="part" d="M176 34 q-16 -2 -20 12 q12 4 22 -4z"/><circle cx="194" cy="46" r="2.6" fill="#101c2e"/>`;
+    const hind = `<path class="part" d="M36 88 q28 -10 34 18 l-8 22 l1 30 h-14 l-3 -30 q-14 -16 -10 -40z"/>`;
+    const unborn = `<ellipse class="womb" cx="108" cy="88" rx="31" ry="23"/><path class="part" d="M88 91 q2 -15 19 -14 q8 -9 18 -1 q4 7 -5 9 q0 14 -14 14 q-17 2 -18 -8z"/>`;
+    const sheep = (lamb) => `<g data-p="rest">${body}</g><g data-p="leg">${hind}</g>${lamb ? `<g data-p="lamb">${unborn}</g>` : ''}`;
+    const NAMES = { leg: 'Hind leg', rest: 'The rest of her', mother: 'The mother', lamb: 'The lamb inside' };
+
+    /* ---------- light the sheep ---------- */
+    function paint(parent, r, done) {
+      const c = step(parent, `<p><b>${r.who}</b></p><p class="spoken">“${r.said}”</p>`);
+      const lamb = r.parts.includes('lamb');
+      const svg = el('div', '', `<svg class="barn" viewBox="0 0 360 200" role="img" aria-label="${lamb ? 'A pregnant sheep' : 'A sheep'}${r.holy ? ', facing an animal that is already consecrated' : ''}">
+        <rect y="178" width="360" height="22" fill="#5a4a30"/>
+        <g transform="translate(${r.holy ? 4 : 70} 22)" class="main">${sheep(lamb)}</g>
+        ${r.holy ? `<g transform="translate(354 88) scale(-.55 .55)" class="other">${sheep(false)}</g><text x="296" y="76" text-anchor="middle">${r.holy === 'leg' ? 'its leg is the target' : 'consecrated'}</text>` : ''}</svg>`).firstChild;
+      if (r.holy) svg.querySelectorAll('.other g').forEach((g) => { if (r.holy === 'all' || g.dataset.p === 'leg') g.classList.add('lit'); else g.classList.add('on'); });
+      const groups = (p) => [...svg.querySelectorAll('.main > g')].filter((g) => g.dataset.p === p || (p === 'mother' && g.dataset.p !== 'lamb'));
+      const on = new Set();
+      const chips = el('div', 'chips'), say = sayBox();
+      const chip = {};
+      let over = false;
+      const flip = (p) => {
+        if (over) return;
+        on.has(p) ? on.delete(p) : on.add(p);
+        chip[p].setAttribute('aria-pressed', on.has(p));
+        groups(p).forEach((g) => g.classList.toggle('on', on.has(p)));
+        check.textContent = on.size ? 'Light what I marked' : 'Nothing becomes holy';
+        say.innerHTML = '';
+      };
+      r.parts.forEach((p) => {
+        chip[p] = button('chip', NAMES[p], () => flip(p));
+        chip[p].setAttribute('aria-pressed', 'false');
+        chips.appendChild(chip[p]);
+        groups(p).forEach((g) => { g.classList.add('pick'); g.addEventListener('click', () => flip(p)); });
+      });
+      const check = button('btn', 'Nothing becomes holy', () => {
+        const right = on.size === r.ans.length && r.ans.every((p) => on.has(p));
+        if (!right) { slips++; say.innerHTML = `<span class="n">Not according to him.</span> ${r.hint}`; return; }
+        over = true;
+        check.remove();
+        Object.values(chip).forEach((b) => (b.disabled = true));
+        r.parts.forEach((p) => groups(p).forEach((g) => g.classList.remove('on', 'pick')));
+        const seed = r.seed;
+        if (!r.ans.length) groups(seed).forEach((g) => g.classList.add('sputter'));
+        else {
+          groups(seed).forEach((g) => g.classList.add('lit'));
+          setTimeout(() => r.ans.forEach((p) => groups(p).forEach((g) => g.classList.add('lit'))), calm ? 0 : 800);
+        }
+        say.innerHTML = `<span class="y">${r.ans.length ? 'Lit.' : 'It stays dark.'}</span> ${r.why}`;
+        done();
+      });
+      c.append(svg, chips, check, say);
+    }
+
+    function legs() {
+      const s = scene('A leg, or all of her?', 'Mark every part that becomes holy, then light it. If nothing does, leave her dark. Watch who is speaking.');
+      series(s, [
+        { who: 'He consecrates a sheep, in the rule Rabbi Yosei quotes', said: 'The hind leg of this one is a burnt offering.', parts: ['leg', 'rest'], ans: ['leg', 'rest'], seed: 'leg', hint: 'In consecrating, Rabbi Yosei says, the holiness doesn’t stay where he pointed.', why: 'Name one leg and “all of her is a burnt offering” ' + link('10a:11') + '.' },
+        { who: 'Now a swap, according to the first opinion in the mishna', said: 'The leg of this one in place of that one.', holy: 'all', parts: ['leg', 'rest'], ans: [], seed: 'leg', hint: 'The mishna lists limbs among the things you can’t substitute for a whole animal.', why: 'Limbs and unborn lambs can’t be swapped for whole animals, nor whole animals for them ' + link('10a:10') + '.' },
+        { who: 'The same words, according to Rabbi Yosei', said: 'The leg of this one in place of that one.', holy: 'all', parts: ['leg', 'rest'], ans: ['leg', 'rest'], seed: 'leg', hint: 'He argues that a swap works like the first consecration you just lit.', why: 'If consecrating a leg takes in the whole animal, swapping a leg should too: all of her becomes the substitute ' + link('10a:11') + '.' },
+        { who: 'Still Rabbi Yosei', said: 'This whole sheep in place of that one’s leg.', holy: 'leg', parts: ['leg', 'rest'], ans: [], seed: 'rest', hint: 'His leniency runs one way only: limbs for whole animals.', why: '“But not whole ones for them.” Rashi: a single limb of a holy animal hasn’t the power to make a substitute ' + link('10a:11') + '.' },
+        { who: 'Back to the first opinion', said: 'The lamb inside this one in place of that one.', holy: 'all', parts: ['mother', 'lamb'], ans: [], seed: 'lamb', hint: 'The verse says “an animal for an animal.” Does an unborn lamb count as one yet?', why: 'Rashi explains: the Torah says “an animal for an animal,” and the unborn isn’t called an animal ' + link('10b:11') + '.' },
+      ], (r, d) => paint(s, r, d), () => next(s, 'What about consecrating the lamb itself?', lambs));
+    }
+
+    function lambs() {
+      const s = scene('Can an unborn lamb be holy?', 'Bar Padda says holiness doesn’t take hold on the unborn. Rabbi Yoḥanan says it does ' + link('10a:12') + '. Light only what becomes fit for the altar <em>itself</em>, not just worth money to it.');
+      series(s, [
+        { who: 'According to Rabbi Yoḥanan', said: 'What’s inside this one is a burnt offering.', parts: ['mother', 'lamb'], ans: ['lamb'], seed: 'lamb', hint: 'He consecrated what’s inside her, and nothing else.', why: 'Only the lamb. You may even shear the mother, though a baraita forbids working her, since that would wear down the lamb ' + link('10b:9') + '.' },
+        { who: 'The same words, according to bar Padda', said: 'What’s inside this one is a burnt offering.', parts: ['mother', 'lamb'], ans: [], seed: 'lamb', hint: 'He says the unborn can’t receive this holiness.', why: 'The lamb isn’t bound for the altar. Remember the money, though. It’s about to matter.' },
+        { who: 'According to Rabbi Yoḥanan', said: 'This pregnant one is a sin offering.', parts: ['mother', 'lamb'], ans: ['mother', 'lamb'], seed: 'mother', hint: 'He gave her, and everything inside her.', why: 'Once she gives birth he has two candidates: “If he wants, he atones with her; if he wants, he atones with her young” ' + link('10a:12') + '.' },
+        { who: 'Rabbi Yoḥanan, as another version understands him', said: 'She is consecrated, but not the lamb inside her.', parts: ['mother', 'lamb'], ans: ['mother'], seed: 'mother', hint: 'This version says that what he leaves out stays out.', why: '“If he left it out, it’s left out”: the unborn isn’t just its mother’s thigh ' + link('10b:3') + '.' },
+      ], (r, d) => paint(s, r, d), () => next(s, 'Did he need to say both?', () => both(s)));
+    }
+    function both(s) {
+      step(s, '<p>Rabbi Yoḥanan taught two cases: consecrating <b>the lamb alone</b>, and consecrating <b>a pregnant mother</b>. The Gemara says both are needed. Take one away and see what you’d get wrong.</p>');
+      ask(s, 'Erase the mother’s case. Knowing only that <b>the lamb alone</b> can be consecrated, what would you wrongly think? ' + link('10b:1'),
+        ['It works because he consecrated the lamb itself. If he only named the mother, the lamb isn’t included', 'It works only once the lamb is born', 'A lamb can’t atone for anyone'],
+        'So he has to teach that naming the mother reaches the lamb too.', () => next(s, 'Now erase the other one', () =>
+          ask(s, 'Erase the lamb’s case. Knowing only about <b>a pregnant mother</b>, what would you wrongly think? ' + link('10b:2'),
+            ['It works because he gave her and everything in her. A lamb by itself isn’t out in the world yet, so it isn’t consecrated', 'The mother is only consecrated if she has twins', 'The lamb is holier than the mother'],
+            'Both cases stay.', () => next(s, 'Take Rabbi Zeira’s seat', bench))));
+    }
+
+    /* ---------- the bench ---------- */
+    const TILES = {
+      value: ['Only its value is holy', 'Its price goes to the altar. It doesn’t go itself.'],
+      born: ['That’s a holy mother’s lamb', 'She conceived after she was consecrated, so its holiness comes through her.'],
+      yehuda: ['That’s Rabbi Yehuda’s view', 'He says the young of an offering can make a substitute.'],
+      vital: ['A limb her life depends on', 'Not just any leg.'],
+    };
+    function bench() {
+      const s = scene('Rabbi Yirmeya objects', 'Rabbi Zeira sat teaching this dispute, and Rabbi Yirmeya came at bar Padda with source after source. You’re Rabbi Zeira. You have four answers, and some work more than once. Pick the one he gave.');
+      const log = el('div'); s.appendChild(log);
+      const bub = (html, me) => { const b = el('div', 'bub' + (me ? ' me' : ''), `<p class="dim">${me ? 'You, as Rabbi Zeira' : 'Rabbi Yirmeya'}</p><p>${html}</p>`); log.appendChild(b); return b; };
+      const see = (b) => b.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+      const turns = [
+        { t: 'A mishna teaches a trick for a firstborn. Before she gives birth he says, “What’s inside her is a burnt offering.” She has a male, and it’s a burnt offering! So the unborn <em>can</em> be made holy. ' + link('10b:6'), a: 'value', hint: 'Bar Padda denies the unborn is bound for the altar itself. What weaker holiness could he accept?' , r: 'That mishna means holiness of value.' },
+        { t: 'Is holiness of value strong enough to strip away firstborn status? ' + link('10b:7'), proof: true },
+        { t: 'A baraita: if he says “What’s inside her is a burnt offering,” she may be shorn but not worked, because it weakens the lamb. So the lamb is holy! ' + link('10b:9'), a: 'value', hint: 'It’s the same declaration as his first objection.', r: 'This too is holiness of value. And yes, that is enough to forbid work: the same mishna says blemished offerings may be shorn and worked once redeemed, so before that they may not. ' + link('10b:10') },
+        { t: 'Our own mishna says you can’t <em>substitute</em> the unborn. So plain <em>consecrating</em> must work! ' + link('10b:11'), a: 'born', hint: 'Find an unborn lamb that’s holy without anyone consecrating it.', r: 'It means the young of consecrated animals, which are already holy ' + link('10b:12') + '.' },
+        { t: 'Then they fail to make a substitute only while they’re in the womb, but once born, they do? We were taught: “The young of an offering does not make a substitute.” ' + link('10b:13'), a: 'yehuda', hint: 'Who disagrees with that teaching?', r: 'Whose mishna is this? Rabbi Yehuda’s: he says the young does make a substitute ' + link('10b:14') + '.' },
+        { t: 'Rabbi Yehuda? The mishna implies that consecrating a limb makes the whole animal holy, and he says it doesn’t! ' + link('10b:15'), a: 'vital', hint: 'Could he agree about some limbs?', r: 'Here it’s a limb that life depends on. There even Rabbi Yehuda agrees ' + link('10b:15') + '.' },
+        { t: 'Another mishna: “You <em>may consecrate</em> limbs and the unborn, but you may not substitute them.” It says so outright! ' + link('10b:16'), a: 'born', hint: 'The trouble is the unborn again. Use what worked on our mishna.', r: 'Here too, it means the young of consecrated animals ' + link('10b:16') + '.' },
+      ];
+      let i = 0;
+      const go = () => {
+        if (i === turns.length) return finale(s);
+        const t = turns[i++];
+        const b = bub(t.t);
+        if (i > 1) see(b);
+        if (t.proof) return proof(s, bub, see, go);
+        const tray = el('div', 'tray'), say = sayBox();
+        Object.entries(TILES).forEach(([k, [name, gloss]]) => {
+          const o = button('opt', `<b>${name}</b><br><span class="dim">${gloss}</span>`, () => {
+            if (k !== t.a) { slips++; o.classList.add('bad'); o.disabled = true; say.innerHTML = `<span class="n">Not his answer here.</span> ${t.hint}`; return; }
+            tray.remove(); say.remove();
+            see(bub(t.r, true));
+            const wait = button('btn', 'Hear the next objection', () => { wait.remove(); go(); });
+            s.appendChild(wait);
+          });
+          tray.appendChild(o);
+        });
+        s.append(tray, say);
+      };
+      go();
+    }
+    function proof(s, bub, see, go) {
+      const c = el('div', 'mt-4', '<p>Yes, it is. Prove it from this mishna: tap the words that show things were different <b>before</b>. ' + link('10b:8') + '</p>');
+      const v = el('p', 'verse spoken'), say = sayBox();
+      ['Offerings', 'whose permanent blemish came before their consecration', 'and which were redeemed', 'are subject to the firstborn law', 'and to the priest’s gifts'].forEach((w, i) => {
+        v.append(button('', w, () => {
+          if (i !== 2) { slips++; say.innerHTML = '<span class="n">Not those words.</span> These animals only ever had holiness of value. When do the ordinary rules come back?'; return; }
+          c.remove();
+          see(bub('“And which were <b>redeemed</b>.” Only then does the firstborn law apply. Before that they’re exempt, though only their value was ever holy. So holiness of value is that strong.', true));
+          const wait = button('btn', 'Hear the next objection', () => { wait.remove(); go(); });
+          s.appendChild(wait);
+        }), ' ');
+      });
+      c.append(v, say); s.appendChild(c);
+    }
+    function finale(s) {
+      ask(s, '<b>Rabbi Yirmeya’s last shot, as the daf ends:</b> if these lambs are already holy through their mothers, why does the mishna say “you may <em>consecrate</em>”? ' + link('10b:17') + '<br>Tomorrow’s page has the reply. What do you think it is? ' + link('11a:1'),
+        ['“Consecrate” is about the limbs. The part about the unborn is only that you can’t substitute for them in the womb', 'The mishna is a mistake and should be erased', 'The lambs have to be consecrated again after birth'],
+        'He splits the sentence in two. After a few more rounds on 11a, bar Padda is still standing.', () => next(s, 'One more question: whose offering is it?', owners));
+    }
+
+    /* ---------- two owners ---------- */
+    function owners() {
+      const s = scene('Whose offering is it?', 'This comes first on the page. One person consecrates his own animal so that <b>someone else</b> can atone with it. Rami bar Ḥama asks who counts as the owner. Give each power to one of them, following Rabbi Abbahu in the name of Rabbi Yoḥanan ' + link('10a:8') + '.');
+      const two = el('div', 'two');
+      const cols = ['The giver', 'The other person'].map((n) => { const o = el('div', 'owner', `<p><b>${n}</b></p>`); two.appendChild(o); return o; });
+      s.appendChild(two);
+      const wrap = el('div'); s.appendChild(wrap);
+      const list = [
+        ['If he redeems the animal, who has to add a fifth to the price?', 'Adds the fifth', 0, 'Rava: the verse says “if <b>the one who consecrated</b> it will redeem,” not the one being atoned for ' + link('10a:3') + '.', 'Look at the verse: “if the one who consecrated it will redeem his house.”'],
+        ['Who can make another animal its substitute?', 'Can make a substitute', 1, 'The one who atones with it makes the substitute ' + link('10a:8') + '.', 'This power follows the one the offering is for.'],
+        ['A related case: someone separates teruma from <b>his own</b> grain to cover someone else’s. Who picks the priest who gets it?', 'Picks the priest', 0, '“The tithe of <b>your</b> produce … and you shall give”: whoever gives it chooses ' + link('10a:9') + '.', 'Whose produce is being given?'],
+      ];
+      series(wrap, list, ([q, tag, a, why, hint], done) => {
+        const c = step(wrap, `<p>${q}</p>`);
+        const box = el('div', 'two'), say = sayBox();
+        ['The giver', 'The other person'].forEach((n, k) => {
+          const b = button('opt', n, () => {
+            if (k !== a) { slips++; b.classList.add('bad'); b.disabled = true; say.innerHTML = `<span class="n">No.</span> ${hint}`; return; }
+            [...box.children].forEach((x) => (x.disabled = true));
+            b.classList.add('ok');
+            cols[a].appendChild(el('p', 'got', tag));
+            say.innerHTML = `<span class="y">Yes.</span> ${why}`;
+            done();
+          });
+          box.appendChild(b);
+        });
+        c.append(box, say);
+      }, () => next(s, 'How did Rava argue it?', () => rava(s)));
+    }
+    function rava(s) {
+      ask(s, 'A mishna says a community or partners can’t make a substitute for their offering. Rava uses that to show the power can’t belong to the giver. How? ' + link('10a:4'),
+        ['They could appoint one agent to consecrate it, and then their offering would have a substitute after all', 'Communities never consecrate animals', 'Partners always disagree about which animal to swap'],
+        'One person did the consecrating, so if that were what counted, partners would have a way in. The mishna rules it out.', () => next(s, 'And the nazirite?', () =>
+          ask(s, 'Next, a baraita: a nazirite may use an offering that others set aside for him. The Gemara first reads this as proof that <em>he</em> makes the substitute. Then it finds another reading. What else could the baraita be teaching? ' + link('10a:7'),
+            ['That it atones for him at all. “His offering” might have meant only from his own animals', 'That a nazirite may drink wine if others pay', 'That others must cover the cost of every nazirite'],
+            'So it isn’t a proof, and the answer rests on Rabbi Yoḥanan’s statement that you just sorted.', () => next(s, 'Finish', end))));
+    }
+    function end() {
+      const s = scene('Out of the barn', `${slips === 0 ? 'No slips at all.' : `You finished with ${slips} slip${slips === 1 ? '' : 's'}.`} One sheep, one sentence, and it still depends on who’s listening: Rabbi Yoḥanan sees two animals, bar Padda sees one and a price.`);
+      next(s, 'Play again', () => { stage.innerHTML = ''; slips = 0; legs(); stage.scrollIntoView(); });
+    }
+
+    legs();
+  </script>
+</Layout>
