@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { World } from './world';
 import { inShvil } from './lane';
+import { gdudEnd } from './gdud';
 import { VIEWS, type View } from './views';
 import { board, type Progress } from './progress';
 import { Finder, readLink, toLocal, toYaw, writeLink, type Found, type Spot } from './where';
@@ -113,7 +114,7 @@ export async function start(root: HTMLElement) {
     // If the machine is struggling, give up pixels before frames.
     frames++; if (frames > 40) { slow = slow * .95 + raw * .05; const pr = world.renderer.getPixelRatio(); if (slow > .034 && pr > .8 && frames % 45 === 0) { world.renderer.setPixelRatio(Math.max(.8, pr * .82)); fit(); } }
     if (tick % 90 === 89 && !drag && !document.hidden) follow();
-    if (tick++ % 8 === 0) { drawMap(); const n = tick % 24 === 1 ? world.nearestStreet(cam.position.x, cam.position.z) : null; if (n) { const lane = inShvil(cam.position.x, cam.position.z); nameHe.textContent = lane ? 'משה דיין \u206614–24\u2069' : n.s[3]; nameEn.textContent = lane ? 'Moshe Dayan 14–24' : n.s[4]; nameEn.parentElement!.hidden = !n.s[3] && !n.s[4]; } }
+    if (tick++ % 8 === 0) { drawMap(); const n = tick % 24 === 1 ? world.nearestStreet(cam.position.x, cam.position.z) : null; if (n) { const lane = inShvil(cam.position.x, cam.position.z), end = gdudEnd(cam.position.x, cam.position.z); nameHe.textContent = lane ? 'משה דיין \u206614–24\u2069' : end ? 'הגדוד העברי' : n.s[3]; nameEn.textContent = lane ? 'Moshe Dayan 14–24' : end ? 'HaGdud HaIvri' : n.s[4]; nameEn.parentElement!.hidden = !n.s[3] && !n.s[4]; } }
   }
   const at = VIEWS.find((v) => `#${v.id}` === location.hash); if (!open(query)) go(at ?? VIEWS[0], query.has('compare')); while (world.stream(60) > 6) { say.textContent = 'Building the streets around you'; await new Promise((r) => setTimeout(r)); } fit(); cam.position.y = S.compare ? cam.position.y : eye(); requestAnimationFrame((t) => { prev = t; frame(t); root.classList.add('ready'); tell(toast.textContent ?? ''); });   // a message starts its clock once it can be read
   if (wantsProgress) showProgress?.();
