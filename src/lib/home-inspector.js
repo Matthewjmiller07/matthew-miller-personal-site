@@ -81,6 +81,7 @@ export function setupInspector(items, on, visit) {
   }
   function labelControl(turned) {
     const labels = {
+      maayan: ['Show reserve at cutoff','Restore full tank'],
       daa: ['Simulate burn-down','Restore full candle'],
       zayit: ['Turn stop cup','Align stop cup'],
       milui: ['Separate chambers','Rejoin chambers'],
@@ -203,7 +204,7 @@ function turntable(T,OrbitControls,host) {
   key.position.set(3,5,4);
   scene.add(key,new T.HemisphereLight(0xffffff,0xb6aea5,2.3));
   let model, pivot, center, size, open=false;
-  let roofPanels=[], cupLid, manifoldCover, candleParts;
+  let roofPanels=[], cupLid, manifoldCover, candleParts, reservoirParts;
   const draw=()=>renderer.render(scene,camera);
   controls.addEventListener('change',draw);
   function resize(){
@@ -247,11 +248,18 @@ function turntable(T,OrbitControls,host) {
     wick.position.y=burnedDown ? .1255 : .265;
     wick.scale.y=burnedDown ? 1.48 : 1;
   }
+  function poseReservoir(atCutoff){
+    const [cover,drawVolume,gate]=reservoirParts;
+    cover.visible=!atCutoff;
+    drawVolume.scale.y=atCutoff ? .001 : 1;
+    gate.rotation.z=atCutoff ? -Math.PI/2 : 0;
+  }
   function reset(){
     if(!model)return;
     open=false;
     poseRoof(0);
     if(candleParts)poseCandle(false);
+    if(reservoirParts)poseReservoir(false);
     if(pivot){
       if(pivot.name==='StopCup')poseOilManifold(false);
       else if(pivot.name==='TopUpCup')poseTopUp(false);
@@ -290,7 +298,7 @@ function turntable(T,OrbitControls,host) {
     });
   }
   function clear(){
-    if(model){scene.remove(model);release(model);model=pivot=cupLid=manifoldCover=candleParts=null;roofPanels=[];draw()}
+    if(model){scene.remove(model);release(model);model=pivot=cupLid=manifoldCover=candleParts=reservoirParts=null;roofPanels=[];draw()}
   }
   canvas.onkeydown=e=>{
     if(!e.key.startsWith('Arrow'))return;
@@ -313,6 +321,9 @@ function turntable(T,OrbitControls,host) {
       controls.minDistance=size*.05;controls.maxDistance=size*8;
       camera.near=size*.001;camera.far=size*30;camera.updateProjectionMatrix();
       pivot=root.getObjectByName('Guide') || root.getObjectByName('Shell') || root.getObjectByName('Sample') || root.getObjectByName('Reel') || root.getObjectByName('BookTilt') || root.getObjectByName('Shutter') || root.getObjectByName('KesherFlap') || root.getObjectByName('PotLift') || root.getObjectByName('Slider') || root.getObjectByName('InterfaceShield') || root.getObjectByName('ReminderTab') || root.getObjectByName('BatteryPack') || root.getObjectByName('WineCup') || root.getObjectByName('TopUpCup') || root.getObjectByName('StopCup') || null;
+      if(root.getObjectByName('ReservoirCover')){
+        reservoirParts=['ReservoirCover','DrawVolume','RefillGate'].map(name=>root.getObjectByName(name));
+      }
       if(root.getObjectByName('FrontJaw')){
         candleParts=['FrontJaw','RearJaw','CandleHeight','Wick'].map(name=>root.getObjectByName(name));
       }
@@ -325,6 +336,13 @@ function turntable(T,OrbitControls,host) {
       resize();reset();
     },
     toggle(){
+      if(reservoirParts){
+        open=!open;
+        poseReservoir(open);
+        if(open)aim(new T.Vector3(.067,.216,.067),.41/Math.min(1,camera.aspect),new T.Vector3(.16,.17,1));
+        else reset();
+        return open;
+      }
       if(candleParts){
         open=!open;
         poseCandle(open);
