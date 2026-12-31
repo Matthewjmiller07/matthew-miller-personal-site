@@ -81,6 +81,7 @@ export function setupInspector(items, on, visit) {
   }
   function labelControl(turned) {
     const labels = {
+      mesila: ['Lift housing','Seat housing'],
       maayan: ['Show reserve at cutoff','Restore full tank'],
       daa: ['Simulate burn-down','Restore full candle'],
       zayit: ['Turn stop cup','Align stop cup'],
@@ -268,7 +269,7 @@ function turntable(T,OrbitControls,host) {
       else if(pivot.name==='Slider')pivot.position.x=.014;
       else if(pivot.name==='InterfaceShield')pivot.position.z=0;
       else if(pivot.name==='ReminderTab')pivot.position.set(0,0,0);
-      else if(['BatteryPack','WineCup'].includes(pivot.name))pivot.position.y=0;
+      else if(['BatteryPack','WineCup','SlideHousing'].includes(pivot.name))pivot.position.y=0;
       else if(['Shell','Guide'].includes(pivot.name))pivot.rotation.x=0;
       else if(pivot.name==='BookTilt')pivot.rotation.x=-.32;
       else if(['KesherFlap','Reel'].includes(pivot.name))pivot.rotation.y=0;
@@ -320,7 +321,7 @@ function turntable(T,OrbitControls,host) {
       center=bounds.getCenter(new T.Vector3());size=bounds.getSize(new T.Vector3()).length();
       controls.minDistance=size*.05;controls.maxDistance=size*8;
       camera.near=size*.001;camera.far=size*30;camera.updateProjectionMatrix();
-      pivot=root.getObjectByName('Guide') || root.getObjectByName('Shell') || root.getObjectByName('Sample') || root.getObjectByName('Reel') || root.getObjectByName('BookTilt') || root.getObjectByName('Shutter') || root.getObjectByName('KesherFlap') || root.getObjectByName('PotLift') || root.getObjectByName('Slider') || root.getObjectByName('InterfaceShield') || root.getObjectByName('ReminderTab') || root.getObjectByName('BatteryPack') || root.getObjectByName('WineCup') || root.getObjectByName('TopUpCup') || root.getObjectByName('StopCup') || null;
+      pivot=root.getObjectByName('Guide') || root.getObjectByName('Shell') || root.getObjectByName('Sample') || root.getObjectByName('Reel') || root.getObjectByName('BookTilt') || root.getObjectByName('Shutter') || root.getObjectByName('KesherFlap') || root.getObjectByName('PotLift') || root.getObjectByName('Slider') || root.getObjectByName('InterfaceShield') || root.getObjectByName('ReminderTab') || root.getObjectByName('BatteryPack') || root.getObjectByName('WineCup') || root.getObjectByName('TopUpCup') || root.getObjectByName('StopCup') || root.getObjectByName('SlideHousing') || null;
       if(root.getObjectByName('ReservoirCover')){
         reservoirParts=['ReservoirCover','DrawVolume','RefillGate'].map(name=>root.getObjectByName(name));
       }
@@ -384,6 +385,9 @@ function turntable(T,OrbitControls,host) {
       } else if(pivot.name==='WineCup'){
         pivot.position.y=open ? .065 : 0;
         aim(center.clone().add(new T.Vector3(0,open ? .032 : 0,0)),size*(open ? 2.25 : 1.85)/Math.min(1,camera.aspect),new T.Vector3(.54,.52,1));
+      } else if(pivot.name==='SlideHousing'){
+        pivot.position.y=open ? .056 : 0;
+        aim(center.clone().add(new T.Vector3(0,open ? .028 : 0,0)),size*(open ? 2.6 : 1.85)/Math.min(1,camera.aspect),new T.Vector3(.54,open ? -.22 : .28,1));
       } else if(pivot.name==='BatteryPack'){
         pivot.position.y=open ? -.075 : 0;
         draw();
