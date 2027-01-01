@@ -1,0 +1,279 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import bundle from '../../data/daf-yomi/temurah-12.json';
+const seen = new Set();
+const top = (bundle.links || []).filter((l) => l.category === 'Commentary' && !seen.has(l.work) && seen.add(l.work)).slice(0, 5);
+const sefaria = (r) => `https://www.sefaria.org/${encodeURIComponent(r.replace(/ /g, '_'))}`;
+---
+
+<Layout
+  title="Second Generation: Daf Yomi Game for Temurah 12"
+  description="Temurah 12: can a mixture make another mixture? Scoop the grain, drop the leaven, pour the jugs, layer the ashes and drag the plow to find where a status stops."
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Karla:wght@400;600;800&family=Frank+Ruhl+Libre:wght@500;700&display=swap" />
+
+  <style is:global>
+    .sg { --ink:#eef3e6; --soft:#a9c4bd; --bench:#1d4a47; --deep:#0f2d2c; --rim:#3f7a72; --grain:#f2c14e; --teru:#ff7a59; --water:#6fc3e8; min-height:100vh; background:#123735; font-family:'Karla',sans-serif; font-size:1.08rem; line-height:1.5; }
+    .sg, .sg h1, .sg h2, .sg h3, .sg p, .sg li, .sg span, .sg div, .sg button, .sg b, .sg label { color:var(--ink) !important; }
+    .sg .soft { color:var(--soft) !important; }
+    .sg a { color:var(--grain) !important; text-decoration:underline; text-underline-offset:3px; }
+    .sg h1, .sg h2 { font-family:'Fraunces',serif; font-weight:800; line-height:1.08; }
+    .sg .he { font-family:'Frank Ruhl Libre',serif; direction:rtl; unicode-bidi:isolate; }
+    .sg .scene { margin-top:3.5rem; scroll-margin-top:5rem; }
+    .sg .bench { background:var(--bench); border:2px solid var(--rim); border-radius:1rem; padding:1rem; margin-top:1rem; }
+    .sg .row { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:.8rem; }
+    .sg button.b { background:var(--deep); border:2px solid var(--rim); border-radius:.6rem; padding:.55rem .9rem; cursor:pointer; text-align:start; line-height:1.3; }
+    .sg button.b:hover:not(:disabled) { border-color:var(--grain); }
+    .sg button.b:disabled { opacity:.5; cursor:default; }
+    .sg button.b.ok { border-color:var(--grain); background:#4d4420; opacity:1; }
+    .sg button.b.bad { border-style:dashed; border-color:var(--teru); }
+    .sg button:focus-visible, .sg a:focus-visible, .sg input:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+    .sg .go { background:var(--grain) !important; color:var(--deep) !important; font-weight:800; border-radius:.6rem; padding:.65rem 1.2rem; margin-top:1rem; cursor:pointer; }
+    .sg .say { margin-top:.8rem; min-height:1.6rem; }
+    .sg .y { color:var(--grain) !important; font-weight:800; }
+    .sg .n { color:var(--teru) !important; font-weight:800; }
+    .sg .grains { display:grid; grid-template-columns:repeat(17,1fr); gap:4px; max-width:24rem; }
+    .sg .g { aspect-ratio:1; border-radius:50%; background:var(--grain); }
+    .sg .g.t { background:var(--teru); box-shadow:0 0 0 2px #fff; }
+    .sg .bowl { position:relative; height:9rem; max-width:18rem; margin:0 auto; border:3px solid var(--rim); border-top:0; border-radius:0 0 9rem 9rem; overflow:hidden; }
+    .sg .dough { position:absolute; bottom:0; left:0; right:0; height:35%; background:#e9d3a4; border-radius:50% 50% 0 0/30% 30% 0 0; transition:height 1s ease-out; }
+    .sg .dough.up { height:85%; }
+    .sg .tank { position:relative; height:10rem; border:3px solid var(--rim); border-top:0; border-radius:0 0 .6rem .6rem; overflow:hidden; }
+    .sg .fill { position:absolute; left:0; right:0; bottom:0; height:0; background:var(--water); opacity:.75; transition:height .7s, bottom .7s; }
+    .sg .jugs { display:flex; gap:.5rem; justify-content:center; min-height:3.4rem; margin-bottom:.4rem; }
+    .sg .jug { width:2.4rem; height:3.2rem; background:var(--water); border-radius:.4rem .4rem 1.2rem 1.2rem; transform-origin:bottom right; transition:transform .5s, opacity .5s; }
+    .sg .jug.poured { transform:rotate(100deg); opacity:.2; }
+    .sg .cup { display:flex; flex-direction:column-reverse; height:8rem; width:7rem; margin:.5rem auto; border:3px solid #b9805a; border-top:0; border-radius:0 0 2rem 2rem; overflow:hidden; }
+    .sg .cup div { height:45%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.95rem; }
+    .sg .water { background:#276a8c; } .sg .ash { background:#6d6a66; }
+    .sg .two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
+    .sg .fields { display:grid; grid-template-columns:repeat(3,1fr); gap:.5rem; }
+    .sg .field { height:7rem; border-radius:.4rem; padding:.4rem; text-align:center; font-weight:800; background:repeating-linear-gradient(90deg,#6b4a2c 0 10px,#5a3d24 10px 20px); display:flex; align-items:center; justify-content:center; }
+    .sg .field.imp { outline:4px solid var(--teru); outline-offset:-4px; }
+    .sg .verse { font-size:1.5rem; line-height:2; text-align:center; direction:rtl; }
+    .sg .verse button { font-size:1.4rem; font-family:'Frank Ruhl Libre',serif; margin:.2rem; text-align:center; }
+    @media (prefers-reduced-motion: reduce) { .sg * { transition:none !important; } }
+  </style>
+
+  <main class="sg px-4 pt-24 pb-16">
+    <div class="max-w-2xl mx-auto">
+      <p><a href="/daf">Daf Yomi games</a> <span class="soft">Temurah 12,</span> <span class="he soft">תמורה י״ב</span></p>
+      <h1 class="text-5xl sm:text-6xl mt-3">Second generation</h1>
+      <p class="mt-4">Teruma spoils a pile of grain. Now take a scoop from that spoiled pile and drop it into another. Does the second pile catch it as badly as the first? The mishna on this daf asks that about grain, dough, water, ashes, a plowed field and a swapped animal. Six benches, one question: <b>how far does it pass on?</b></p>
+      <div id="sg-stage" aria-live="polite"></div>
+
+      <section class="mt-16 pt-6" style="border-top:2px solid #3f7a72">
+        <h2 class="text-3xl">Learn the real daf</h2>
+        <p class="mt-2">Read <a href="https://www.sefaria.org/Temurah.12a" target="_blank" rel="noopener">Temurah 12a–12b on Sefaria</a>. The beit haperas discussion runs on into <a href="https://www.sefaria.org/Temurah.13a" target="_blank" rel="noopener">13a</a>. Commentaries on this daf:</p>
+        <ul class="list-disc pl-5 mt-2">
+          {top.map((l) => <li><a href={sefaria(l.refs[0].ref)} target="_blank" rel="noopener">{l.work}</a></li>)}
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const stage = document.getElementById('sg-stage')!;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let score = 0, asked = 0;
+
+    const el = (tag: string, cls = '', html = '', parent?: Element) => {
+      const e = document.createElement(tag);
+      e.className = cls; e.innerHTML = html;
+      if (tag === 'button') (e as HTMLButtonElement).type = 'button';
+      parent?.appendChild(e);
+      return e;
+    };
+    const src = (r: string) => `<a href="https://www.sefaria.org/Temurah.${r}" target="_blank" rel="noopener">Temurah ${r.replace('.', ':')}</a>`;
+    const scene = (title: string, intro: string) => {
+      const s = el('section', 'scene', `<h2 class="text-3xl">${title}</h2><p class="mt-2">${intro}</p>`, stage);
+      if (stage.children.length > 1) s.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+      return s;
+    };
+    const bench = (s: Element) => el('div', 'bench', '', s);
+    // one question; resolves once the right answer is tapped
+    const ask = (box: Element, q: string, opts: string[], right: number, why: string) => new Promise<void>((done) => {
+      const wrap = el('div', 'mt-4', `<p><b>${q}</b></p>`, box);
+      const row = el('div', 'row', '', wrap);
+      const say = el('p', 'say', '', wrap);
+      let first = true; asked++;
+      opts.forEach((o, i) => {
+        const b = el('button', 'b', o, row) as HTMLButtonElement;
+        b.onclick = () => {
+          if (i === right) {
+            if (first) score++;
+            row.querySelectorAll('button').forEach((x) => ((x as HTMLButtonElement).disabled = true));
+            b.classList.add('ok');
+            say.innerHTML = `<span class="y">Yes.</span> ${why}`;
+            done();
+          } else {
+            first = false; b.classList.add('bad'); b.disabled = true;
+            say.innerHTML = '<span class="n">Not that one.</span> Try again.';
+          }
+        };
+      });
+    });
+    const next = (s: Element, label = 'Next bench') => new Promise<void>((done) => {
+      const b = el('button', 'go', label, s) as HTMLButtonElement;
+      b.onclick = () => { b.remove(); done(); };
+    });
+    const press = (box: Element, label: string) => new Promise<HTMLElement>((done) => {
+      const b = el('button', 'go', label, box);
+      b.onclick = () => { b.remove(); done(b); };
+    });
+
+    async function warmup() {
+      const s = scene('First, two leftovers', 'The daf opens by finishing Abaye’s questions to Rav Yosef about a pregnant animal, where mother and fetus have different statuses.');
+      const b = bench(s);
+      await ask(b, 'The mother is a peace offering, her fetus is not sacred, and she is slaughtered inside the Temple courtyard. Has he broken the ban on slaughtering non-sacred animals there?', ['Yes, a non-sacred animal died inside', 'No, that verse does not cover this'], 1, `The ban comes from “if the place is too far from you… you shall slaughter” (Deuteronomy 12:21). It speaks of an animal you could have slaughtered elsewhere. A peace offering has to be slaughtered inside, so he had no choice. ${src('12a.1')}`);
+      await ask(b, 'Now the reverse: the mother is non-sacred, the fetus is a peace offering, and she is slaughtered outside. Is he liable for slaughtering an offering outside?', ['Liable', 'Not liable'], 1, `Liability is only for what is fit to come to the entrance of the Tent of Meeting (Leviticus 17:4–5). An unborn animal is not yet fit. ${src('12a.3')}`);
+      await next(s, 'On to the mishna');
+    }
+
+    async function grain() {
+      const s = scene('1. The grain bin', 'One se’a of teruma (red) fell into ordinary produce, fewer than 100 se’a, so it is not nullified and the whole pile is restricted. Say 50 se’a (our example). Then one se’a is scooped out and falls into a second bin.');
+      const b = bench(s);
+      const grid = el('div', 'grains', '', b);
+      for (let i = 0; i < 51; i++) el('span', i === 23 ? 'g t' : 'g', '', grid);
+      await press(b, 'Scoop one se’a');
+      grid.children[23].classList.remove('t');
+      el('p', 'mt-3 soft', 'The scoop is gone into the second bin. Where is the teruma now?', b);
+      await ask(b, 'According to the Rabbis, how much teruma is in that scoop?', ['A whole se’a', '1/51 of a se’a, its share', 'None at all'], 1, `The mixture is counted as evenly spread, so the scoop carries only its share. This is the mishna’s “only according to the calculation.” ${src('12a.11')}`);
+      await ask(b, 'And Rabbi Eliezer?', ['Its share, 1/51', 'A whole se’a, as definite teruma', 'Half a se’a'], 1, `“I say: the se’a that fell in is the very se’a that came up.” So the mishna is not Rabbi Eliezer. ${src('12a.10')}`);
+      const lab = el('div', 'mt-4', '<label for="sg-r"><b>Now fill the second bin.</b> Teruma is nullified when there are 100 parts ordinary to 1 of teruma. Slide the total ordinary produce there (including any that rode in with the scoop).</label><input id="sg-r" type="range" min="1" max="120" value="1" class="w-full mt-2" /><p class="say"></p>', b);
+      const out = lab.querySelector('.say')!, range = lab.querySelector('input')!;
+      const seenBoth = new Set<number>();
+      const btn = press(s, 'Next bench');
+      const go = s.lastElementChild as HTMLButtonElement; go.disabled = true; go.style.opacity = '.4';
+      const upd = () => {
+        const n = +range.value, a = n >= 100 / 51, e = n >= 100;
+        out.innerHTML = `<b>${n} se’a</b><br>Rabbis: ${a ? '<span class="y">nullified</span>' : '<span class="n">still restricted</span>'} (needs about 2)<br>Rabbi Eliezer: ${e ? '<span class="y">nullified</span>' : '<span class="n">still restricted</span>'} (needs 100)`;
+        if (a && !e) seenBoth.add(0); if (e) seenBoth.add(1);
+        if (seenBoth.size === 2) { go.disabled = false; go.style.opacity = '1'; }
+      };
+      range.oninput = upd; upd();
+      el('p', 'soft mt-2', 'Find a level where they disagree, then one where they agree, to move on.', b);
+      await btn;
+    }
+
+    async function dough() {
+      const s = scene('2. The kneading bowl', 'A spoon of ordinary leaven and a spoon of teruma leaven go into ordinary dough. Neither is enough to raise it alone. Together they do. You choose which goes in last.');
+      const b = bench(s);
+      b.innerHTML = '<div class="bowl"><div class="dough"></div></div>';
+      const row = el('div', 'row', '', b);
+      const last = await new Promise<string>((done) => {
+        ['Teruma leaven goes in last', 'Ordinary leaven goes in last'].forEach((t) => {
+          const x = el('button', 'b', t, row); x.onclick = () => { row.remove(); done(t.startsWith('T') ? 'teruma' : 'ordinary'); };
+        });
+      });
+      b.querySelector('.dough')!.classList.add('up');
+      el('p', 'mt-3', `It rose. The <b>${last}</b> leaven went in last.`, b);
+      await ask(b, 'Rabbi Eliezer says “I follow the last one in.” Your dough is…', ['Forbidden to non-priests', 'Permitted to non-priests'], last === 'teruma' ? 0 : 1, `The final addition is what decides for him, and yours was ${last}. ${src('12a.13')}`);
+      await ask(b, 'What do the Rabbis say about this dough?', ['It follows whatever fell last', 'Permitted: the teruma leaven could not raise it by itself', 'Forbidden: teruma helped'], 1, `First or last makes no difference. It is forbidden only if the forbidden leaven alone is enough to raise it. ${src('12a.13')}`);
+      await ask(b, 'So when the mishna says leavened dough leavens other dough “only according to the calculation,” whose view is it not?', ['The Rabbis’', 'Rabbi Eliezer’s'], 1, `Rabbi Abba in the name of Rabbi Yoḥanan. ${src('12a.12')}`);
+      await next(s);
+    }
+
+    async function water() {
+      const s = scene('3. The ritual bath', 'A mikve needs 40 se’a, and three log of drawn water can spoil one that is short. The mishna says drawn water spoils “only according to calculation.” Calculation of what?');
+      const b = bench(s);
+      b.innerHTML = '<div class="tank"><div class="fill" style="height:52%"></div><div class="fill" style="height:0;bottom:52%;background:#b3e3f7"></div></div><p class="soft mt-2">Try one: 21 se’a of rainwater, and 19 se’a of drawn water waiting in a pit beside it.</p>';
+      const drawn = b.querySelectorAll<HTMLElement>('.fill')[1];
+      await press(b, 'Let the pit flow in');
+      drawn.style.height = '47%';
+      await ask(b, 'Rabbi Eliezer ben Ya’akov says this bath is…', ['Invalid: drawn water got in', 'Valid: most is rainwater, and the drawn water flowed in'], 1, `A majority of fit water plus flowing (not pouring) purifies it. The first suggestion is that the mishna’s “calculation” means this. ${src('12b.1')}`);
+      await ask(b, 'But Ravin reported in Rabbi Yoḥanan’s name: a bath made entirely of drawn water that was made to flow in is pure. Why is that a problem?', ['It fits neither the Rabbis nor Rabbi Eliezer ben Ya’akov', 'It contradicts Rabbi Shimon', 'Drawn water cannot flow'], 0, `If Rabbi Eliezer ben Ya’akov stands alone, the Rabbis reject flowing altogether, and he himself wants a majority of fit water. Ravin’s ruling has no home. ${src('12b.2')}`);
+      await next(s, 'Hear Rabba’s answer');
+
+      const t = scene('Rabba: count the vessels', 'Rabba says the “calculation” is how many vessels the three log were poured from. Pour them two ways and rule each. This time they go straight into a short mikve.');
+      const first = async (n: number) => {
+        const x = bench(t);
+        el('p', '', `<b>Three log from ${n} vessels</b>${n > 3 ? ', so no vessel delivers a whole log' : ', each holding at least a log'}.`, x);
+        const jugs = el('div', 'jugs mt-3', '', x);
+        for (let i = 0; i < n; i++) el('span', 'jug', '', jugs);
+        const tank = el('div', 'tank', '<div class="fill" style="height:50%"></div>', x);
+        await press(x, 'Pour');
+        jugs.querySelectorAll('.jug').forEach((j) => j.classList.add('poured'));
+        (tank.firstElementChild as HTMLElement).style.height = '60%';
+        await ask(x, 'The first opinion in the baraita:', ['Invalidates the mikve', 'Does not invalidate'], 0, `For the first opinion, two, three, four or five vessels all spoil it. ${src('12b.4')}`);
+        await ask(x, 'Yosef ben Ḥoni:', ['Invalidates the mikve', 'Does not invalidate'], n > 3 ? 1 : 0, n > 3 ? `Four or five vessels do not spoil it. This counting is what the mishna means, says Rabba. ${src('12b.4')}` : `With two or three vessels he agrees it is spoiled. ${src('12b.4')}`);
+      };
+      await first([2, 3][Math.floor(Math.random() * 2)]);
+      await first([4, 5][Math.floor(Math.random() * 2)]);
+      await next(t);
+    }
+
+    async function ashes() {
+      const s = scene('4. Ashes and water', 'The mishna: red heifer water is made only by putting ashes onto water, not water onto ashes. A sota’s water takes dust from the Tabernacle floor. Build both cups the way the mishna’s side would not: powder first. Then rule.');
+      const b = bench(s);
+      const two = el('div', 'two', '', b);
+      const cups = ['Red heifer', 'Sota'].map((n) => { const d = el('div', 'text-center', `<b>${n}</b><div class="cup"></div>`, two); return d.querySelector('.cup')!; });
+      await press(b, 'Put the ash and dust in first, then water');
+      cups.forEach((c, i) => { el('div', 'ash', i ? 'dust' : 'ash', c); el('div', 'water', 'water', c); });
+      await ask(b, 'The tanna of our mishna: the red heifer cup is…', ['Fit', 'Unfit'], 1, `The water has to be in the vessel first. ${src('12a.7')}`);
+      await ask(b, 'Rabbi Shimon: the same cups are…', ['Both fit', 'Heifer fit, sota unfit', 'Both unfit'], 0, `So the mishna is not Rabbi Shimon. ${src('12b.5')}`);
+      await ask(b, 'His reason. The verse calls the heifer’s ashes “dust” (עפר). Why would the Torah do that?', ['Ashes and dust are the same thing', 'To link it by verbal analogy with the sota’s dust', 'To allow real soil'], 1, `“Is it dust? It is ashes!” The changed word carries a gezera shava both ways: powder goes on top, as by the sota, and powder-first still counts after the fact, as by the heifer. ${src('12b.8')}`);
+      await next(s, 'Read the verse');
+
+      const t = scene('Two halves of one verse', 'Numbers 19:17 seems to say two things: put water on the ashes (“and place on it”), and also put running water into a vessel, which sounds like water goes first.');
+      const v = bench(t);
+      const verse = el('div', 'verse he', 'וְלָקְחוּ לַטָּמֵא מֵעֲפַר שְׂרֵפַת הַחַטָּאת', v);
+      el('p', 'soft', 'Tap the phrase the mishna’s tanna treats as binding about order.', v);
+      await new Promise<void>((done) => {
+        const say = el('p', 'say', '', v); asked++; let clean = true;
+        ['וְנָתַן עָלָיו', 'מַיִם חַיִּים אֶל כֶּלִי'].forEach((w, i) => {
+          const x = el('button', 'b', w, verse) as HTMLButtonElement;
+          x.onclick = () => {
+            if (i === 1) {
+              if (clean) score++; x.classList.add('ok'); verse.querySelectorAll('button').forEach((y) => ((y as HTMLButtonElement).disabled = true));
+              say.innerHTML = `<span class="y">Yes, the end of the verse.</span> Water goes into the vessel first, and “place on it” only means mix them afterward, so the water covers the ashes. ${src('12b.10')}`; done();
+            } else { clean = false; x.classList.add('bad'); x.disabled = true; say.innerHTML = '<span class="n">That is the phrase he reinterprets.</span> Try the other.'; }
+          };
+        });
+      });
+      await ask(v, 'Why not the other way round, with the first phrase binding?', ['The end of a verse always wins', 'Everywhere else, the item that makes the water work goes on top', 'Rabbi Shimon said so'], 1, `Like the sota’s dust, the ashes belong above. ${src('12b.11')}`);
+      await ask(v, 'How does Rabbi Shimon read the two phrases?', ['Either order is fine', 'Ashes must go first', 'Only the second counts'], 0, `If he wants, powder below; if he wants, powder above. ${src('12b.9')}`);
+      await next(t);
+    }
+
+    async function plow() {
+      const s = scene('5. The plow', 'A grave was plowed up in the first field, so bones may be scattered. The Sages declared it a beit haperas, impure. Now drive the plow from that field into the next one.');
+      const b = bench(s);
+      const f = el('div', 'fields', '<div class="field imp">grave plowed<br>beit haperas</div><div class="field">next field</div><div class="field">field after</div>', b);
+      const [, two, three] = Array.from(f.children);
+      await press(b, 'Drag the plow across');
+      two.innerHTML = 'plowed into?';
+      await ask(b, 'Rabbi Eliezer: the next field is now…', ['A beit haperas too', 'Clean'], 0, `“One beit haperas creates another.” ${src('12b.12')}`);
+      two.classList.add('imp'); two.innerHTML = 'R. Eliezer: beit haperas';
+      await ask(b, 'The Rabbis, and our mishna: the next field is…', ['A beit haperas too', 'Not made a beit haperas by this'], 1, `A decreed impurity does not breed a second one. How far the first one reaches is taken up at the end of the daf and on 13a. ${src('12b.13')}`);
+      two.classList.remove('imp'); two.innerHTML = 'Rabbis: no new beit haperas'; three.innerHTML = 'untouched';
+      await next(s, 'Last bench');
+    }
+
+    async function ledger() {
+      const s = scene('6. The mishna, line by line', 'Sort every line of the mishna by what gets passed on. Follow the first, anonymous opinion.');
+      const b = bench(s);
+      const bins = ['Only its share counts', 'Only in one order', 'No second generation'];
+      const lines: [string, number, string][] = [
+        ['A teruma mixture falling into more produce', 0, 'By calculation.'],
+        ['Dough raised by teruma leaven, mixed into more dough', 0, 'By calculation.'],
+        ['Drawn water spoiling a mikve', 0, 'By calculation (of vessels, says Rabba).'],
+        ['Ashes and water of the red heifer', 1, 'Ashes onto water only.'],
+        ['A beit haperas plowed into a new field', 2, 'It does not create another.'],
+        ['Teruma separated after teruma', 2, 'The second is not teruma.'],
+        ['An animal swapped for a substitute', 2, 'A substitute makes no substitute. The verse for this is on 13a.'],
+        ['An animal swapped for an offering’s offspring', 2, 'No substitute, against Rabbi Yehuda.'],
+      ];
+      for (const [q, right, why] of lines.sort(() => Math.random() - 0.5)) await ask(b, q, bins, right, why);
+      await ask(b, 'Rabbi Yehuda says the offspring does make a substitute. What do the Sages answer?', ['A consecrated animal makes a substitute, but the offspring does not', 'There is no such thing as an offspring', 'Offspring make substitutes only outside the Temple'], 0, `That is their reply to him in the mishna. ${src('12a.8')}`);
+      await next(s, 'Finish');
+      const e = scene('The chain stops', `You got <b>${score} of ${asked}</b> on the first try. A status can travel into a second pile, but on this daf it usually arrives thinner, or not at all.`);
+      const again = el('button', 'go', 'Play again', e);
+      again.onclick = () => { stage.innerHTML = ''; score = asked = 0; scrollTo({ top: 0 }); run(); };
+    }
+
+    async function run() { await warmup(); await grain(); await dough(); await water(); await ashes(); await plow(); await ledger(); }
+    run();
+  </script>
+</Layout>
