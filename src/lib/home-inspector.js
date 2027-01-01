@@ -81,6 +81,7 @@ export function setupInspector(items, on, visit) {
   }
   function labelControl(turned) {
     const labels = {
+      perek: ['Set 15 minutes','Return dial to zero'],
       mesila: ['Lift housing','Seat housing'],
       maayan: ['Show reserve at cutoff','Restore full tank'],
       daa: ['Simulate burn-down','Restore full candle'],
@@ -321,7 +322,7 @@ function turntable(T,OrbitControls,host) {
       center=bounds.getCenter(new T.Vector3());size=bounds.getSize(new T.Vector3()).length();
       controls.minDistance=size*.05;controls.maxDistance=size*8;
       camera.near=size*.001;camera.far=size*30;camera.updateProjectionMatrix();
-      pivot=root.getObjectByName('Guide') || root.getObjectByName('Shell') || root.getObjectByName('Sample') || root.getObjectByName('Reel') || root.getObjectByName('BookTilt') || root.getObjectByName('Shutter') || root.getObjectByName('KesherFlap') || root.getObjectByName('PotLift') || root.getObjectByName('Slider') || root.getObjectByName('InterfaceShield') || root.getObjectByName('ReminderTab') || root.getObjectByName('BatteryPack') || root.getObjectByName('WineCup') || root.getObjectByName('TopUpCup') || root.getObjectByName('StopCup') || root.getObjectByName('SlideHousing') || null;
+      pivot=root.getObjectByName('Guide') || root.getObjectByName('Shell') || root.getObjectByName('Sample') || root.getObjectByName('Reel') || root.getObjectByName('BookTilt') || root.getObjectByName('Shutter') || root.getObjectByName('KesherFlap') || root.getObjectByName('PotLift') || root.getObjectByName('Slider') || root.getObjectByName('InterfaceShield') || root.getObjectByName('ReminderTab') || root.getObjectByName('BatteryPack') || root.getObjectByName('WineCup') || root.getObjectByName('TopUpCup') || root.getObjectByName('StopCup') || root.getObjectByName('SlideHousing') || root.getObjectByName('ExtensionDial') || null;
       if(root.getObjectByName('ReservoirCover')){
         reservoirParts=['ReservoirCover','DrawVolume','RefillGate'].map(name=>root.getObjectByName(name));
       }
@@ -393,6 +394,9 @@ function turntable(T,OrbitControls,host) {
         draw();
       } else if(['Shell','Guide'].includes(pivot.name)){
         pivot.rotation.x=open ? (pivot.name==='Shell' ? -1.32 : -1.12) : 0;
+        draw();
+      } else if(pivot.name==='ExtensionDial'){
+        pivot.rotation.z=open ? -2*Math.PI/3 : 0;
         draw();
       } else if(pivot.name==='Shutter'){
         pivot.rotation.z=open ? -Math.PI/6 : 0;

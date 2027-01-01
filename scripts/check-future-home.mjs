@@ -43,7 +43,7 @@ for(const o of objects){
   assert.equal(glb.readUInt32LE(4),2);
   assert.equal(glb.readUInt32LE(8),glb.length);
   const json=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)));
-  const movingPart={mesila:'SlideHousing',zayit:'StopCup',milui:'TopUpCup',nachal:'WineCup',or:'BatteryPack',siman:'ReminderTab',achiza:'Guide',magen:'Shell',yashar:'Sample',yad:'Reel',amud:'BookTilt',kesher:'KesherFlap',sahar:'Shutter',kavua:'PotLift',shomer:'Slider',nitzotz:'InterfaceShield',hadar:'Lid'}[o.id];
+  const movingPart={perek:'ExtensionDial',mesila:'SlideHousing',zayit:'StopCup',milui:'TopUpCup',nachal:'WineCup',or:'BatteryPack',siman:'ReminderTab',achiza:'Guide',magen:'Shell',yashar:'Sample',yad:'Reel',amud:'BookTilt',kesher:'KesherFlap',sahar:'Shutter',kavua:'PotLift',shomer:'Slider',nitzotz:'InterfaceShield',hadar:'Lid'}[o.id];
   if(movingPart)assert(json.nodes.some(n=>n.name===movingPart),o.id+' missing '+movingPart);
   if(o.id==='maayan')for(const part of ['ReservoirCover','DrawVolume','RefillGate']){
     assert(json.nodes.some(node=>node.name===part),'Missing '+part);
