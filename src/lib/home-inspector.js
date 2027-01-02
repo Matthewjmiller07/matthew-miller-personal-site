@@ -81,6 +81,7 @@ export function setupInspector(items, on, visit) {
   }
   function labelControl(turned) {
     const labels = {
+      tenua: ['Tilt the frame','Level the frame'],
       perek: ['Set 15 minutes','Return dial to zero'],
       mesila: ['Lift housing','Seat housing'],
       maayan: ['Show reserve at cutoff','Restore full tank'],
@@ -206,6 +207,7 @@ function turntable(T,OrbitControls,host) {
   key.position.set(3,5,4);
   scene.add(key,new T.HemisphereLight(0xffffff,0xb6aea5,2.3));
   let model, pivot, center, size, open=false;
+  let rockingFrame, candleSupports=[];
   let roofPanels=[], cupLid, manifoldCover, candleParts, reservoirParts;
   const draw=()=>renderer.render(scene,camera);
   controls.addEventListener('change',draw);
@@ -256,10 +258,15 @@ function turntable(T,OrbitControls,host) {
     drawVolume.scale.y=atCutoff ? .001 : 1;
     gate.rotation.z=atCutoff ? -Math.PI/2 : 0;
   }
+  function poseRockingFrame(angle){
+    rockingFrame.rotation.z=angle;
+    for(const support of candleSupports)support.rotation.z=-angle;
+  }
   function reset(){
     if(!model)return;
     open=false;
     poseRoof(0);
+    if(rockingFrame)poseRockingFrame(0);
     if(candleParts)poseCandle(false);
     if(reservoirParts)poseReservoir(false);
     if(pivot){
@@ -300,7 +307,14 @@ function turntable(T,OrbitControls,host) {
     });
   }
   function clear(){
-    if(model){scene.remove(model);release(model);model=pivot=cupLid=manifoldCover=candleParts=reservoirParts=null;roofPanels=[];draw()}
+    if(!model)return;
+    scene.remove(model);
+    release(model);
+    model=pivot=cupLid=manifoldCover=candleParts=reservoirParts=null;
+    roofPanels=[];
+    rockingFrame=null;
+    candleSupports=[];
+    draw();
   }
   canvas.onkeydown=e=>{
     if(!e.key.startsWith('Arrow'))return;
@@ -315,6 +329,10 @@ function turntable(T,OrbitControls,host) {
   return {clear,release,reset,dock,resize,
     mount(root){
       model=root;scene.add(root);
+      rockingFrame=root.getObjectByName('RockingFrame');
+      if(rockingFrame){
+        candleSupports=rockingFrame.children.filter(node=>/^CandleSupport[1-9]$/.test(node.name));
+      }
       if(root.getObjectByName('RoofPanel1')){
         roofPanels=Array.from({length:6},(_,index)=>root.getObjectByName('RoofPanel'+(index+1)));
       }
@@ -338,6 +356,12 @@ function turntable(T,OrbitControls,host) {
       resize();reset();
     },
     toggle(){
+      if(rockingFrame){
+        open=!open;
+        poseRockingFrame(open ? -Math.PI/10 : 0);
+        draw();
+        return open;
+      }
       if(reservoirParts){
         open=!open;
         poseReservoir(open);

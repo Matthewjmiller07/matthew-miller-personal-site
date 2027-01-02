@@ -48,6 +48,13 @@ for(const o of objects){
   if(o.id==='maayan')for(const part of ['ReservoirCover','DrawVolume','RefillGate']){
     assert(json.nodes.some(node=>node.name===part),'Missing '+part);
   }
+  if(o.id==='tenua'){
+    const frame=json.nodes.find(node=>node.name==='RockingFrame');
+    assert(frame,'Missing rocking frame');
+    for(let index=1;index<=9;index++){
+      assert(frame.children.some(child=>json.nodes[child].name==='CandleSupport'+index),'Missing candle support '+index);
+    }
+  }
   if(o.id==='daa')for(const part of ['FrontJaw','RearJaw','CandleHeight','Wick']){
     assert(json.nodes.some(node=>node.name===part),'Missing '+part);
   }
